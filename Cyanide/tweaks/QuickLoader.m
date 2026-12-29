@@ -34,7 +34,6 @@ static bool quickloader_ios27_safe_mode(void) {
 }
 
 static bool gQuickLoaderStatusBarSecondsScheduled = false;
-static bool gQuickLoaderStatusBarDateReapplyScheduled = false;
 static uint64_t gQuickLoaderStatusBarSecondsTimer = 0;
 
 typedef struct {
@@ -150,58 +149,138 @@ static uint64_t quickloader_find_statusbar_clock(void)
     return clock;
 }
 
-// SpringBoard's status bar item update resets the clock label's font/frame
-// (and sometimes numberOfLines) on every _updateTimeItems tick, which erased
-// our two-line layout one second after Run. Schedule tiny SpringBoard-side
-// NSTimers whose NSInvocation calls re-apply the label properties right after
-// the aggregator timer; no Cyanide process/RemoteCall loop is kept alive.
-static bool quickloader_schedule_repeating_invocation(uint64_t target, const char *selName,
-                                                      const void *arg, size_t argSize,
-                                                      double interval)
-{
-    if (!r_is_objc_ptr(target) || !selName || !arg || argSize == 0) return false;
-    uint64_t inv = r_invocation_retained(target, selName, arg, argSize);
-    if (!r_is_objc_ptr(inv)) return false;
-    r_msg2(inv, "setTarget:", target, 0, 0, 0);
-    if (r_last_call_ok()) r_msg2(inv, "retainArguments", 0, 0, 0, 0);
-    if (!r_last_call_ok()) {
-        r_release(inv);
-        return false;
-    }
-    uint64_t timer = r_schedule_repeating_main(inv, "invoke", interval);
-    if (!r_is_objc_ptr(timer)) {
-        r_release(inv);
-        return false;
-    }
-    // Keep the invocation alive for the lifetime of the timer (until respring).
-    return true;
-}
+// SpringBoard resets the clock label's font/frame on every _updateTimeItems
+// tick, which erased a two-line clock layout one second after Run. Keep the
+// native clock as the single-line "HH:mm:ss" view and draw the date in a tiny
+// separate UILabel above it in the status bar window. The date text only
+// changes at midnight; pre-schedule one-shot SpringBoard invocations that call
+// -setText: on that label, so no Cyanide live loop or per-second RemoteCall is
+// kept alive.
+static const uint64_t kQuickLoaderDateOverlayTag = 99425;
 
-static bool quickloader_schedule_clock_reapply(uint64_t clockView, uint64_t font, QLRemoteRect frame)
+static bool quickloader_statusbar_date_overlay(uint64_t clockView)
 {
-    if (gQuickLoaderStatusBarDateReapplyScheduled) return true;
-    int64_t lines = 2;
-    int64_t alignment = 1;
-    int64_t lineBreak = 0;
-    int8_t clips = 0;
-    uint64_t fontObj = font;
-    int ok = 0;
-    if (quickloader_schedule_repeating_invocation(clockView, "setNumberOfLines:",
-                                                  &lines, sizeof(lines), 1.0)) ok++;
-    if (r_is_objc_ptr(font) &&
-        quickloader_schedule_repeating_invocation(clockView, "setFont:",
-                                                  &fontObj, sizeof(fontObj), 1.0)) ok++;
-    if (quickloader_schedule_repeating_invocation(clockView, "setFrame:",
-                                                  &frame, sizeof(frame), 1.0)) ok++;
-    if (quickloader_schedule_repeating_invocation(clockView, "setTextAlignment:",
-                                                  &alignment, sizeof(alignment), 1.0)) ok++;
-    if (quickloader_schedule_repeating_invocation(clockView, "setLineBreakMode:",
-                                                  &lineBreak, sizeof(lineBreak), 1.0)) ok++;
-    if (quickloader_schedule_repeating_invocation(clockView, "setClipsToBounds:",
-                                                  &clips, sizeof(clips), 1.0)) ok++;
-    gQuickLoaderStatusBarDateReapplyScheduled = ok > 0;
-    log_user("[SBSeconds] date reapply timers=%d/6 scheduled\n", ok);
-    return ok == 6;
+    if (!r_is_objc_ptr(clockView)) return false;
+    uint64_t win = r_msg2_main(clockView, "window", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(win)) {
+        log_user("[SBSeconds] date overlay: clock window not found\n");
+        return false;
+    }
+    QLRemoteRect clockFrame = {0};
+    if (!r_msg2_main_struct_ret(clockView, "frame", &clockFrame, sizeof(clockFrame),
+                                NULL, 0, NULL, 0, NULL, 0, NULL, 0)) {
+        return false;
+    }
+    uint64_t nilView = 0;
+    QLRemoteRect winRect = {0};
+    bool converted = r_msg2_main_struct_ret(clockView, "convertRect:toView:",
+                                            &winRect, sizeof(winRect),
+                                            &clockFrame, sizeof(clockFrame),
+                                            &nilView, sizeof(nilView),
+                                            NULL, 0, NULL, 0);
+    if (!converted || !(winRect.width > 0.0) || !(winRect.height > 0.0)) {
+        winRect = clockFrame;
+    }
+    double topArea = 54.0;
+    double insets[4] = {0, 0, 0, 0};   // top, left, bottom, right
+    if (r_msg2_main_struct_ret(win, "safeAreaInsets", &insets, sizeof(insets),
+                               NULL, 0, NULL, 0, NULL, 0, NULL, 0) &&
+        insets[0] >= 20.0 && insets[0] <= 100.0) {
+        topArea = insets[0];
+    }
+    double overlayW = 90.0;
+    double overlayH = 12.0;
+    double overlayX = winRect.x + (winRect.width - overlayW) / 2.0;
+    if (overlayX < 4.0) overlayX = 4.0;
+    double overlayY = winRect.y + winRect.height + 0.5;
+    if (overlayY + overlayH > topArea - 1.0) overlayY = topArea - overlayH - 1.0;
+    if (overlayY < 0.0) overlayY = 0.0;
+
+    NSDate *now = [NSDate date];
+    NSDateFormatter *fmt = [[NSDateFormatter alloc] init];
+    fmt.locale = [NSLocale localeWithLocaleIdentifier:@"vi_VN"];
+    fmt.dateFormat = @"EEEE d/M";
+    NSString *todayText = [fmt stringFromDate:now] ?: @"";
+    uint64_t textObj = r_nsstr_retained(todayText.UTF8String ?: "");
+    if (!r_is_objc_ptr(textObj)) return false;
+
+    uint64_t label = r_msg2_main(win, "viewWithTag:", kQuickLoaderDateOverlayTag, 0, 0, 0);
+    bool created = false;
+    if (!r_is_objc_ptr(label)) {
+        uint64_t UILabel = r_class("UILabel");
+        if (!r_is_objc_ptr(UILabel)) {
+            r_msg2(textObj, "release", 0, 0, 0, 0);
+            return false;
+        }
+        uint64_t alloc = r_msg2_main(UILabel, "alloc", 0, 0, 0, 0);
+        label = r_is_objc_ptr(alloc) ? r_msg2_main(alloc, "init", 0, 0, 0, 0) : 0;
+        if (!r_is_objc_ptr(label)) {
+            r_msg2(textObj, "release", 0, 0, 0, 0);
+            return false;
+        }
+        r_msg2_main(label, "setTag:", kQuickLoaderDateOverlayTag, 0, 0, 0);
+        r_msg2_main(label, "setUserInteractionEnabled:", 0, 0, 0, 0);
+        r_msg2_main(label, "setNumberOfLines:", 1, 0, 0, 0);
+        r_msg2_main(label, "setTextAlignment:", 1, 0, 0, 0);
+        r_msg2_main(label, "setClipsToBounds:", 0, 0, 0, 0);
+        uint64_t UIFont = r_class("UIFont");
+        if (r_is_objc_ptr(UIFont)) {
+            double size = 9.0;
+            double weight = 0.23;   // UIFontWeightMedium
+            uint64_t font = r_msg2_main_raw(UIFont,
+                "monospacedDigitSystemFontOfSize:weight:",
+                &size, sizeof(size), &weight, sizeof(weight),
+                NULL, 0, NULL, 0);
+            if (r_is_objc_ptr(font)) r_msg2_main(label, "setFont:", font, 0, 0, 0);
+        }
+        uint64_t color = r_msg2_main(clockView, "textColor", 0, 0, 0, 0);
+        if (!r_is_objc_ptr(color)) {
+            uint64_t UIColor = r_class("UIColor");
+            color = r_is_objc_ptr(UIColor) ? r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0) : 0;
+        }
+        if (r_is_objc_ptr(color)) r_msg2_main(label, "setTextColor:", color, 0, 0, 0);
+        r_msg2_main(win, "addSubview:", label, 0, 0, 0);
+        created = true;
+    }
+    r_msg2_main(label, "setText:", textObj, 0, 0, 0);
+    double labelFrame[4] = { overlayX, overlayY, overlayW, overlayH };
+    r_msg2_main_raw(label, "setFrame:", labelFrame, sizeof(labelFrame),
+                    NULL, 0, NULL, 0, NULL, 0);
+    r_msg2_main(win, "bringSubviewToFront:", label, 0, 0, 0);
+    bool ok = r_last_main_ok();
+    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f top=%.1f text='%s'\n",
+             created ? "installed" : "updated",
+             (unsigned long long)label, (unsigned long long)win,
+             overlayX, overlayY, overlayW, overlayH, topArea,
+             todayText.UTF8String ?: "");
+    r_msg2(textObj, "release", 0, 0, 0, 0);
+    if (!ok) return false;
+
+    // Pre-schedule the next 30 midnight updates directly on the label. Each
+    // invocation retains its date string; no process-side loop is needed.
+    NSCalendar *cal = [NSCalendar currentCalendar];
+    NSDateComponents *comp = [cal components:(NSCalendarUnitHour | NSCalendarUnitMinute |
+                                             NSCalendarUnitSecond) fromDate:now];
+    double sinceMidnight = (double)comp.hour * 3600.0 +
+                           (double)comp.minute * 60.0 + (double)comp.second;
+    int scheduled = 0;
+    for (int offset = 1; offset <= 30; offset++) {
+        NSDate *day = [cal dateByAddingUnit:NSCalendarUnitDay value:offset
+                                     toDate:now options:0];
+        if (!day) continue;
+        NSString *dayText = [fmt stringFromDate:day];
+        if (!dayText.length) continue;
+        double delay = (double)offset * 86400.0 - sinceMidnight + 5.0;
+        if (delay < 1.0) continue;
+        uint64_t dayTextObj = r_nsstr_retained(dayText.UTF8String);
+        if (!r_is_objc_ptr(dayTextObj)) continue;
+        int rc = r_invoke_after_delay(label, "setText:", &dayTextObj,
+                                      sizeof(dayTextObj), delay);
+        r_msg2(dayTextObj, "release", 0, 0, 0, 0);
+        if (rc == R_DELAY_SCHEDULED) scheduled++;
+    }
+    log_user("[SBSeconds] date overlay daily updates scheduled=%d\n", scheduled);
+    return ok;
 }
 
 static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
@@ -242,16 +321,9 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
         if (strstr(existing, "h") != NULL) use24 = false;
         if (strstr(existing, "H") != NULL || strstr(existing, "k") != NULL) use24 = true;
     }
-    const char *format;
-    if (withDate) {
-        format = showSeconds
-            ? (use24 ? "HH:mm:ss\nEEEE d/M" : "h:mm:ss\nEEEE d/M")
-            : (use24 ? "HH:mm\nEEEE d/M" : "h:mm\nEEEE d/M");
-    } else {
-        format = showSeconds
-            ? (use24 ? "HH:mm:ss" : "h:mm:ss")
-            : (use24 ? "HH:mm" : "h:mm");
-    }
+    const char *format = showSeconds
+        ? (use24 ? "HH:mm:ss" : "h:mm:ss")
+        : (use24 ? "HH:mm" : "h:mm");
     uint64_t formatStr = r_nsstr_retained(format);
     if (!r_is_objc_ptr(formatStr)) return false;
 
@@ -283,86 +355,14 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
     }
 
     uint64_t clockView = 0;
-    uint64_t reapplyFont = 0;
-    QLRemoteRect reapplyFrame = {0};
-    bool haveReapply = false;
-    bool labelAdjusted = false;
+    bool dateOK = false;
+    r_msg2_main(aggregator, "_updateTimeItems", 0, 0, 0, 0);
     if (withDate) {
         clockView = quickloader_find_statusbar_clock();
         if (r_is_objc_ptr(clockView)) {
-            QLRemoteRect rect = {0};
-            if (r_msg2_main_struct_ret(clockView, "frame", &rect, sizeof(rect),
-                                       NULL, 0, NULL, 0, NULL, 0, NULL, 0)) {
-                bool hasLines = r_responds_main(clockView, "setNumberOfLines:");
-                bool hasFont = r_responds_main(clockView, "setFont:");
-                log_user("[SBSeconds] clock frame=%.1f,%.1f %.1fx%.1f lines_sel=%d font_sel=%d\n",
-                         rect.x, rect.y, rect.width, rect.height,
-                         hasLines ? 1 : 0, hasFont ? 1 : 0);
-                double newW = rect.width < 96.0 ? 96.0 : rect.width;
-                double newH = rect.height < 32.0 ? 32.0 : rect.height;
-                double newX = rect.x + (rect.width - newW) / 2.0;
-                if (newX < 4.0) newX = 4.0;
-                double newY = rect.y - 6.0;
-                if (newY < 0.0) newY = 0.0;
-                QLRemoteRect next = { newX, newY, newW, newH };
-                r_msg2_main(clockView, "setClipsToBounds:", 0, 0, 0, 0);
-                bool linesOK = false;
-                if (hasLines) {
-                    r_msg2_main(clockView, "setNumberOfLines:", 2, 0, 0, 0);
-                    linesOK = r_last_main_ok();
-                }
-                r_msg2_main(clockView, "setTextAlignment:", 1, 0, 0, 0);
-                if (r_responds_main(clockView, "setLineBreakMode:"))
-                    r_msg2_main(clockView, "setLineBreakMode:", 0, 0, 0, 0);
-                if (r_responds_main(clockView, "setAdjustsFontSizeToFitWidth:"))
-                    r_msg2_main(clockView, "setAdjustsFontSizeToFitWidth:", 0, 0, 0, 0);
-                // Let the two lines overflow an item wrapper that clips to its
-                // stock single-line height.
-                uint64_t ancestor = clockView;
-                for (int i = 0; i < 4; i++) {
-                    ancestor = r_msg2_main(ancestor, "superview", 0, 0, 0, 0);
-                    if (!r_is_objc_ptr(ancestor)) break;
-                    r_msg2_main(ancestor, "setClipsToBounds:", 0, 0, 0, 0);
-                }
-                uint64_t UIFont = r_class("UIFont");
-                if (r_is_objc_ptr(UIFont)) {
-                    double size = 10.0;
-                    double weight = 0.23;   // UIFontWeightMedium
-                    uint64_t font = r_msg2_main_raw(UIFont,
-                        "monospacedDigitSystemFontOfSize:weight:",
-                        &size, sizeof(size), &weight, sizeof(weight),
-                        NULL, 0, NULL, 0);
-                    if (r_is_objc_ptr(font)) {
-                        r_msg2_main(clockView, "setFont:", font, 0, 0, 0);
-                        reapplyFont = font;
-                    }
-                }
-                r_msg2_main_raw(clockView, "setFrame:",
-                                &next, sizeof(next), NULL, 0, NULL, 0, NULL, 0);
-                reapplyFrame = next;
-                haveReapply = true;
-                r_msg2_main(clockView, "setNeedsLayout", 0, 0, 0, 0);
-                r_msg2_main(clockView, "layoutIfNeeded", 0, 0, 0, 0);
-                labelAdjusted = linesOK;
-                log_user("[SBSeconds] clock configured new=%.1f,%.1f %.1fx%.1f lines_ok=%d\n",
-                         newX, newY, newW, newH, linesOK ? 1 : 0);
-            }
+            dateOK = quickloader_statusbar_date_overlay(clockView);
         }
-        log_user("[SBSeconds] date clock label=%s\n", labelAdjusted ? "adjusted" : "not found");
-    }
-
-    r_msg2_main(aggregator, "_updateTimeItems", 0, 0, 0, 0);
-    if (withDate && r_is_objc_ptr(clockView)) {
-        uint64_t shown = r_msg2_main(clockView, "text", 0, 0, 0, 0);
-        char shownBuf[160] = {0};
-        if (r_is_objc_ptr(shown) && r_read_nsstring(shown, shownBuf, sizeof(shownBuf))) {
-            for (size_t i = 0; shownBuf[i]; i++) {
-                if (shownBuf[i] == '\n' || shownBuf[i] == '\r') shownBuf[i] = '|';
-            }
-            log_user("[SBSeconds] clock text='%s'\n", shownBuf);
-        } else {
-            log_user("[SBSeconds] clock text=(unreadable)\n");
-        }
+        log_user("[SBSeconds] date overlay=%s\n", dateOK ? "ok" : "failed");
     }
     if (!gQuickLoaderStatusBarSecondsScheduled) {
         uint64_t timer = r_schedule_repeating_main(aggregator, "_updateTimeItems", 1.0);
@@ -370,11 +370,6 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
             gQuickLoaderStatusBarSecondsScheduled = true;
             gQuickLoaderStatusBarSecondsTimer = timer;
         }
-    }
-    if (withDate && haveReapply && r_is_objc_ptr(clockView)) {
-        // Scheduled after the aggregator timer so these re-apply the two-line
-        // layout right after each status-bar time update.
-        (void)quickloader_schedule_clock_reapply(clockView, reapplyFont, reapplyFrame);
     }
     bool ok = gQuickLoaderStatusBarSecondsScheduled;
     log_user("[SBSeconds] format=%s 24h=%d timer=%s existing=%s\n",

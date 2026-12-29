@@ -37,22 +37,19 @@ def main():
     assert '"vi_VN"' in helper
     assert '"STUIStatusBarStringView"' in helper
     assert '"UILabel"' in helper and "quickloader_find_any_clock_view" in helper
-    assert "clock frame=%.1f,%.1f %.1fx%.1f" in helper
-    assert "clock text='%s'" in helper
+    assert "kQuickLoaderDateOverlayTag = 99425" in helper
+    assert "quickloader_statusbar_date_overlay" in helper
+    assert "convertRect:toView:" in helper
+    assert "safeAreaInsets" in helper
+    assert "viewWithTag:" in helper
+    assert '"addSubview:"' in helper
+    assert "date overlay %s" in helper
+    assert 'r_invoke_after_delay(label, "setText:"' in helper
+    assert "date overlay daily updates scheduled=%d" in helper
+    assert "date overlay=%s" in helper
     assert 'setNumberOfLines:' in helper
     assert 'setTextAlignment:' in helper
-    assert 'setLineBreakMode:' in helper
-    assert 'setAdjustsFontSizeToFitWidth:' in helper
-    assert '"superview"' in helper
     assert 'setClipsToBounds:' in helper
-    assert 'r_responds_main(clockView, "setNumberOfLines:")' in helper
-    assert "quickloader_schedule_clock_reapply" in helper
-    assert "r_invocation_retained(target, selName, arg, argSize)" in helper
-    assert 'r_schedule_repeating_main(inv, "invoke", interval)' in helper
-    assert "quickloader_schedule_repeating_invocation(clockView, \"setNumberOfLines:\"" in helper
-    assert "quickloader_schedule_repeating_invocation(clockView, \"setFont:\"" in helper
-    assert "quickloader_schedule_repeating_invocation(clockView, \"setFrame:\"" in helper
-    assert "date reapply timers=%d/6 scheduled" in helper
     assert '"statusBarStateAggregator"' in helper
     assert '"SBStatusBarStateAggregator"' in helper
     assert '"_updateTimeItems"' in helper
