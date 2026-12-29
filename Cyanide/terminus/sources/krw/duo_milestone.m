@@ -10256,7 +10256,9 @@ static BOOL RCDuoRunOverlay(
             exceptionPort, pending, pendingActive, objcMsgSend, image,
             "CGImage", 0, 0, 0, 0, 0, &cgImage, logger, error)) return NO;
     if (cgImage) {
-        arguments[0] = 2;
+        /* The bundled PNG is 50x50 pixels: load it at 1x so the view is
+         * 50x50 points. */
+        arguments[0] = 1;
         arguments[1] = 0;
         if (!RCDuoRemoteDispatch(signer, targetThread, targetOriginalOptions,
                 exceptionPort, pending, pendingActive, difftimeFn, arguments,

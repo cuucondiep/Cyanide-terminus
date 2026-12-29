@@ -17034,6 +17034,13 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
     ];
 }
 
+- (NSArray<NSDictionary *> *)flagOverlayRows
+{
+    return @[
+        @{ @"kind": @"button", @"title": @"Show Flag Overlay", @"action": @"flag-overlay-show" },
+    ];
+}
+
 - (NSArray<NSDictionary *> *)parallaxRows
 {
     return @[
@@ -17850,6 +17857,7 @@ static const NSInteger kPasscodePreviewRow = 1;
         case SectionParallax: return self.parallaxRows;
         case SectionAirDrop: return self.airDropRows;
         case SectionLiquidGlass: return self.liquidGlassRows;
+        case SectionFlagOverlay: return self.flagOverlayRows;
         case SectionSwitcherAutoClose: return self.switcherAutoCloseRows;
         case SectionLiveWP: return self.liveWPRows;
         case SectionQuickLoader: return self.quickLoaderRows;
@@ -17901,6 +17909,7 @@ static const NSInteger kPasscodePreviewRow = 1;
         @{ @"title": @"Watch Pairing",     @"icon": @"applewatch.radiowaves.left.and.right", @"color": [UIColor systemPurpleColor], @"section": @(SectionNanoRegistry) },
         @{ @"title": @"Call Recording Sound", @"icon": @"speaker.slash.fill",               @"color": [UIColor systemRedColor],    @"section": @(SectionCallRecordingSound) },
         @{ @"title": @"Hide Home Bar",      @"icon": @"line.3.horizontal",                   @"color": [UIColor systemGrayColor],   @"section": @(SectionHideHomeBar) },
+        @{ @"title": @"Vietnam Flag Overlay", @"icon": @"flag.fill",                         @"color": [UIColor systemRedColor],    @"section": @(SectionFlagOverlay) },
     ];
     if (!file_access_applies()) return rows;   // settings that only iOS 27 is known to read
     return [rows arrayByAddingObjectsFromArray:@[
@@ -18264,6 +18273,11 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
                @"The respring also removes tweaks that are applied in memory, so hide the bar first and apply those afterwards.\n\n"
                @"Credits: C4ndyF1sh/ZeroCalories for the home bar target, jailbreakdotparty/dirtyZero for the "
                @"page-zeroing idea, Cyanide port by zeroxjf.";
+    }
+    if (s == SectionFlagOverlay) {
+        return @"Shows a small circular Vietnamese flag bouncing over SpringBoard, using the same one-shot RemoteCall overlay as the Terminus demo. "
+               @"It runs once: no timer, loop or Keep Alive stays behind, and the overlay stays until a respring or reboot removes it. "
+               @"If kernel access isn't active yet, Cyanide asks before running Terminus. Requires a device with Duo RemoteCall support.";
     }
     if (s == SectionOTA) {
         if (!daemon_catalog_ota_disable_supported() && file_access_applies()) {
@@ -22844,6 +22858,26 @@ void cyanide_present_contact(UIViewController *host)
                  promptsForRespring:YES
                        successText:hide ? @"Home bar hidden. Respring to see it." : @"Respring to bring the home bar back."
                               work:^BOOL{ return settings_apply_hide_home_bar_hidden(hide); }];
+        return;
+    }
+
+    if (indexPath.section == SectionFlagOverlay) {
+        __weak typeof(self) weakSelf = self;
+        settings_ensure_explicit_krw_async(self, @"Vietnam Flag Overlay", ^(BOOL ready) {
+            if (!ready || !weakSelf) return;
+            [weakSelf runOneShotTweakNamed:@"Vietnam Flag Overlay"
+                         promptsForRespring:NO
+                               successText:@"Flag overlay is running. Respring to remove it."
+                                      work:^BOOL{
+                NSString *flagError = nil;
+                BOOL ok = TerminusDuoFlagOverlay(&flagError);
+                if (!ok) {
+                    log_user("[FLAG] overlay failed: %s\n",
+                             flagError.UTF8String ?: "unknown");
+                }
+                return ok;
+            }];
+        });
         return;
     }
 
