@@ -34,6 +34,7 @@ static bool quickloader_ios27_safe_mode(void) {
 }
 
 static bool gQuickLoaderStatusBarSecondsScheduled = false;
+static bool gQuickLoaderStatusBarDateReapplyScheduled = false;
 static uint64_t gQuickLoaderStatusBarSecondsTimer = 0;
 
 typedef struct {
@@ -149,6 +150,60 @@ static uint64_t quickloader_find_statusbar_clock(void)
     return clock;
 }
 
+// SpringBoard's status bar item update resets the clock label's font/frame
+// (and sometimes numberOfLines) on every _updateTimeItems tick, which erased
+// our two-line layout one second after Run. Schedule tiny SpringBoard-side
+// NSTimers whose NSInvocation calls re-apply the label properties right after
+// the aggregator timer; no Cyanide process/RemoteCall loop is kept alive.
+static bool quickloader_schedule_repeating_invocation(uint64_t target, const char *selName,
+                                                      const void *arg, size_t argSize,
+                                                      double interval)
+{
+    if (!r_is_objc_ptr(target) || !selName || !arg || argSize == 0) return false;
+    uint64_t inv = r_invocation_retained(target, selName, arg, argSize);
+    if (!r_is_objc_ptr(inv)) return false;
+    r_msg2(inv, "setTarget:", target, 0, 0, 0);
+    if (r_last_call_ok()) r_msg2(inv, "retainArguments", 0, 0, 0, 0);
+    if (!r_last_call_ok()) {
+        r_release(inv);
+        return false;
+    }
+    uint64_t timer = r_schedule_repeating_main(inv, "invoke", interval);
+    if (!r_is_objc_ptr(timer)) {
+        r_release(inv);
+        return false;
+    }
+    // Keep the invocation alive for the lifetime of the timer (until respring).
+    return true;
+}
+
+static bool quickloader_schedule_clock_reapply(uint64_t clockView, uint64_t font, QLRemoteRect frame)
+{
+    if (gQuickLoaderStatusBarDateReapplyScheduled) return true;
+    int64_t lines = 2;
+    int64_t alignment = 1;
+    int64_t lineBreak = 0;
+    int8_t clips = 0;
+    uint64_t fontObj = font;
+    int ok = 0;
+    if (quickloader_schedule_repeating_invocation(clockView, "setNumberOfLines:",
+                                                  &lines, sizeof(lines), 1.0)) ok++;
+    if (r_is_objc_ptr(font) &&
+        quickloader_schedule_repeating_invocation(clockView, "setFont:",
+                                                  &fontObj, sizeof(fontObj), 1.0)) ok++;
+    if (quickloader_schedule_repeating_invocation(clockView, "setFrame:",
+                                                  &frame, sizeof(frame), 1.0)) ok++;
+    if (quickloader_schedule_repeating_invocation(clockView, "setTextAlignment:",
+                                                  &alignment, sizeof(alignment), 1.0)) ok++;
+    if (quickloader_schedule_repeating_invocation(clockView, "setLineBreakMode:",
+                                                  &lineBreak, sizeof(lineBreak), 1.0)) ok++;
+    if (quickloader_schedule_repeating_invocation(clockView, "setClipsToBounds:",
+                                                  &clips, sizeof(clips), 1.0)) ok++;
+    gQuickLoaderStatusBarDateReapplyScheduled = ok > 0;
+    log_user("[SBSeconds] date reapply timers=%d/6 scheduled\n", ok);
+    return ok == 6;
+}
+
 static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
 {
     uint64_t UIApplication = r_class("UIApplication");
@@ -228,6 +283,9 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
     }
 
     uint64_t clockView = 0;
+    uint64_t reapplyFont = 0;
+    QLRemoteRect reapplyFrame = {0};
+    bool haveReapply = false;
     bool labelAdjusted = false;
     if (withDate) {
         clockView = quickloader_find_statusbar_clock();
@@ -276,10 +334,13 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
                         NULL, 0, NULL, 0);
                     if (r_is_objc_ptr(font)) {
                         r_msg2_main(clockView, "setFont:", font, 0, 0, 0);
+                        reapplyFont = font;
                     }
                 }
                 r_msg2_main_raw(clockView, "setFrame:",
                                 &next, sizeof(next), NULL, 0, NULL, 0, NULL, 0);
+                reapplyFrame = next;
+                haveReapply = true;
                 r_msg2_main(clockView, "setNeedsLayout", 0, 0, 0, 0);
                 r_msg2_main(clockView, "layoutIfNeeded", 0, 0, 0, 0);
                 labelAdjusted = linesOK;
@@ -309,6 +370,11 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
             gQuickLoaderStatusBarSecondsScheduled = true;
             gQuickLoaderStatusBarSecondsTimer = timer;
         }
+    }
+    if (withDate && haveReapply && r_is_objc_ptr(clockView)) {
+        // Scheduled after the aggregator timer so these re-apply the two-line
+        // layout right after each status-bar time update.
+        (void)quickloader_schedule_clock_reapply(clockView, reapplyFont, reapplyFrame);
     }
     bool ok = gQuickLoaderStatusBarSecondsScheduled;
     log_user("[SBSeconds] format=%s 24h=%d timer=%s existing=%s\n",
