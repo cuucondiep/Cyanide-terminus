@@ -69,6 +69,47 @@ static uint64_t quickloader_find_clock_view(uint64_t view, uint64_t cls17,
     return 0;
 }
 
+// Fallback for iOS 27 / renamed status bar classes: walk the window tree for
+// any UILabel-like view in the top-left "ear" whose text contains a colon and
+// looks like a clock (short string, small frame). This avoids depending on one
+// private class name surviving an iOS update.
+static uint64_t quickloader_find_any_clock_view(uint64_t view, uint64_t uILabelCls,
+                                                uint64_t colonStr, int depth,
+                                                int *visited)
+{
+    if (!r_is_objc_ptr(view) || depth > 12 || !visited || *visited > 400) return 0;
+    (*visited)++;
+    if (uILabelCls && (r_msg2_main(view, "isKindOfClass:", uILabelCls, 0, 0, 0) & 0xff)) {
+        uint64_t txt = r_msg2_main(view, "text", 0, 0, 0, 0);
+        if (r_is_objc_ptr(txt) && colonStr &&
+            (r_msg2_main(txt, "containsString:", colonStr, 0, 0, 0) & 0xff)) {
+            char buf[48] = {0};
+            if (r_read_nsstring(txt, buf, sizeof(buf)) && strlen(buf) <= 24) {
+                QLRemoteRect rect = {0};
+                if (r_msg2_main_struct_ret(view, "frame", &rect, sizeof(rect),
+                                           NULL, 0, NULL, 0, NULL, 0, NULL, 0) &&
+                    rect.width >= 8.0 && rect.width <= 200.0 &&
+                    rect.height >= 4.0 && rect.height <= 80.0 &&
+                    rect.x >= -20.0 && rect.x <= 280.0 &&
+                    rect.y >= -20.0 && rect.y <= 120.0) {
+                    return view;
+                }
+            }
+        }
+    }
+    uint64_t subs = r_msg2_main(view, "subviews", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(subs)) return 0;
+    uint64_t count = r_msg2_main(subs, "count", 0, 0, 0, 0);
+    if (count == 0 || count > 80) return 0;
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t sub = r_msg2_main(subs, "objectAtIndex:", i, 0, 0, 0);
+        uint64_t hit = quickloader_find_any_clock_view(sub, uILabelCls, colonStr,
+                                                       depth + 1, visited);
+        if (hit) return hit;
+    }
+    return 0;
+}
+
 static uint64_t quickloader_find_statusbar_clock(void)
 {
     uint64_t UIApplication = r_class("UIApplication");
@@ -77,6 +118,7 @@ static uint64_t quickloader_find_statusbar_clock(void)
     if (!r_is_objc_ptr(app)) return 0;
     uint64_t cls17 = r_class("STUIStatusBarStringView");
     uint64_t cls16 = r_class("_UIStatusBarStringView");
+    uint64_t uILabelCls = r_class("UILabel");
     uint64_t colonStr = r_nsstr_retained(":");
     if (!r_is_objc_ptr(colonStr)) return 0;
 
@@ -91,6 +133,17 @@ static uint64_t quickloader_find_statusbar_clock(void)
             int visited = 0;
             clock = quickloader_find_clock_view(win, cls17, cls16, colonStr, 0, &visited);
         }
+        if (!clock) {
+            for (uint64_t i = 0; i < wc && !clock; i++) {
+                uint64_t win = r_msg2_main(windows, "objectAtIndex:", i, 0, 0, 0);
+                if (!r_is_objc_ptr(win)) continue;
+                int visited = 0;
+                clock = quickloader_find_any_clock_view(win, uILabelCls, colonStr, 0, &visited);
+            }
+        }
+        log_user("[SBSeconds] clock search cls17=%d cls16=%d window_count=%llu found=%s\n",
+                 r_is_objc_ptr(cls17) ? 1 : 0, r_is_objc_ptr(cls16) ? 1 : 0,
+                 (unsigned long long)wc, r_is_objc_ptr(clock) ? "yes" : "no");
     }
     r_msg2(colonStr, "release", 0, 0, 0, 0);
     return clock;
@@ -174,23 +227,45 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
         return false;
     }
 
+    uint64_t clockView = 0;
     bool labelAdjusted = false;
     if (withDate) {
-        uint64_t clockView = quickloader_find_statusbar_clock();
+        clockView = quickloader_find_statusbar_clock();
         if (r_is_objc_ptr(clockView)) {
             QLRemoteRect rect = {0};
             if (r_msg2_main_struct_ret(clockView, "frame", &rect, sizeof(rect),
                                        NULL, 0, NULL, 0, NULL, 0, NULL, 0)) {
-                double newW = rect.width < 88.0 ? 88.0 : rect.width;
-                double newH = rect.height < 30.0 ? 30.0 : rect.height;
+                bool hasLines = r_responds_main(clockView, "setNumberOfLines:");
+                bool hasFont = r_responds_main(clockView, "setFont:");
+                log_user("[SBSeconds] clock frame=%.1f,%.1f %.1fx%.1f lines_sel=%d font_sel=%d\n",
+                         rect.x, rect.y, rect.width, rect.height,
+                         hasLines ? 1 : 0, hasFont ? 1 : 0);
+                double newW = rect.width < 96.0 ? 96.0 : rect.width;
+                double newH = rect.height < 32.0 ? 32.0 : rect.height;
                 double newX = rect.x + (rect.width - newW) / 2.0;
                 if (newX < 4.0) newX = 4.0;
-                double newY = rect.y - 4.0;
+                double newY = rect.y - 6.0;
                 if (newY < 0.0) newY = 0.0;
                 QLRemoteRect next = { newX, newY, newW, newH };
                 r_msg2_main(clockView, "setClipsToBounds:", 0, 0, 0, 0);
-                r_msg2_main(clockView, "setNumberOfLines:", 2, 0, 0, 0);
+                bool linesOK = false;
+                if (hasLines) {
+                    r_msg2_main(clockView, "setNumberOfLines:", 2, 0, 0, 0);
+                    linesOK = r_last_main_ok();
+                }
                 r_msg2_main(clockView, "setTextAlignment:", 1, 0, 0, 0);
+                if (r_responds_main(clockView, "setLineBreakMode:"))
+                    r_msg2_main(clockView, "setLineBreakMode:", 0, 0, 0, 0);
+                if (r_responds_main(clockView, "setAdjustsFontSizeToFitWidth:"))
+                    r_msg2_main(clockView, "setAdjustsFontSizeToFitWidth:", 0, 0, 0, 0);
+                // Let the two lines overflow an item wrapper that clips to its
+                // stock single-line height.
+                uint64_t ancestor = clockView;
+                for (int i = 0; i < 4; i++) {
+                    ancestor = r_msg2_main(ancestor, "superview", 0, 0, 0, 0);
+                    if (!r_is_objc_ptr(ancestor)) break;
+                    r_msg2_main(ancestor, "setClipsToBounds:", 0, 0, 0, 0);
+                }
                 uint64_t UIFont = r_class("UIFont");
                 if (r_is_objc_ptr(UIFont)) {
                     double size = 10.0;
@@ -205,13 +280,29 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
                 }
                 r_msg2_main_raw(clockView, "setFrame:",
                                 &next, sizeof(next), NULL, 0, NULL, 0, NULL, 0);
-                labelAdjusted = true;
+                r_msg2_main(clockView, "setNeedsLayout", 0, 0, 0, 0);
+                r_msg2_main(clockView, "layoutIfNeeded", 0, 0, 0, 0);
+                labelAdjusted = linesOK;
+                log_user("[SBSeconds] clock configured new=%.1f,%.1f %.1fx%.1f lines_ok=%d\n",
+                         newX, newY, newW, newH, linesOK ? 1 : 0);
             }
         }
         log_user("[SBSeconds] date clock label=%s\n", labelAdjusted ? "adjusted" : "not found");
     }
 
     r_msg2_main(aggregator, "_updateTimeItems", 0, 0, 0, 0);
+    if (withDate && r_is_objc_ptr(clockView)) {
+        uint64_t shown = r_msg2_main(clockView, "text", 0, 0, 0, 0);
+        char shownBuf[160] = {0};
+        if (r_is_objc_ptr(shown) && r_read_nsstring(shown, shownBuf, sizeof(shownBuf))) {
+            for (size_t i = 0; shownBuf[i]; i++) {
+                if (shownBuf[i] == '\n' || shownBuf[i] == '\r') shownBuf[i] = '|';
+            }
+            log_user("[SBSeconds] clock text='%s'\n", shownBuf);
+        } else {
+            log_user("[SBSeconds] clock text=(unreadable)\n");
+        }
+    }
     if (!gQuickLoaderStatusBarSecondsScheduled) {
         uint64_t timer = r_schedule_repeating_main(aggregator, "_updateTimeItems", 1.0);
         if (r_is_objc_ptr(timer)) {

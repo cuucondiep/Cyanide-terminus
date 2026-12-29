@@ -36,8 +36,16 @@ def main():
     assert "EEEE d/M" in helper
     assert '"vi_VN"' in helper
     assert '"STUIStatusBarStringView"' in helper
+    assert '"UILabel"' in helper and "quickloader_find_any_clock_view" in helper
+    assert "clock frame=%.1f,%.1f %.1fx%.1f" in helper
+    assert "clock text='%s'" in helper
     assert 'setNumberOfLines:' in helper
     assert 'setTextAlignment:' in helper
+    assert 'setLineBreakMode:' in helper
+    assert 'setAdjustsFontSizeToFitWidth:' in helper
+    assert '"superview"' in helper
+    assert 'setClipsToBounds:' in helper
+    assert 'r_responds_main(clockView, "setNumberOfLines:")' in helper
     assert '"statusBarStateAggregator"' in helper
     assert '"SBStatusBarStateAggregator"' in helper
     assert '"_updateTimeItems"' in helper
