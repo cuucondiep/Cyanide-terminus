@@ -178,7 +178,8 @@ static uint64_t quickloader_find_overlay_label(uint64_t app, uint64_t *outWindow
     return 0;
 }
 
-static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSize)
+static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSize,
+                                               double xOffset, double yOffset, int colorMode)
 {
     if (!r_is_objc_ptr(clockView)) return false;
     uint64_t clockWin = r_msg2_main(clockView, "window", 0, 0, 0, 0);
@@ -192,15 +193,25 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         return false;
     }
     uint64_t nilView = 0;
-    QLRemoteRect winRect = {0};
+    QLRemoteRect convertedRect = {0};
     bool converted = r_msg2_main_struct_ret(clockView, "convertRect:toView:",
-                                            &winRect, sizeof(winRect),
+                                            &convertedRect, sizeof(convertedRect),
                                             &clockFrame, sizeof(clockFrame),
                                             &nilView, sizeof(nilView),
                                             NULL, 0, NULL, 0);
-    if (!converted || !(winRect.width > 0.0) || !(winRect.height > 0.0)) {
-        winRect = clockFrame;
-    }
+    // The clock label's own frame already matches on-screen coordinates on
+    // iOS 27 (log x~44pt, y~18.7pt, 73.7x21.7). convertRect:toView:nil returned
+    // an offset ~56pt to the right, which is why the overlay looked off-center.
+    bool clockPlausible = clockFrame.width >= 8.0 && clockFrame.width <= 240.0 &&
+                          clockFrame.height >= 4.0 && clockFrame.height <= 80.0 &&
+                          clockFrame.x >= -20.0 && clockFrame.x <= 300.0 &&
+                          clockFrame.y >= -20.0 && clockFrame.y <= 120.0;
+    bool convertedPlausible = converted &&
+                              convertedRect.width >= 8.0 && convertedRect.width <= 240.0 &&
+                              convertedRect.x >= -20.0 && convertedRect.x <= 300.0 &&
+                              convertedRect.y >= -20.0 && convertedRect.y <= 120.0;
+    QLRemoteRect baseRect = clockPlausible ? clockFrame
+                                           : (convertedPlausible ? convertedRect : clockFrame);
     double topArea = 54.0;
     double insets[4] = {0, 0, 0, 0};   // top, left, bottom, right
     if (r_msg2_main_struct_ret(clockWin, "safeAreaInsets", &insets, sizeof(insets),
@@ -209,11 +220,14 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         topArea = insets[0];
     }
     if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
+    if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
+    if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
+    if (colorMode < 0 || colorMode > 2) colorMode = 0;
     double overlayW = 104.0;
     double overlayH = fontSize + 4.0;
-    double overlayX = winRect.x + (winRect.width - overlayW) / 2.0;
+    double overlayX = baseRect.x + (baseRect.width - overlayW) / 2.0 + xOffset;
     if (overlayX < 4.0) overlayX = 4.0;
-    double overlayY = winRect.y + winRect.height + 0.5;
+    double overlayY = baseRect.y + baseRect.height + 0.5 + yOffset;
     if (overlayY + overlayH > topArea - 1.0) overlayY = topArea - overlayH - 1.0;
     if (overlayY < 0.0) overlayY = 0.0;
 
@@ -238,6 +252,7 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     uint64_t textObj = r_nsstr_retained(todayText.UTF8String ?: "");
     if (!r_is_objc_ptr(textObj)) return false;
 
+    uint64_t UIColor = r_class("UIColor");
     uint64_t overlayWin = 0;
     uint64_t label = quickloader_find_overlay_label(app, &overlayWin);
     bool created = false;
@@ -270,7 +285,6 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
             r_msg2(textObj, "release", 0, 0, 0, 0);
             return false;
         }
-        uint64_t UIColor = r_class("UIColor");
         if (r_is_objc_ptr(UIColor)) {
             uint64_t clear = r_msg2_main(UIColor, "clearColor", 0, 0, 0, 0);
             if (r_is_objc_ptr(clear)) r_msg2_main(overlayWin, "setBackgroundColor:", clear, 0, 0, 0);
@@ -300,9 +314,7 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         r_msg2_main(label, "setTextAlignment:", 1, 0, 0, 0);
         r_msg2_main(label, "setClipsToBounds:", 0, 0, 0, 0);
         if (r_is_objc_ptr(UIColor)) {
-            uint64_t white = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
             uint64_t black = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
-            if (r_is_objc_ptr(white)) r_msg2_main(label, "setTextColor:", white, 0, 0, 0);
             if (r_is_objc_ptr(black)) r_msg2_main(label, "setShadowColor:", black, 0, 0, 0);
         }
         double shadowOffset[2] = { 0.0, 0.5 };
@@ -311,6 +323,19 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         r_msg2_main(overlayWin, "addSubview:", label, 0, 0, 0);
         created = true;
     }
+    // colorMode: 0 = follow the clock's current text color, 1 = white, 2 = black.
+    uint64_t textColor = 0;
+    if (colorMode == 1 && r_is_objc_ptr(UIColor)) {
+        textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
+    } else if (colorMode == 2 && r_is_objc_ptr(UIColor)) {
+        textColor = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
+    } else {
+        textColor = r_msg2_main(clockView, "textColor", 0, 0, 0, 0);
+        if (!r_is_objc_ptr(textColor) && r_is_objc_ptr(UIColor)) {
+            textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
+        }
+    }
+    if (r_is_objc_ptr(textColor)) r_msg2_main(label, "setTextColor:", textColor, 0, 0, 0);
     uint64_t UIFont = r_class("UIFont");
     if (r_is_objc_ptr(UIFont)) {
         double size = fontSize;
@@ -328,10 +353,14 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     r_msg2_main(overlayWin, "setHidden:", 0, 0, 0, 0);
     r_msg2_main(overlayWin, "bringSubviewToFront:", label, 0, 0, 0);
     bool ok = r_last_main_ok();
-    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f top=%.1f font=%.1f text='%s'\n",
+    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f base=%.1f,%.1f %.1fx%.1f conv=%d,%.1f,%.1f,%.1fx%.1f top=%.1f font=%.1f off=%.1f,%.1f color=%d text='%s'\n",
              created ? "installed" : "updated",
              (unsigned long long)label, (unsigned long long)overlayWin,
-             overlayX, overlayY, overlayW, overlayH, topArea, fontSize,
+             overlayX, overlayY, overlayW, overlayH,
+             baseRect.x, baseRect.y, baseRect.width, baseRect.height,
+             converted ? 1 : 0, convertedRect.x, convertedRect.y,
+             convertedRect.width, convertedRect.height,
+             topArea, fontSize, xOffset, yOffset, colorMode,
              todayText.UTF8String ?: "");
     r_msg2(textObj, "release", 0, 0, 0, 0);
     if (!ok) return false;
@@ -363,7 +392,8 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     return ok;
 }
 
-static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, double dateFontSize)
+static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, double dateFontSize,
+                                               double xOffset, double yOffset, int colorMode)
 {
     uint64_t UIApplication = r_class("UIApplication");
     if (!r_is_objc_ptr(UIApplication)) return false;
@@ -440,7 +470,8 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, 
     if (withDate) {
         clockView = quickloader_find_statusbar_clock();
         if (r_is_objc_ptr(clockView)) {
-            dateOK = quickloader_statusbar_date_overlay(clockView, dateFontSize);
+            dateOK = quickloader_statusbar_date_overlay(clockView, dateFontSize,
+                                                        xOffset, yOffset, colorMode);
         }
         log_user("[SBSeconds] date overlay=%s\n", dateOK ? "ok" : "failed");
     }
@@ -460,7 +491,7 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, 
 
 static bool quickloader_statusbar_seconds_enable(void)
 {
-    return quickloader_statusbar_clock_enable(true, false, 11.0);
+    return quickloader_statusbar_clock_enable(true, false, 11.0, 0.0, 0.0, 0);
 }
 
 static NSString * const kQuickLoaderHideHomeBarMaterialKitAssets =
@@ -1109,15 +1140,25 @@ bool quickloader_run_js_string(NSString *jsCode) {
         };
 
         // Optional second line under the clock: "Th? Ba 29/12".
-        context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date, JSValue *dateFontSize) {
+        context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date,
+                                                 JSValue *dateFontSize, JSValue *xOffValue,
+                                                 JSValue *yOffValue, JSValue *colorModeValue) {
             if (!quickloader_generation_is_active(runGeneration)) return @(NO);
             bool showSeconds = [seconds isUndefined] ? true : [seconds toBool];
             bool withDate = [date isUndefined] ? false : [date toBool];
             double fontSize = [dateFontSize isUndefined] ? 11.0 : [dateFontSize toDouble];
+            double xOffset = [xOffValue isUndefined] ? 0.0 : [xOffValue toDouble];
+            double yOffset = [yOffValue isUndefined] ? 0.0 : [yOffValue toDouble];
+            int colorMode = [colorModeValue isUndefined] ? 0 : [colorModeValue toInt32];
             if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
-            log_user("[SBSeconds] clock requested seconds=%d date=%d date_font=%.1f\n",
-                     showSeconds ? 1 : 0, withDate ? 1 : 0, fontSize);
-            return @(quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize));
+            if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
+            if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
+            if (colorMode < 0 || colorMode > 2) colorMode = 0;
+            log_user("[SBSeconds] clock requested seconds=%d date=%d font=%.1f off=%.1f,%.1f color=%d\n",
+                     showSeconds ? 1 : 0, withDate ? 1 : 0, fontSize,
+                     xOffset, yOffset, colorMode);
+            return @(quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize,
+                                                        xOffset, yOffset, colorMode));
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {

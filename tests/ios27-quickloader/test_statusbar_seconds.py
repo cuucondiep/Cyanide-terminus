@@ -45,6 +45,11 @@ def main():
     assert "systemFontOfSize:weight:" in helper
     assert "setShadowColor:" in helper and "setShadowOffset:" in helper
     assert "convertRect:toView:" in helper
+    assert "clockPlausible" in helper
+    assert "baseRect = clockPlausible ? clockFrame" in helper
+    assert "xOffset" in helper and "yOffset" in helper
+    assert "colorMode == 1" in helper and "colorMode == 2" in helper
+    assert 'r_msg2_main(clockView, "textColor"' in helper
     assert "safeAreaInsets" in helper
     assert "viewWithTag:" in helper
     assert '"addSubview:"' in helper
@@ -61,8 +66,9 @@ def main():
     assert "r_schedule_repeating_main(aggregator, \"_updateTimeItems\", 1.0)" in helper
     assert "return @(quickloader_statusbar_seconds_enable());" in quick
     assert 'context[@"sb_clock_enable"]' in quick
-    assert "quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize)" in quick
-    assert "dateFontSize" in quick
+    assert "quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize," in quick
+    assert "xOffset, yOffset, colorMode" in quick
+    assert "dateFontSize" in quick and "colorModeValue" in quick
 
     print("PASS: native status bar seconds helper schedules one SpringBoard timer")
 
