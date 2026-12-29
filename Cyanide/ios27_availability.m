@@ -34,9 +34,7 @@ NSString *ios27_unavailable_key(NSString *enabledKey)
             // loop (see settings_each_springboard_cleanup_entry).
             kSettingsStatBarEnabled:         kLive,
             kSettingsNSBarEnabled:           kLive,
-            // Experimental fork exception: NiceBar Lite is enabled on iOS 27
-            // with the existing Duo live loop/Keep Alive path so it can be
-            // tested on iPhone16,2 / 24A446. The other live tweaks stay gated.
+            kSettingsNiceBarLiteEnabled:     kLive,
             kSettingsAxonLiteEnabled:        kLive,
             kSettingsGravityLiteEnabled:     kLive,
             kSettingsThemerEnabled:          kLive,
