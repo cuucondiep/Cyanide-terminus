@@ -50,7 +50,10 @@ def main():
     assert "xOffset" in helper and "yOffset" in helper
     assert "colorMode == 1" in helper and "colorMode == 2" in helper
     assert "differenceBlendMode" in helper and "setCompositingFilter:" in helper
-    assert "quickloader_set_date_blend" in helper
+    assert "quickloader_set_date_blend(overlayWin, colorMode == 0)" in helper
+    assert "quickloader_set_date_blend(label, false)" in helper
+    assert 'dateLayer, "setShadowRadius:"' in helper
+    assert 'dateLayer, "setShadowOpacity:"' in helper
     assert '"labelColor"' in helper
     assert 'r_msg2_main(clockView, "textColor"' in helper
     assert "safeAreaInsets" in helper

@@ -178,12 +178,11 @@ static uint64_t quickloader_find_overlay_label(uint64_t app, uint64_t *outWindow
     return 0;
 }
 
-// Difference blend makes white source text render black over light content and
-// white over dark content automatically (white contrast, no tracking loop).
-static bool quickloader_set_date_blend(uint64_t label, bool enabled)
+// Filter assignment cannot confirm whether the compositor exposes the backdrop.
+static bool quickloader_set_date_blend(uint64_t view, bool enabled)
 {
-    if (!r_is_objc_ptr(label)) return false;
-    uint64_t layer = r_msg2_main(label, "layer", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(view)) return false;
+    uint64_t layer = r_msg2_main(view, "layer", 0, 0, 0, 0);
     if (!r_is_objc_ptr(layer)) return false;
     if (!enabled) {
         r_msg2_main(layer, "setCompositingFilter:", 0, 0, 0, 0);
@@ -346,21 +345,14 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         r_msg2_main(overlayWin, "addSubview:", label, 0, 0, 0);
         created = true;
     }
-    // colorMode: 0 = automatic contrast via difference blend (white source
-    // renders black on light content, white on dark), 1 = white, 2 = black,
+    // colorMode: 0 = try contrast at the window boundary, 1 = white, 2 = black,
     // 3 = system labelColor, 4 = copy the clock's current textColor.
-    bool blendApplied = false;
-    if (colorMode == 0) {
-        blendApplied = quickloader_set_date_blend(label, true);
-    } else {
-        quickloader_set_date_blend(label, false);
-    }
+    if (!created) quickloader_set_date_blend(label, false); // build 20
+    bool filterOK = quickloader_set_date_blend(overlayWin, colorMode == 0);
+    bool blendApplied = colorMode == 0 && filterOK;
     uint64_t textColor = 0;
-    if (blendApplied && r_is_objc_ptr(UIColor)) {
+    if ((colorMode == 0 || colorMode == 1) && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
-    } else if ((colorMode == 1 || (colorMode == 0 && !blendApplied)) && r_is_objc_ptr(UIColor)) {
-        if (colorMode == 0) textColor = r_msg2_main(UIColor, "labelColor", 0, 0, 0, 0);
-        else textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
     } else if (colorMode == 2 && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
     } else if (colorMode == 3 && r_is_objc_ptr(UIColor)) {
@@ -375,13 +367,26 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     if (r_is_objc_ptr(UIColor)) {
         uint64_t black = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
         uint64_t clear = r_msg2_main(UIColor, "clearColor", 0, 0, 0, 0);
-        if (blendApplied && r_is_objc_ptr(clear)) {
+        if (colorMode == 0 && r_is_objc_ptr(clear)) {
             r_msg2_main(label, "setShadowColor:", clear, 0, 0, 0);
         } else if (r_is_objc_ptr(black)) {
             r_msg2_main(label, "setShadowColor:", black, 0, 0, 0);
         }
     }
-    double shadowOffset[2] = { 0.0, blendApplied ? 0.0 : 0.5 };
+    // Keep a centered black halo even if the window is composited in isolation.
+    uint64_t dateLayer = r_msg2_main(label, "layer", 0, 0, 0, 0);
+    if (r_is_objc_ptr(dateLayer)) {
+        float opacity = colorMode == 0 ? 1.0f : 0.0f;
+        double radius = 0.75;
+        double center[2] = {0, 0};
+        r_msg2_main_raw(dateLayer, "setShadowOffset:", center, sizeof(center),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main_raw(dateLayer, "setShadowRadius:", &radius, sizeof(radius),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main_raw(dateLayer, "setShadowOpacity:", &opacity, sizeof(opacity),
+                        NULL, 0, NULL, 0, NULL, 0);
+    }
+    double shadowOffset[2] = { 0.0, colorMode == 0 ? 0.0 : 0.5 };
     r_msg2_main_raw(label, "setShadowOffset:", shadowOffset, sizeof(shadowOffset),
                     NULL, 0, NULL, 0, NULL, 0);
     uint64_t UIFont = r_class("UIFont");
