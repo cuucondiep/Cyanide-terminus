@@ -40,8 +40,8 @@
       "source": "Fluidity PR #4; also ported by rcfinder from iPhone18,3 / 24B156 on the exact iPhone18,4 27.2.1 24B156 kernelcache, sha256 d284712467acb0d3f1b1235121078fc523eddda8db8a508d6622f1a93c359270"
     },
     "iphone16,1-24A446": {
-      "allproc": "0xfffffff00b31da48",
-      "source": "Shared with iPhone16,2 / 24A446 (identical kernelcache, sha256 71d3232aff357cf0...feea6f243); host_statistics64 data-window follower, Terminus PR #33"
+      "allproc": "0xfffffff00b364580",
+      "source": "Shared with iPhone16,2 / 24A446 (identical kernelcache, sha256 71d3232aff357cf0...feea6f243); the LIST_HEAD loaded by proc_iterate at 0xfffffff0539d22d4 (11 code xrefs) in the exact kernelcache"
     },
     "iphone17,1-24A446": {
       "allproc": "0xfffffff00b790280",

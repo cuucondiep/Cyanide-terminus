@@ -1143,11 +1143,16 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets = kKRWDuoRemoteCallOffsets24A94425;
             /* iPhone16,2 / 24A446.  The 24A446 AppleH16ANEInterface kext is
              * the H18-layout kext shared with the iPhone18,1 port, so the H18
-             * thread geometry applies.  allproc follows the host_statistics64
-             * data window; pid_hash is the matching 24A446 data slot.
+             * thread geometry applies.  allproc is the LIST_HEAD pointer that
+             * proc_iterate loads at +0xfc on the exact kernelcache (static
+             * 0xfffffff00b364580; 11 code xrefs, LIST_INSERT_HEAD into
+             * allproc and the zombie list at +8). The old 0xfffffff00b31da48
+             * value was an inferred address with no kernel code xrefs; a stale
+             * PID hint followed it into a per-cpu zone and panicked iOS 27
+             * copy_validate. pid_hash is the matching 24A446 data slot.
              * platform_task_policy is still a placeholder for the kldsym
              * resolve step and must be filled before the overlay path succeeds. */
-            offsets.allproc = UINT64_C(0xfffffff00b31da48);
+            offsets.allproc = UINT64_C(0xfffffff00b364580);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b3a4208);
             offsets.platform_task_policy = 0;
             /* iPhone16,2 / 24A446 proc layout (xnu-8792/modern order):

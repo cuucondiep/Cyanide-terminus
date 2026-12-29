@@ -976,8 +976,10 @@ static BOOL RCResolveProcByPID(pid_t wanted, uint64_t slide,
     /* 24A446 pid hash path: the exact kernelcache hashes p_pid at
      * proc+0x60 with the same 0x7feb352d/0x846ca68b mixer, reads the
      * smr_hash descriptor at 0xb3a4208, and links buckets through
-     * proc+0xa0 (so the smrq_slink is p_hash at +0xa0).  The allproc
-     * fallback below stays as a fallback only. */
+     * proc+0xa0 (so the smrq_slink is p_hash at +0xa0). The allproc
+     * walk below is reached only when this target has no PID hash
+     * descriptor; a hash miss returns NO so callers can use the verified
+     * by-name walk from our own proc. */
     static uint64_t cachedSlide;
     static uint64_t cachedDescriptor;
     uint64_t descriptor = 0;
@@ -1047,7 +1049,18 @@ static BOOL RCResolveProcByPID(pid_t wanted, uint64_t slide,
         }
         if (!RCRead64(link, &rawLink, error, @"PID hash next")) return NO;
     }
-    /* The runtime-verified allproc walk. */
+    /* A PID-hash miss must not fall through to allproc. A stale cached
+     * SpringBoard PID reaches this path, and an unverified allproc head can
+     * yield a pointer into a per-cpu zone; the iOS 27 socket carrier's
+     * copyout then panics in zone bound checks (zalloc.c). Return the miss
+     * so a hinted caller clears the hint and runs the by-name walk from our
+     * own proc. */
+    if (o->pid_hash_descriptor != 0) {
+        if (error) *error = RCError(24, [NSString stringWithFormat:
+            @"PID %d was absent from its kernel hash bucket", wanted]);
+        return NO;
+    }
+    /* Targets without a PID hash descriptor use the allproc walk. */
 allproc:
     {
         NSError *fallbackError = nil;
@@ -1238,8 +1251,12 @@ static BOOL RCResolveProcByName(const char *wanted, uint64_t slide,
         if (error) *error = nil;
         return YES;
     }
+    /* The walk from our own proc already covers SpringBoard and every
+     * older process. Only fall back to allproc when selfProc is missing:
+     * allproc was unverified on some targets and a wrong head can send a
+     * proc read into a per-cpu zone (iOS 27 copy_validate panic). */
     uint64_t raw = 0;
-    if (o->allproc &&
+    if (!selfProc && o->allproc &&
         RCRead64(o->allproc + slide, &raw, &allprocError,
                  @"allproc.lh_first")) {
         uint64_t head = RCPointerForAccess(raw);
