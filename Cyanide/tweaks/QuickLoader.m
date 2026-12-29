@@ -36,12 +36,67 @@ static bool quickloader_ios27_safe_mode(void) {
 static bool gQuickLoaderStatusBarSecondsScheduled = false;
 static uint64_t gQuickLoaderStatusBarSecondsTimer = 0;
 
-// Native helper exposed to safe-mode JS: change SpringBoard's status bar time
-// formatters to include seconds, then schedule a lightweight NSTimer inside
-// SpringBoard that calls _updateTimeItems every second. The timer lives in
-// SpringBoard's main run loop, so Cyanide can close its session right after
-// Run; no Keep Alive/live loop is needed.
-static bool quickloader_statusbar_seconds_enable(void)
+typedef struct {
+    double x, y, width, height;
+} QLRemoteRect;
+
+// Recursively find the status bar clock label: STUIStatusBarStringView on
+// iOS 17+ (fallback _UIStatusBarStringView) whose text contains ":".
+static uint64_t quickloader_find_clock_view(uint64_t view, uint64_t cls17,
+                                            uint64_t cls16, uint64_t colonStr,
+                                            int depth, int *visited)
+{
+    if (!r_is_objc_ptr(view) || depth > 12 || !visited || *visited > 400) return 0;
+    (*visited)++;
+    if ((cls17 && (r_msg2_main(view, "isKindOfClass:", cls17, 0, 0, 0) & 0xff)) ||
+        (cls16 && (r_msg2_main(view, "isKindOfClass:", cls16, 0, 0, 0) & 0xff))) {
+        uint64_t txt = r_msg2_main(view, "text", 0, 0, 0, 0);
+        if (r_is_objc_ptr(txt) && colonStr &&
+            r_msg2_main(txt, "containsString:", colonStr, 0, 0, 0)) {
+            return view;
+        }
+    }
+    uint64_t subs = r_msg2_main(view, "subviews", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(subs)) return 0;
+    uint64_t count = r_msg2_main(subs, "count", 0, 0, 0, 0);
+    if (count == 0 || count > 80) return 0;
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t sub = r_msg2_main(subs, "objectAtIndex:", i, 0, 0, 0);
+        uint64_t hit = quickloader_find_clock_view(sub, cls17, cls16, colonStr,
+                                                   depth + 1, visited);
+        if (hit) return hit;
+    }
+    return 0;
+}
+
+static uint64_t quickloader_find_statusbar_clock(void)
+{
+    uint64_t UIApplication = r_class("UIApplication");
+    if (!r_is_objc_ptr(UIApplication)) return 0;
+    uint64_t app = r_msg2_main(UIApplication, "sharedApplication", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(app)) return 0;
+    uint64_t cls17 = r_class("STUIStatusBarStringView");
+    uint64_t cls16 = r_class("_UIStatusBarStringView");
+    uint64_t colonStr = r_nsstr_retained(":");
+    if (!r_is_objc_ptr(colonStr)) return 0;
+
+    uint64_t windows = r_msg2_main(app, "windows", 0, 0, 0, 0);
+    uint64_t clock = 0;
+    if (r_is_objc_ptr(windows)) {
+        uint64_t wc = r_msg2_main(windows, "count", 0, 0, 0, 0);
+        if (wc > 24) wc = 24;
+        for (uint64_t i = 0; i < wc && !clock; i++) {
+            uint64_t win = r_msg2_main(windows, "objectAtIndex:", i, 0, 0, 0);
+            if (!r_is_objc_ptr(win)) continue;
+            int visited = 0;
+            clock = quickloader_find_clock_view(win, cls17, cls16, colonStr, 0, &visited);
+        }
+    }
+    r_msg2(colonStr, "release", 0, 0, 0, 0);
+    return clock;
+}
+
+static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
 {
     uint64_t UIApplication = r_class("UIApplication");
     if (!r_is_objc_ptr(UIApplication)) return false;
@@ -79,23 +134,81 @@ static bool quickloader_statusbar_seconds_enable(void)
         if (strstr(existing, "h") != NULL) use24 = false;
         if (strstr(existing, "H") != NULL || strstr(existing, "k") != NULL) use24 = true;
     }
-    const char *format = use24 ? "HH:mm:ss" : "h:mm:ss";
+    const char *format;
+    if (withDate) {
+        format = showSeconds
+            ? (use24 ? "HH:mm:ss\nEEEE d/M" : "h:mm:ss\nEEEE d/M")
+            : (use24 ? "HH:mm\nEEEE d/M" : "h:mm\nEEEE d/M");
+    } else {
+        format = showSeconds
+            ? (use24 ? "HH:mm:ss" : "h:mm:ss")
+            : (use24 ? "HH:mm" : "h:mm");
+    }
     uint64_t formatStr = r_nsstr_retained(format);
     if (!r_is_objc_ptr(formatStr)) return false;
+
+    uint64_t locale = 0;
+    if (withDate) {
+        uint64_t NSLocale = r_class("NSLocale");
+        uint64_t localeId = r_nsstr_retained("vi_VN");
+        if (r_is_objc_ptr(NSLocale) && r_is_objc_ptr(localeId)) {
+            locale = r_msg2_main(NSLocale, "localeWithLocaleIdentifier:", localeId, 0, 0, 0);
+        }
+        if (r_is_objc_ptr(localeId)) r_msg2(localeId, "release", 0, 0, 0, 0);
+    }
 
     bool patched = false;
     if (r_is_objc_ptr(f1)) {
         r_msg2(f1, "setDateFormat:", formatStr, 0, 0, 0);
+        if (r_is_objc_ptr(locale)) r_msg2(f1, "setLocale:", locale, 0, 0, 0);
         patched = true;
     }
     if (r_is_objc_ptr(f2)) {
         r_msg2(f2, "setDateFormat:", formatStr, 0, 0, 0);
+        if (r_is_objc_ptr(locale)) r_msg2(f2, "setLocale:", locale, 0, 0, 0);
         patched = true;
     }
     r_msg2(formatStr, "release", 0, 0, 0, 0);
     if (!patched) {
         log_user("[SBSeconds] no status bar time formatter found.\n");
         return false;
+    }
+
+    bool labelAdjusted = false;
+    if (withDate) {
+        uint64_t clockView = quickloader_find_statusbar_clock();
+        if (r_is_objc_ptr(clockView)) {
+            QLRemoteRect rect = {0};
+            if (r_msg2_main_struct_ret(clockView, "frame", &rect, sizeof(rect),
+                                       NULL, 0, NULL, 0, NULL, 0, NULL, 0)) {
+                double newW = rect.width < 88.0 ? 88.0 : rect.width;
+                double newH = rect.height < 30.0 ? 30.0 : rect.height;
+                double newX = rect.x + (rect.width - newW) / 2.0;
+                if (newX < 4.0) newX = 4.0;
+                double newY = rect.y - 4.0;
+                if (newY < 0.0) newY = 0.0;
+                QLRemoteRect next = { newX, newY, newW, newH };
+                r_msg2_main(clockView, "setClipsToBounds:", 0, 0, 0, 0);
+                r_msg2_main(clockView, "setNumberOfLines:", 2, 0, 0, 0);
+                r_msg2_main(clockView, "setTextAlignment:", 1, 0, 0, 0);
+                uint64_t UIFont = r_class("UIFont");
+                if (r_is_objc_ptr(UIFont)) {
+                    double size = 10.0;
+                    double weight = 0.23;   // UIFontWeightMedium
+                    uint64_t font = r_msg2_main_raw(UIFont,
+                        "monospacedDigitSystemFontOfSize:weight:",
+                        &size, sizeof(size), &weight, sizeof(weight),
+                        NULL, 0, NULL, 0);
+                    if (r_is_objc_ptr(font)) {
+                        r_msg2_main(clockView, "setFont:", font, 0, 0, 0);
+                    }
+                }
+                r_msg2_main_raw(clockView, "setFrame:",
+                                &next, sizeof(next), NULL, 0, NULL, 0, NULL, 0);
+                labelAdjusted = true;
+            }
+        }
+        log_user("[SBSeconds] date clock label=%s\n", labelAdjusted ? "adjusted" : "not found");
     }
 
     r_msg2_main(aggregator, "_updateTimeItems", 0, 0, 0, 0);
@@ -111,6 +224,11 @@ static bool quickloader_statusbar_seconds_enable(void)
              format, use24 ? 1 : 0, ok ? "scheduled" : "failed",
              existing[0] ? existing : "(unknown)");
     return ok;
+}
+
+static bool quickloader_statusbar_seconds_enable(void)
+{
+    return quickloader_statusbar_clock_enable(true, false);
 }
 
 static NSString * const kQuickLoaderHideHomeBarMaterialKitAssets =
@@ -756,6 +874,14 @@ bool quickloader_run_js_string(NSString *jsCode) {
         context[@"sb_seconds_enable"] = ^NSNumber*() {
             if (!quickloader_generation_is_active(runGeneration)) return @(NO);
             return @(quickloader_statusbar_seconds_enable());
+        };
+
+        // Optional second line under the clock: "Th? Ba 29/12".
+        context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date) {
+            if (!quickloader_generation_is_active(runGeneration)) return @(NO);
+            bool showSeconds = [seconds isUndefined] ? true : [seconds toBool];
+            bool withDate = [date isUndefined] ? false : [date toBool];
+            return @(quickloader_statusbar_clock_enable(showSeconds, withDate));
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {

@@ -28,16 +28,23 @@ def main():
 
     quick = (TWEAKS / "QuickLoader.m").read_text(encoding="utf-8")
     assert "sb_seconds_enable" in quick
-    helper = between(quick, "static bool quickloader_statusbar_seconds_enable(void)",
-                     "\nstatic NSString * const kQuickLoaderHideHomeBarMaterialKitAssets")
+    helper = between(quick, "static bool gQuickLoaderStatusBarSecondsScheduled = false;",
+                     "\nstatic bool quickloader_statusbar_seconds_enable(void)")
     assert "_timeItemDateFormatter" in helper
     assert "_shortTimeItemDateFormatter" in helper
     assert '"HH:mm:ss"' in helper and '"h:mm:ss"' in helper
+    assert "EEEE d/M" in helper
+    assert '"vi_VN"' in helper
+    assert '"STUIStatusBarStringView"' in helper
+    assert 'setNumberOfLines:' in helper
+    assert 'setTextAlignment:' in helper
     assert '"statusBarStateAggregator"' in helper
     assert '"SBStatusBarStateAggregator"' in helper
     assert '"_updateTimeItems"' in helper
     assert "r_schedule_repeating_main(aggregator, \"_updateTimeItems\", 1.0)" in helper
     assert "return @(quickloader_statusbar_seconds_enable());" in quick
+    assert 'context[@"sb_clock_enable"]' in quick
+    assert "quickloader_statusbar_clock_enable(showSeconds, withDate)" in quick
 
     print("PASS: native status bar seconds helper schedules one SpringBoard timer")
 
