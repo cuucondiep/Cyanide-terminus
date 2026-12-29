@@ -49,6 +49,9 @@ def main():
     assert "baseRect = clockPlausible ? clockFrame" in helper
     assert "xOffset" in helper and "yOffset" in helper
     assert "colorMode == 1" in helper and "colorMode == 2" in helper
+    assert "differenceBlendMode" in helper and "setCompositingFilter:" in helper
+    assert "quickloader_set_date_blend" in helper
+    assert '"labelColor"' in helper
     assert 'r_msg2_main(clockView, "textColor"' in helper
     assert "safeAreaInsets" in helper
     assert "viewWithTag:" in helper

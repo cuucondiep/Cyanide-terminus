@@ -178,6 +178,36 @@ static uint64_t quickloader_find_overlay_label(uint64_t app, uint64_t *outWindow
     return 0;
 }
 
+// Difference blend makes white source text render black over light content and
+// white over dark content automatically (white contrast, no tracking loop).
+static bool quickloader_set_date_blend(uint64_t label, bool enabled)
+{
+    if (!r_is_objc_ptr(label)) return false;
+    uint64_t layer = r_msg2_main(label, "layer", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(layer)) return false;
+    if (!enabled) {
+        r_msg2_main(layer, "setCompositingFilter:", 0, 0, 0, 0);
+        return r_last_main_ok();
+    }
+    uint64_t typeStr = r_nsstr_retained("differenceBlendMode");
+    if (!r_is_objc_ptr(typeStr)) return false;
+    uint64_t filter = 0;
+    uint64_t CAFilter = r_class("CAFilter");
+    if (r_is_objc_ptr(CAFilter)) {
+        filter = r_msg2_main(CAFilter, "filterWithType:", typeStr, 0, 0, 0);
+    }
+    bool ok = false;
+    if (r_is_objc_ptr(filter)) {
+        r_msg2_main(layer, "setCompositingFilter:", filter, 0, 0, 0);
+        ok = r_last_main_ok();
+    } else {
+        r_msg2_main(layer, "setCompositingFilter:", typeStr, 0, 0, 0);
+        ok = r_last_main_ok();
+    }
+    r_msg2(typeStr, "release", 0, 0, 0, 0);
+    return ok;
+}
+
 static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSize,
                                                double xOffset, double yOffset, int colorMode)
 {
@@ -222,7 +252,7 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
     if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
     if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
-    if (colorMode < 0 || colorMode > 2) colorMode = 0;
+    if (colorMode < 0 || colorMode > 4) colorMode = 0;
     double overlayW = 104.0;
     double overlayH = fontSize + 4.0;
     double overlayX = baseRect.x + (baseRect.width - overlayW) / 2.0 + xOffset;
@@ -313,22 +343,28 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         r_msg2_main(label, "setNumberOfLines:", 1, 0, 0, 0);
         r_msg2_main(label, "setTextAlignment:", 1, 0, 0, 0);
         r_msg2_main(label, "setClipsToBounds:", 0, 0, 0, 0);
-        if (r_is_objc_ptr(UIColor)) {
-            uint64_t black = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
-            if (r_is_objc_ptr(black)) r_msg2_main(label, "setShadowColor:", black, 0, 0, 0);
-        }
-        double shadowOffset[2] = { 0.0, 0.5 };
-        r_msg2_main_raw(label, "setShadowOffset:", shadowOffset, sizeof(shadowOffset),
-                        NULL, 0, NULL, 0, NULL, 0);
         r_msg2_main(overlayWin, "addSubview:", label, 0, 0, 0);
         created = true;
     }
-    // colorMode: 0 = follow the clock's current text color, 1 = white, 2 = black.
+    // colorMode: 0 = automatic contrast via difference blend (white source
+    // renders black on light content, white on dark), 1 = white, 2 = black,
+    // 3 = system labelColor, 4 = copy the clock's current textColor.
+    bool blendApplied = false;
+    if (colorMode == 0) {
+        blendApplied = quickloader_set_date_blend(label, true);
+    } else {
+        quickloader_set_date_blend(label, false);
+    }
     uint64_t textColor = 0;
-    if (colorMode == 1 && r_is_objc_ptr(UIColor)) {
+    if (blendApplied && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
+    } else if ((colorMode == 1 || (colorMode == 0 && !blendApplied)) && r_is_objc_ptr(UIColor)) {
+        if (colorMode == 0) textColor = r_msg2_main(UIColor, "labelColor", 0, 0, 0, 0);
+        else textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
     } else if (colorMode == 2 && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
+    } else if (colorMode == 3 && r_is_objc_ptr(UIColor)) {
+        textColor = r_msg2_main(UIColor, "labelColor", 0, 0, 0, 0);
     } else {
         textColor = r_msg2_main(clockView, "textColor", 0, 0, 0, 0);
         if (!r_is_objc_ptr(textColor) && r_is_objc_ptr(UIColor)) {
@@ -336,6 +372,18 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         }
     }
     if (r_is_objc_ptr(textColor)) r_msg2_main(label, "setTextColor:", textColor, 0, 0, 0);
+    if (r_is_objc_ptr(UIColor)) {
+        uint64_t black = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
+        uint64_t clear = r_msg2_main(UIColor, "clearColor", 0, 0, 0, 0);
+        if (blendApplied && r_is_objc_ptr(clear)) {
+            r_msg2_main(label, "setShadowColor:", clear, 0, 0, 0);
+        } else if (r_is_objc_ptr(black)) {
+            r_msg2_main(label, "setShadowColor:", black, 0, 0, 0);
+        }
+    }
+    double shadowOffset[2] = { 0.0, blendApplied ? 0.0 : 0.5 };
+    r_msg2_main_raw(label, "setShadowOffset:", shadowOffset, sizeof(shadowOffset),
+                    NULL, 0, NULL, 0, NULL, 0);
     uint64_t UIFont = r_class("UIFont");
     if (r_is_objc_ptr(UIFont)) {
         double size = fontSize;
@@ -353,14 +401,14 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     r_msg2_main(overlayWin, "setHidden:", 0, 0, 0, 0);
     r_msg2_main(overlayWin, "bringSubviewToFront:", label, 0, 0, 0);
     bool ok = r_last_main_ok();
-    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f base=%.1f,%.1f %.1fx%.1f conv=%d,%.1f,%.1f,%.1fx%.1f top=%.1f font=%.1f off=%.1f,%.1f color=%d text='%s'\n",
+    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f base=%.1f,%.1f %.1fx%.1f conv=%d,%.1f,%.1f,%.1fx%.1f top=%.1f font=%.1f off=%.1f,%.1f color=%d blend=%d text='%s'\n",
              created ? "installed" : "updated",
              (unsigned long long)label, (unsigned long long)overlayWin,
              overlayX, overlayY, overlayW, overlayH,
              baseRect.x, baseRect.y, baseRect.width, baseRect.height,
              converted ? 1 : 0, convertedRect.x, convertedRect.y,
              convertedRect.width, convertedRect.height,
-             topArea, fontSize, xOffset, yOffset, colorMode,
+             topArea, fontSize, xOffset, yOffset, colorMode, blendApplied ? 1 : 0,
              todayText.UTF8String ?: "");
     r_msg2(textObj, "release", 0, 0, 0, 0);
     if (!ok) return false;
@@ -1153,7 +1201,7 @@ bool quickloader_run_js_string(NSString *jsCode) {
             if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
             if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
             if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
-            if (colorMode < 0 || colorMode > 2) colorMode = 0;
+            if (colorMode < 0 || colorMode > 4) colorMode = 0;
             log_user("[SBSeconds] clock requested seconds=%d date=%d font=%.1f off=%.1f,%.1f color=%d\n",
                      showSeconds ? 1 : 0, withDate ? 1 : 0, fontSize,
                      xOffset, yOffset, colorMode);
