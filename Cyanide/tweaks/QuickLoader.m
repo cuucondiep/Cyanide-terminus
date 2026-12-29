@@ -152,17 +152,37 @@ static uint64_t quickloader_find_statusbar_clock(void)
 // SpringBoard resets the clock label's font/frame on every _updateTimeItems
 // tick, which erased a two-line clock layout one second after Run. Keep the
 // native clock as the single-line "HH:mm:ss" view and draw the date in a tiny
-// separate UILabel above it in the status bar window. The date text only
+// dedicated, click-through SpringBoard UIWindow above apps. Its text only
 // changes at midnight; pre-schedule one-shot SpringBoard invocations that call
-// -setText: on that label, so no Cyanide live loop or per-second RemoteCall is
+// -setText: on the label, so no Cyanide live loop or per-second RemoteCall is
 // kept alive.
-static const uint64_t kQuickLoaderDateOverlayTag = 99425;
+static const uint64_t kQuickLoaderDateOverlayTag = 99426;
+static const uint64_t kQuickLoaderOldDateOverlayTag = 99425;
+static const double kQuickLoaderDateWindowLevel = 999999.0;
 
-static bool quickloader_statusbar_date_overlay(uint64_t clockView)
+static uint64_t quickloader_find_overlay_label(uint64_t app, uint64_t *outWindow)
+{
+    uint64_t windows = r_msg2_main(app, "windows", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(windows)) return 0;
+    uint64_t count = r_msg2_main(windows, "count", 0, 0, 0, 0);
+    if (count == 0 || count > 24) return 0;
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t win = r_msg2_main(windows, "objectAtIndex:", i, 0, 0, 0);
+        if (!r_is_objc_ptr(win)) continue;
+        uint64_t label = r_msg2_main(win, "viewWithTag:", kQuickLoaderDateOverlayTag, 0, 0, 0);
+        if (r_is_objc_ptr(label)) {
+            if (outWindow) *outWindow = win;
+            return label;
+        }
+    }
+    return 0;
+}
+
+static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSize)
 {
     if (!r_is_objc_ptr(clockView)) return false;
-    uint64_t win = r_msg2_main(clockView, "window", 0, 0, 0, 0);
-    if (!r_is_objc_ptr(win)) {
+    uint64_t clockWin = r_msg2_main(clockView, "window", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(clockWin)) {
         log_user("[SBSeconds] date overlay: clock window not found\n");
         return false;
     }
@@ -183,18 +203,32 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView)
     }
     double topArea = 54.0;
     double insets[4] = {0, 0, 0, 0};   // top, left, bottom, right
-    if (r_msg2_main_struct_ret(win, "safeAreaInsets", &insets, sizeof(insets),
+    if (r_msg2_main_struct_ret(clockWin, "safeAreaInsets", &insets, sizeof(insets),
                                NULL, 0, NULL, 0, NULL, 0, NULL, 0) &&
         insets[0] >= 20.0 && insets[0] <= 100.0) {
         topArea = insets[0];
     }
-    double overlayW = 90.0;
-    double overlayH = 12.0;
+    if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
+    double overlayW = 104.0;
+    double overlayH = fontSize + 4.0;
     double overlayX = winRect.x + (winRect.width - overlayW) / 2.0;
     if (overlayX < 4.0) overlayX = 4.0;
     double overlayY = winRect.y + winRect.height + 0.5;
     if (overlayY + overlayH > topArea - 1.0) overlayY = topArea - overlayH - 1.0;
     if (overlayY < 0.0) overlayY = 0.0;
+
+    uint64_t UIApplication = r_class("UIApplication");
+    uint64_t app = r_is_objc_ptr(UIApplication)
+        ? r_msg2_main(UIApplication, "sharedApplication", 0, 0, 0, 0) : 0;
+    if (!r_is_objc_ptr(app)) return false;
+
+    // Hide the old in-status-bar overlay from build #17 if Cyanide was updated
+    // without a respring; the new label lives in its own overlay window.
+    uint64_t oldLabel = r_msg2_main(clockWin, "viewWithTag:",
+                                    kQuickLoaderOldDateOverlayTag, 0, 0, 0);
+    if (r_is_objc_ptr(oldLabel)) {
+        r_msg2_main(oldLabel, "setHidden:", 1, 0, 0, 0);
+    }
 
     NSDate *now = [NSDate date];
     NSDateFormatter *fmt = [[NSDateFormatter alloc] init];
@@ -204,17 +238,59 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView)
     uint64_t textObj = r_nsstr_retained(todayText.UTF8String ?: "");
     if (!r_is_objc_ptr(textObj)) return false;
 
-    uint64_t label = r_msg2_main(win, "viewWithTag:", kQuickLoaderDateOverlayTag, 0, 0, 0);
+    uint64_t overlayWin = 0;
+    uint64_t label = quickloader_find_overlay_label(app, &overlayWin);
     bool created = false;
-    if (!r_is_objc_ptr(label)) {
-        uint64_t UILabel = r_class("UILabel");
-        if (!r_is_objc_ptr(UILabel)) {
+    if (r_is_objc_ptr(label) && r_is_objc_ptr(overlayWin)) {
+        double winFrame[4] = { overlayX, overlayY, overlayW, overlayH };
+        r_msg2_main_raw(overlayWin, "setFrame:", winFrame, sizeof(winFrame),
+                        NULL, 0, NULL, 0, NULL, 0);
+    } else {
+        label = 0;
+        uint64_t scene = r_msg2_main(clockWin, "windowScene", 0, 0, 0, 0);
+        if (!r_is_objc_ptr(scene) && r_responds(app, "keyWindow")) {
+            uint64_t keyWin = r_msg2_main(app, "keyWindow", 0, 0, 0, 0);
+            if (r_is_objc_ptr(keyWin)) scene = r_msg2_main(keyWin, "windowScene", 0, 0, 0, 0);
+        }
+        if (!r_is_objc_ptr(scene)) {
+            log_user("[SBSeconds] date overlay: window scene not found\n");
             r_msg2(textObj, "release", 0, 0, 0, 0);
             return false;
         }
-        uint64_t alloc = r_msg2_main(UILabel, "alloc", 0, 0, 0, 0);
-        label = r_is_objc_ptr(alloc) ? r_msg2_main(alloc, "init", 0, 0, 0, 0) : 0;
+        uint64_t UIWindow = r_class("UIWindow");
+        uint64_t UILabel = r_class("UILabel");
+        if (!r_is_objc_ptr(UIWindow) || !r_is_objc_ptr(UILabel)) {
+            r_msg2(textObj, "release", 0, 0, 0, 0);
+            return false;
+        }
+        uint64_t winAlloc = r_msg2_main(UIWindow, "alloc", 0, 0, 0, 0);
+        overlayWin = r_is_objc_ptr(winAlloc)
+            ? r_msg2_main(winAlloc, "initWithWindowScene:", scene, 0, 0, 0) : 0;
+        if (!r_is_objc_ptr(overlayWin)) {
+            r_msg2(textObj, "release", 0, 0, 0, 0);
+            return false;
+        }
+        uint64_t UIColor = r_class("UIColor");
+        if (r_is_objc_ptr(UIColor)) {
+            uint64_t clear = r_msg2_main(UIColor, "clearColor", 0, 0, 0, 0);
+            if (r_is_objc_ptr(clear)) r_msg2_main(overlayWin, "setBackgroundColor:", clear, 0, 0, 0);
+        }
+        double level = kQuickLoaderDateWindowLevel;
+        r_msg2_main_raw(overlayWin, "setWindowLevel:", &level, sizeof(level),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main(overlayWin, "setUserInteractionEnabled:", 0, 0, 0, 0);
+        if (r_responds_main(overlayWin, "_setWindowIgnoresHitTest:")) {
+            r_msg2_main(overlayWin, "_setWindowIgnoresHitTest:", 1, 0, 0, 0);
+        }
+        double winFrame[4] = { overlayX, overlayY, overlayW, overlayH };
+        r_msg2_main_raw(overlayWin, "setFrame:", winFrame, sizeof(winFrame),
+                        NULL, 0, NULL, 0, NULL, 0);
+
+        uint64_t labelAlloc = r_msg2_main(UILabel, "alloc", 0, 0, 0, 0);
+        label = r_is_objc_ptr(labelAlloc)
+            ? r_msg2_main(labelAlloc, "init", 0, 0, 0, 0) : 0;
         if (!r_is_objc_ptr(label)) {
+            r_msg2_main(overlayWin, "setHidden:", 1, 0, 0, 0);
             r_msg2(textObj, "release", 0, 0, 0, 0);
             return false;
         }
@@ -223,35 +299,39 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView)
         r_msg2_main(label, "setNumberOfLines:", 1, 0, 0, 0);
         r_msg2_main(label, "setTextAlignment:", 1, 0, 0, 0);
         r_msg2_main(label, "setClipsToBounds:", 0, 0, 0, 0);
-        uint64_t UIFont = r_class("UIFont");
-        if (r_is_objc_ptr(UIFont)) {
-            double size = 9.0;
-            double weight = 0.23;   // UIFontWeightMedium
-            uint64_t font = r_msg2_main_raw(UIFont,
-                "monospacedDigitSystemFontOfSize:weight:",
-                &size, sizeof(size), &weight, sizeof(weight),
-                NULL, 0, NULL, 0);
-            if (r_is_objc_ptr(font)) r_msg2_main(label, "setFont:", font, 0, 0, 0);
+        if (r_is_objc_ptr(UIColor)) {
+            uint64_t white = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
+            uint64_t black = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
+            if (r_is_objc_ptr(white)) r_msg2_main(label, "setTextColor:", white, 0, 0, 0);
+            if (r_is_objc_ptr(black)) r_msg2_main(label, "setShadowColor:", black, 0, 0, 0);
         }
-        uint64_t color = r_msg2_main(clockView, "textColor", 0, 0, 0, 0);
-        if (!r_is_objc_ptr(color)) {
-            uint64_t UIColor = r_class("UIColor");
-            color = r_is_objc_ptr(UIColor) ? r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0) : 0;
-        }
-        if (r_is_objc_ptr(color)) r_msg2_main(label, "setTextColor:", color, 0, 0, 0);
-        r_msg2_main(win, "addSubview:", label, 0, 0, 0);
+        double shadowOffset[2] = { 0.0, 0.5 };
+        r_msg2_main_raw(label, "setShadowOffset:", shadowOffset, sizeof(shadowOffset),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main(overlayWin, "addSubview:", label, 0, 0, 0);
         created = true;
     }
-    r_msg2_main(label, "setText:", textObj, 0, 0, 0);
-    double labelFrame[4] = { overlayX, overlayY, overlayW, overlayH };
+    uint64_t UIFont = r_class("UIFont");
+    if (r_is_objc_ptr(UIFont)) {
+        double size = fontSize;
+        double weight = 0.3;   // UIFontWeightSemibold
+        uint64_t font = r_msg2_main_raw(UIFont,
+            "systemFontOfSize:weight:",
+            &size, sizeof(size), &weight, sizeof(weight),
+            NULL, 0, NULL, 0);
+        if (r_is_objc_ptr(font)) r_msg2_main(label, "setFont:", font, 0, 0, 0);
+    }
+    double labelFrame[4] = { 0.0, 0.0, overlayW, overlayH };
     r_msg2_main_raw(label, "setFrame:", labelFrame, sizeof(labelFrame),
                     NULL, 0, NULL, 0, NULL, 0);
-    r_msg2_main(win, "bringSubviewToFront:", label, 0, 0, 0);
+    r_msg2_main(label, "setText:", textObj, 0, 0, 0);
+    r_msg2_main(overlayWin, "setHidden:", 0, 0, 0, 0);
+    r_msg2_main(overlayWin, "bringSubviewToFront:", label, 0, 0, 0);
     bool ok = r_last_main_ok();
-    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f top=%.1f text='%s'\n",
+    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f top=%.1f font=%.1f text='%s'\n",
              created ? "installed" : "updated",
-             (unsigned long long)label, (unsigned long long)win,
-             overlayX, overlayY, overlayW, overlayH, topArea,
+             (unsigned long long)label, (unsigned long long)overlayWin,
+             overlayX, overlayY, overlayW, overlayH, topArea, fontSize,
              todayText.UTF8String ?: "");
     r_msg2(textObj, "release", 0, 0, 0, 0);
     if (!ok) return false;
@@ -283,7 +363,7 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView)
     return ok;
 }
 
-static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
+static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, double dateFontSize)
 {
     uint64_t UIApplication = r_class("UIApplication");
     if (!r_is_objc_ptr(UIApplication)) return false;
@@ -360,7 +440,7 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
     if (withDate) {
         clockView = quickloader_find_statusbar_clock();
         if (r_is_objc_ptr(clockView)) {
-            dateOK = quickloader_statusbar_date_overlay(clockView);
+            dateOK = quickloader_statusbar_date_overlay(clockView, dateFontSize);
         }
         log_user("[SBSeconds] date overlay=%s\n", dateOK ? "ok" : "failed");
     }
@@ -380,7 +460,7 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
 
 static bool quickloader_statusbar_seconds_enable(void)
 {
-    return quickloader_statusbar_clock_enable(true, false);
+    return quickloader_statusbar_clock_enable(true, false, 11.0);
 }
 
 static NSString * const kQuickLoaderHideHomeBarMaterialKitAssets =
@@ -1029,11 +1109,15 @@ bool quickloader_run_js_string(NSString *jsCode) {
         };
 
         // Optional second line under the clock: "Th? Ba 29/12".
-        context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date) {
+        context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date, JSValue *dateFontSize) {
             if (!quickloader_generation_is_active(runGeneration)) return @(NO);
             bool showSeconds = [seconds isUndefined] ? true : [seconds toBool];
             bool withDate = [date isUndefined] ? false : [date toBool];
-            return @(quickloader_statusbar_clock_enable(showSeconds, withDate));
+            double fontSize = [dateFontSize isUndefined] ? 11.0 : [dateFontSize toDouble];
+            if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
+            log_user("[SBSeconds] clock requested seconds=%d date=%d date_font=%.1f\n",
+                     showSeconds ? 1 : 0, withDate ? 1 : 0, fontSize);
+            return @(quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize));
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {

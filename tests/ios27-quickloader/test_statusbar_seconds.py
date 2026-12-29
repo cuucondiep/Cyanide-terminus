@@ -37,8 +37,13 @@ def main():
     assert '"vi_VN"' in helper
     assert '"STUIStatusBarStringView"' in helper
     assert '"UILabel"' in helper and "quickloader_find_any_clock_view" in helper
-    assert "kQuickLoaderDateOverlayTag = 99425" in helper
+    assert "kQuickLoaderDateOverlayTag = 99426" in helper
     assert "quickloader_statusbar_date_overlay" in helper
+    assert "initWithWindowScene:" in helper
+    assert "setWindowLevel:" in helper
+    assert "kQuickLoaderDateWindowLevel = 999999.0" in helper
+    assert "systemFontOfSize:weight:" in helper
+    assert "setShadowColor:" in helper and "setShadowOffset:" in helper
     assert "convertRect:toView:" in helper
     assert "safeAreaInsets" in helper
     assert "viewWithTag:" in helper
@@ -56,7 +61,8 @@ def main():
     assert "r_schedule_repeating_main(aggregator, \"_updateTimeItems\", 1.0)" in helper
     assert "return @(quickloader_statusbar_seconds_enable());" in quick
     assert 'context[@"sb_clock_enable"]' in quick
-    assert "quickloader_statusbar_clock_enable(showSeconds, withDate)" in quick
+    assert "quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize)" in quick
+    assert "dateFontSize" in quick
 
     print("PASS: native status bar seconds helper schedules one SpringBoard timer")
 
