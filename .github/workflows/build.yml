@@ -14,7 +14,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    # macos-26-intel is a standard GitHub-hosted runner with the same Xcode
+    # 26.6 / iphoneos26.5 SDK as macos-26, but it draws from Intel capacity.
+    # The arm64 pool frequently times out queued jobs after 15 minutes.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -61,7 +64,7 @@ jobs:
           - Architecture: arm64e, deployment target iOS 16.0, unsigned
           - Terminus KASLR: capped hold for iPhone16,2 (max 2048 MB, 640 MiB headroom, Documents/kslide_hold_mb override 256-4096)
           - Proc lookup: verified allproc anchor for iPhone16,1/16,2 24A446; stale SpringBoard PID hints stay on the PID-hash miss path and fall back to the by-name walk from our own proc
-          - Built from commit ${GITHUB_SHA} on macos-26 (Xcode 26.6, iphoneos26.5 SDK)
+          - Built from commit ${GITHUB_SHA} on GitHub-hosted macOS (Xcode 26.6, iphoneos26.5 SDK)
 
           Download $(basename "$IPA") below and install with AltStore, Sideloadly, or TrollStore. This is an unsigned build from the cuucondiep fork, not an official upstream release. Verify on-device behavior before relying on it.
           EOF
