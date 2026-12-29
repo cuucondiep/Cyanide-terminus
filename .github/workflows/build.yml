@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}
@@ -30,12 +30,44 @@ jobs:
         run: python3 tests/ios27-kaslr-hold/test_kaslr_hold.py
 
       - name: Build unsigned Release IPA
-        run: ./build.sh
+        id: build
+        run: |
+          ./build.sh
+          ipa="$(ls build/Cyanide-*.ipa | head -n 1)"
+          version="$(basename "$ipa" .ipa | sed 's/^Cyanide-//')"
+          echo "ipa=$ipa" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Upload IPA
+      - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
         with:
           name: Cyanide-unsigned-ipa-${{ github.run_number }}
           path: build/Cyanide-*.ipa
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPA: ${{ steps.build.outputs.ipa }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          tag="cyanide-${VERSION}-build.${GITHUB_RUN_NUMBER}"
+          notes="$(mktemp)"
+          cat > "$notes" <<EOF
+          ## Cyanide ${VERSION} - unsigned IPA (build ${GITHUB_RUN_NUMBER})
+
+          - Device focus: iPhone 15 Pro Max (iPhone16,2) on iOS 27.0.1
+          - Architecture: arm64e, deployment target iOS 16.0, unsigned
+          - Terminus KASLR: capped hold for iPhone16,2 (max 2048 MB, 640 MiB headroom, Documents/kslide_hold_mb override 256-4096)
+          - Built from commit ${GITHUB_SHA} on macos-26 (Xcode 26.6, iphoneos26.5 SDK)
+
+          Download $(basename "$IPA") below and install with AltStore, Sideloadly, or TrollStore. This is an unsigned build from the cuucondiep fork, not an official upstream release. Verify on-device behavior before relying on it.
+          EOF
+          title="Cyanide ${VERSION} (unsigned) - build ${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$IPA" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file "$notes" --latest
+          else
+            gh release create "$tag" "$IPA" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file "$notes" --latest
+          fi
