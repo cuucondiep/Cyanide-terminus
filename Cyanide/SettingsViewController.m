@@ -15829,6 +15829,10 @@ BOOL settings_root_remove_xattr(NSString *path, const char *name, NSString **err
         }
     }
 
+    [rows addObject:@{ @"kind": @"ql-vnflag",
+                       @"title": @"Vietnam Flag Overlay",
+                       @"subtitle": @"Show a 50x50 circular Vietnamese flag bouncing with this script" }];
+
     if (self.qlStandalone) {
         if (filename) {
             [rows addObject:@{ @"kind": @"button", @"action": @"quickloader-run-now",
@@ -18277,7 +18281,8 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     if (s == SectionFlagOverlay) {
         return @"Shows a small circular Vietnamese flag bouncing over SpringBoard, using the same one-shot RemoteCall overlay as the Terminus demo. "
                @"It runs once: no timer, loop or Keep Alive stays behind, and the overlay stays until a respring or reboot removes it. "
-               @"If kernel access isn't active yet, Cyanide asks before running Terminus. Requires a device with Duo RemoteCall support.";
+               @"If kernel access isn't active yet, Cyanide asks before running Terminus. Requires a device with Duo RemoteCall support.\n\n"
+               @"Cyanide can use its single Duo RemoteCall session only once per app launch. To show the flag together with a QuickLoader script, turn on Vietnam Flag Overlay in Settings › QuickLoader instead; it installs in the same SpringBoard session as the script. Otherwise run this action first after reopening Cyanide.";
     }
     if (s == SectionOTA) {
         if (!daemon_catalog_ota_disable_supported() && file_access_applies()) {
@@ -21318,6 +21323,28 @@ void cyanide_present_contact(UIViewController *host)
         return cell;
     }
 
+    if ([kind isEqualToString:@"ql-vnflag"]) {
+        UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
+                                                       reuseIdentifier:nil];
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        cell.textLabel.text = row[@"title"];
+        cell.textLabel.font = [UIFont systemFontOfSize:17.0];
+        cell.detailTextLabel.text = row[@"subtitle"];
+        cell.detailTextLabel.numberOfLines = 0;
+        cell.detailTextLabel.font = [UIFont systemFontOfSize:12.0];
+        cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+        UISwitch *sw = [[UISwitch alloc] init];
+        sw.on = [d boolForKey:kQuickLoaderVietnamFlagEnabledKey];
+        [sw addAction:[UIAction actionWithHandler:^(__kindof UIAction * _Nonnull action) {
+            UISwitch *control = (UISwitch *)action.sender;
+            if (![control isKindOfClass:UISwitch.class]) return;
+            [[NSUserDefaults standardUserDefaults] setBool:control.isOn
+                                                    forKey:kQuickLoaderVietnamFlagEnabledKey];
+        }] forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = sw;
+        return cell;
+    }
+
     if ([kind isEqualToString:@"ql-loaded"]) {
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -22862,6 +22889,12 @@ void cyanide_present_contact(UIViewController *host)
     }
 
     if (indexPath.section == SectionFlagOverlay) {
+        if (TerminusDuoSessionUsedUp()) {
+            settings_simple_alert(self, @"Vietnam Flag Overlay",
+                @"This Cyanide session already used its one Duo RemoteCall session, for example by QuickLoader. "
+                @"Close and reopen Cyanide, then either run this action first, or enable Vietnam Flag Overlay in Settings > QuickLoader and run your QuickLoader script so the flag installs with it.");
+            return;
+        }
         __weak typeof(self) weakSelf = self;
         settings_ensure_explicit_krw_async(self, @"Vietnam Flag Overlay", ^(BOOL ready) {
             if (!ready || !weakSelf) return;

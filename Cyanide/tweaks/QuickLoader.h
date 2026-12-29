@@ -8,6 +8,10 @@
 #import <stdbool.h>
 #import <Foundation/Foundation.h>
 
+// When true, the QuickLoader run also installs the 50x50 circular Vietnam
+// flag overlay in the same SpringBoard session as the user script.
+extern NSString * const kQuickLoaderVietnamFlagEnabledKey;
+
 bool quickloader_apply_in_session();
 
 bool quickloader_run_js_string(NSString *jsCode);

@@ -36,6 +36,15 @@ static bool quickloader_ios27_safe_mode(void) {
 static bool gQuickLoaderStatusBarSecondsScheduled = false;
 static uint64_t gQuickLoaderStatusBarSecondsTimer = 0;
 
+NSString * const kQuickLoaderVietnamFlagEnabledKey = @"QuickLoaderVietnamFlagEnabled";
+
+// One-shot SpringBoard flag overlay, created from the already-open QuickLoader
+// session so it does not consume Cyanide's single Duo worker session a second
+// time. The CoreAnimation stays in SpringBoard after the session closes; there
+// is no timer, loop or Keep Alive. A respring/reboot removes it.
+static const uint64_t kQuickLoaderFlagOverlayTag = 99428;
+static const double kQuickLoaderFlagWindowLevel = 1000000.0;
+
 typedef struct {
     double x, y, width, height;
 } QLRemoteRect;
@@ -1116,6 +1125,214 @@ static bool quickloader_perform_sync_timeout(dispatch_block_t block, int64_t tim
 }
 
 
+static uint64_t quickloader_find_flag_window(uint64_t app)
+{
+    uint64_t windows = r_msg2_main(app, "windows", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(windows)) return 0;
+    uint64_t count = r_msg2_main(windows, "count", 0, 0, 0, 0);
+    if (count == 0 || count > 32) return 0;
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t win = r_msg2_main(windows, "objectAtIndex:", i, 0, 0, 0);
+        if (!r_is_objc_ptr(win)) continue;
+        if ((int64_t)r_msg2_main(win, "tag", 0, 0, 0, 0) ==
+            (int64_t)kQuickLoaderFlagOverlayTag) return win;
+    }
+    return 0;
+}
+
+static bool quickloader_vietnam_flag_overlay(void)
+{
+    uint64_t appClass = r_class("UIApplication");
+    uint64_t app = r_is_objc_ptr(appClass)
+        ? r_msg2_main(appClass, "sharedApplication", 0, 0, 0, 0) : 0;
+    if (!r_is_objc_ptr(app)) {
+        log_user("[QuickLoader] flag overlay: sharedApplication unavailable\n");
+        return false;
+    }
+    uint64_t existing = quickloader_find_flag_window(app);
+    if (r_is_objc_ptr(existing)) {
+        r_msg2_main(existing, "setHidden:", 0, 0, 0, 0);
+        log_user("[QuickLoader] flag overlay already present win=0x%llx\n",
+                 (unsigned long long)existing);
+        return r_last_main_ok();
+    }
+
+    uint64_t scene = r_main_window_scene();
+    if (!r_is_objc_ptr(scene) && r_responds(app, "keyWindow")) {
+        uint64_t keyWin = r_msg2_main(app, "keyWindow", 0, 0, 0, 0);
+        if (r_is_objc_ptr(keyWin))
+            scene = r_msg2_main(keyWin, "windowScene", 0, 0, 0, 0);
+    }
+    if (!r_is_objc_ptr(scene)) {
+        log_user("[QuickLoader] flag overlay: window scene not found\n");
+        return false;
+    }
+
+    uint64_t UIWindowClass = r_class("UIWindow");
+    uint64_t UIImageClass = r_class("UIImage");
+    uint64_t UIImageViewClass = r_class("UIImageView");
+    uint64_t UIColorClass = r_class("UIColor");
+    uint64_t numberClass = r_class("NSNumber");
+    uint64_t animationClass = r_class("CABasicAnimation");
+    if (!r_is_objc_ptr(UIWindowClass) || !r_is_objc_ptr(UIImageClass) ||
+        !r_is_objc_ptr(UIImageViewClass) || !r_is_objc_ptr(numberClass) ||
+        !r_is_objc_ptr(animationClass)) {
+        log_user("[QuickLoader] flag overlay: classes unavailable\n");
+        return false;
+    }
+    NSString *imagePath = [NSBundle.mainBundle pathForResource:@"revealer_squircle"
+                                                         ofType:@"png"];
+    if (imagePath.length == 0) {
+        log_user("[QuickLoader] flag overlay: revealer_squircle.png missing\n");
+        return false;
+    }
+
+    QLRemoteRect bounds = { 0.0, 0.0, 430.0, 932.0 };
+    uint64_t screenClass = r_class("UIScreen");
+    uint64_t screen = r_is_objc_ptr(screenClass)
+        ? r_msg2_main(screenClass, "mainScreen", 0, 0, 0, 0) : 0;
+    if (r_is_objc_ptr(screen)) {
+        QLRemoteRect b = {0};
+        if (r_msg2_main_struct_ret(screen, "bounds", &b, sizeof(b),
+                                   NULL, 0, NULL, 0, NULL, 0, NULL, 0) &&
+            b.width >= 200.0 && b.height >= 400.0) {
+            bounds = b;
+        }
+    }
+
+    uint64_t winAlloc = r_msg2_main(UIWindowClass, "alloc", 0, 0, 0, 0);
+    uint64_t overlayWin = r_is_objc_ptr(winAlloc)
+        ? r_msg2_main(winAlloc, "initWithWindowScene:", scene, 0, 0, 0) : 0;
+    if (!r_is_objc_ptr(overlayWin)) {
+        log_user("[QuickLoader] flag overlay: UIWindow create failed\n");
+        return false;
+    }
+    r_msg2_main(overlayWin, "setTag:", kQuickLoaderFlagOverlayTag, 0, 0, 0);
+    if (r_is_objc_ptr(UIColorClass)) {
+        uint64_t clear = r_msg2_main(UIColorClass, "clearColor", 0, 0, 0, 0);
+        if (r_is_objc_ptr(clear))
+            r_msg2_main(overlayWin, "setBackgroundColor:", clear, 0, 0, 0);
+    }
+    double level = kQuickLoaderFlagWindowLevel;
+    r_msg2_main_raw(overlayWin, "setWindowLevel:", &level, sizeof(level),
+                    NULL, 0, NULL, 0, NULL, 0);
+    r_msg2_main(overlayWin, "setUserInteractionEnabled:", 0, 0, 0, 0);
+    if (r_responds_main(overlayWin, "_setWindowIgnoresHitTest:")) {
+        r_msg2_main(overlayWin, "_setWindowIgnoresHitTest:", 1, 0, 0, 0);
+    }
+    r_msg2_main_raw(overlayWin, "setFrame:", &bounds, sizeof(bounds),
+                    NULL, 0, NULL, 0, NULL, 0);
+    r_msg2_main(overlayWin, "setHidden:", 1, 0, 0, 0);
+
+    uint64_t pathStr = r_nsstr_retained(imagePath.UTF8String ?: "");
+    uint64_t image = 0;
+    if (r_is_objc_ptr(pathStr)) {
+        image = r_msg2_main(UIImageClass, "imageWithContentsOfFile:",
+                            pathStr, 0, 0, 0);
+        r_msg2(pathStr, "release", 0, 0, 0, 0);
+    }
+    if (!r_is_objc_ptr(image)) {
+        uint64_t symbolName = r_nsstr_retained("flag.fill");
+        if (r_is_objc_ptr(symbolName)) {
+            image = r_msg2_main(UIImageClass, "systemImageNamed:",
+                                symbolName, 0, 0, 0);
+            r_msg2(symbolName, "release", 0, 0, 0, 0);
+        }
+    }
+    if (!r_is_objc_ptr(image)) {
+        r_msg2_main(overlayWin, "setHidden:", 1, 0, 0, 0);
+        log_user("[QuickLoader] flag overlay: image load failed\n");
+        return false;
+    }
+
+    uint64_t ivAlloc = r_msg2_main(UIImageViewClass, "alloc", 0, 0, 0, 0);
+    uint64_t imageView = r_is_objc_ptr(ivAlloc)
+        ? r_msg2_main(ivAlloc, "initWithImage:", image, 0, 0, 0) : 0;
+    if (!r_is_objc_ptr(imageView)) {
+        r_msg2_main(overlayWin, "setHidden:", 1, 0, 0, 0);
+        log_user("[QuickLoader] flag overlay: UIImageView create failed\n");
+        return false;
+    }
+    const double flagSize = 50.0;
+    double startX = 40.0;
+    double startY = 90.0;
+    double endX = bounds.width - 40.0 - flagSize;
+    double endY = bounds.height - 140.0 - flagSize;
+    if (endX < startX + 40.0) endX = startX + 40.0;
+    if (endY < startY + 40.0) endY = startY + 40.0;
+    QLRemoteRect imageFrame = { startX, startY, flagSize, flagSize };
+    r_msg2_main(imageView, "setUserInteractionEnabled:", 0, 0, 0, 0);
+    r_msg2_main_raw(imageView, "setFrame:", &imageFrame, sizeof(imageFrame),
+                    NULL, 0, NULL, 0, NULL, 0);
+    r_msg2_main(overlayWin, "addSubview:", imageView, 0, 0, 0);
+    r_msg2_main(overlayWin, "setHidden:", 0, 0, 0, 0);
+
+    uint64_t layer = r_msg2_main(imageView, "layer", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(layer)) {
+        log_user("[QuickLoader] flag overlay: layer unavailable\n");
+        return false;
+    }
+    int cx0 = (int)(startX + flagSize / 2.0);
+    int cx1 = (int)(endX + flagSize / 2.0);
+    int cy0 = (int)(startY + flagSize / 2.0);
+    int cy1 = (int)(endY + flagSize / 2.0);
+
+    // Horizontal bounce: 2.4 s per leg, autoreverses forever (10^9 s).
+    uint64_t keyPathX = r_nsstr_retained("position.x");
+    uint64_t animX = r_is_objc_ptr(keyPathX)
+        ? r_msg2_main(animationClass, "animationWithKeyPath:", keyPathX, 0, 0, 0) : 0;
+    if (r_is_objc_ptr(keyPathX)) r_msg2(keyPathX, "release", 0, 0, 0, 0);
+    if (r_is_objc_ptr(animX)) {
+        uint64_t fromX = r_msg2_main(numberClass, "numberWithInt:", (uint64_t)cx0, 0, 0, 0);
+        uint64_t toX = r_msg2_main(numberClass, "numberWithInt:", (uint64_t)cx1, 0, 0, 0);
+        if (r_is_objc_ptr(fromX)) r_msg2_main(animX, "setFromValue:", fromX, 0, 0, 0);
+        if (r_is_objc_ptr(toX)) r_msg2_main(animX, "setToValue:", toX, 0, 0, 0);
+        double durationX = 2.4;
+        double repeat = 1000000000.0;
+        r_msg2_main_raw(animX, "setDuration:", &durationX, sizeof(durationX),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main_raw(animX, "setRepeatDuration:", &repeat, sizeof(repeat),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main(animX, "setAutoreverses:", 1, 0, 0, 0);
+        uint64_t keyX = r_nsstr_retained("x");
+        if (r_is_objc_ptr(keyX)) {
+            r_msg2_main(layer, "addAnimation:forKey:", animX, keyX, 0, 0);
+            r_msg2(keyX, "release", 0, 0, 0, 0);
+        }
+    }
+
+    // Vertical bounce: 3.2 s per leg, autoreverses forever (10^9 s).
+    uint64_t keyPathY = r_nsstr_retained("position.y");
+    uint64_t animY = r_is_objc_ptr(keyPathY)
+        ? r_msg2_main(animationClass, "animationWithKeyPath:", keyPathY, 0, 0, 0) : 0;
+    if (r_is_objc_ptr(keyPathY)) r_msg2(keyPathY, "release", 0, 0, 0, 0);
+    if (r_is_objc_ptr(animY)) {
+        uint64_t fromY = r_msg2_main(numberClass, "numberWithInt:", (uint64_t)cy0, 0, 0, 0);
+        uint64_t toY = r_msg2_main(numberClass, "numberWithInt:", (uint64_t)cy1, 0, 0, 0);
+        if (r_is_objc_ptr(fromY)) r_msg2_main(animY, "setFromValue:", fromY, 0, 0, 0);
+        if (r_is_objc_ptr(toY)) r_msg2_main(animY, "setToValue:", toY, 0, 0, 0);
+        double durationY = 3.2;
+        double repeat = 1000000000.0;
+        r_msg2_main_raw(animY, "setDuration:", &durationY, sizeof(durationY),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main_raw(animY, "setRepeatDuration:", &repeat, sizeof(repeat),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main(animY, "setAutoreverses:", 1, 0, 0, 0);
+        uint64_t keyY = r_nsstr_retained("y");
+        if (r_is_objc_ptr(keyY)) {
+            r_msg2_main(layer, "addAnimation:forKey:", animY, keyY, 0, 0);
+            r_msg2(keyY, "release", 0, 0, 0, 0);
+        }
+    }
+
+    bool ok = r_is_objc_ptr(animX) && r_is_objc_ptr(animY) && r_last_main_ok();
+    log_user("[QuickLoader] flag overlay %s win=0x%llx imageView=0x%llx frame=%.0f,%.0f bounds=%.0fx%.0f\n",
+             ok ? "installed" : "failed",
+             (unsigned long long)overlayWin, (unsigned long long)imageView,
+             startX, startY, bounds.width, bounds.height);
+    return ok;
+}
+
 // ==========================================
 // Session init with auto-load default settings
 // ==========================================
@@ -1188,6 +1405,11 @@ bool quickloader_apply_in_session() {
             log_user("[QuickLoader] Executing user-provided JS file...\n");
         }
         bool runOK = quickloader_run_js_string(savedJS);
+        if (runOK && [d boolForKey:kQuickLoaderVietnamFlagEnabledKey]) {
+            bool flagOK = quickloader_vietnam_flag_overlay();
+            log_user("[QuickLoader] Vietnam flag overlay companion: %s\n",
+                     flagOK ? "ok" : "failed");
+        }
         if (runOK && quickloader_ios27_safe_mode()) {
             log_user("[QuickLoader] iOS 27 safe mode: one-shot script finished; releasing JS context.\n");
             quickloader_stop_in_session();
@@ -1348,6 +1570,12 @@ bool quickloader_run_js_string(NSString *jsCode) {
                      xOffset, yOffset, colorMode, nativeDateMode ? 1 : 0);
             return @(quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize,
                                                         xOffset, yOffset, colorMode, nativeDateMode));
+        };
+
+        // Optional bouncing 50x50 circular Vietnam flag in the same session.
+        context[@"sb_flag_enable"] = ^NSNumber*() {
+            if (!quickloader_generation_is_active(runGeneration)) return @(NO);
+            return @(quickloader_vietnam_flag_overlay());
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {

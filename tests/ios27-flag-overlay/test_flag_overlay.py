@@ -92,5 +92,33 @@ check("settings_ensure_explicit_krw_async" in handler and
       "tap uses explicit kernel gate plus the one-shot runner")
 check("promptsForRespring:NO" in handler,
       "overlay does not force a respring prompt")
+check("TerminusDuoSessionUsedUp()" in handler and
+      "enable Vietnam Flag Overlay in Settings > QuickLoader" in handler,
+      "same-session fallback explains the QuickLoader companion option")
+
+ql = text("tweaks/QuickLoader.m")
+ql_h = text("tweaks/QuickLoader.h")
+check("kQuickLoaderVietnamFlagEnabledKey" in ql_h and
+      'kQuickLoaderVietnamFlagEnabledKey = @"QuickLoaderVietnamFlagEnabled"' in ql,
+      "QuickLoader flag preference key is shared")
+check("static bool quickloader_vietnam_flag_overlay(void)" in ql and
+      '"CABasicAnimation"' in ql and '"revealer_squircle"' in ql,
+      "QuickLoader can build the flag overlay from the open session")
+flag_fn = ql[ql.index("static bool quickloader_vietnam_flag_overlay(void)"):
+             ql.index("// Session init with auto-load default settings")]
+check("NSTimer" not in flag_fn and "dispatch_source" not in flag_fn and
+      "r_schedule_repeating" not in flag_fn,
+      "QuickLoader flag overlay adds no timer or repeating helper")
+check('context[@"sb_flag_enable"]' in ql and
+      "quickloader_vietnam_flag_overlay()" in ql[ql.index('context[@"sb_flag_enable"]'):],
+      "sb_flag_enable() JS helper is exposed")
+apply_fn = ql[ql.index("bool quickloader_apply_in_session()"):]
+check("[d boolForKey:kQuickLoaderVietnamFlagEnabledKey]" in apply_fn and
+      "quickloader_vietnam_flag_overlay()" in apply_fn,
+      "QuickLoader companion installs with the selected script")
+check('@"kind": @"ql-vnflag"' in settings and
+      'isEqualToString:@"ql-vnflag"' in settings and
+      "forKey:kQuickLoaderVietnamFlagEnabledKey" in settings,
+      "QuickLoader settings has a persistent flag switch")
 
 sys.exit(bool(bad))
