@@ -1170,6 +1170,54 @@ out:
     return result;
 }
 
+uint64_t r_schedule_repeating_main(uint64_t obj, const char *selName, double interval)
+{
+    if (!r_is_objc_ptr(obj) || !selName || !(interval > 0.0)) return 0;
+    uint64_t sel = r_sel(selName);
+    if (!sel) return 0;
+    r_settle_for(selName);
+
+    uint64_t sig = r_method_signature(obj, sel);   // retained
+    if (!r_is_objc_ptr(sig)) return 0;
+
+    uint64_t timer = 0;
+    uint64_t inv = 0;
+    uint64_t NSInvocation = r_class("NSInvocation");
+    uint64_t NSTimer = r_class("NSTimer");
+    if (!r_is_objc_ptr(NSInvocation) || !r_is_objc_ptr(NSTimer)) goto out;
+
+    uint64_t numArgs = r_msg2(sig, "numberOfArguments", 0, 0, 0, 0);
+    if (!t_r_last_ok || numArgs != 2) goto out;   // zero-argument selector only
+
+    inv = r_msg_retained_return(NSInvocation, r_sel("invocationWithMethodSignature:"),
+                                sig, 0, 0, 0);
+    if (!r_is_objc_ptr(inv)) { inv = 0; goto out; }
+    r_msg2(inv, "setTarget:", obj, 0, 0, 0);
+    if (!t_r_last_ok) goto out;
+    r_msg2(inv, "setSelector:", sel, 0, 0, 0);
+    if (!t_r_last_ok) goto out;
+    r_msg2(inv, "retainArguments", 0, 0, 0, 0);
+    if (!t_r_last_ok) goto out;
+
+    {
+        double ti = interval;
+        uint64_t repeats = 1;
+        // NSTimer retains the invocation until the timer is invalidated, so
+        // releasing ours below is safe. Called on SpringBoard's main thread so
+        // the timer is added to the main run loop and keeps ticking after
+        // Cyanide closes its RemoteCall session.
+        timer = r_msg2_main_raw(NSTimer,
+                                "scheduledTimerWithTimeInterval:invocation:repeats:",
+                                &ti, sizeof(ti), &inv, sizeof(inv),
+                                &repeats, sizeof(repeats), NULL, 0);
+    }
+
+out:
+    if (inv) r_msg2(inv, "release", 0, 0, 0, 0);
+    if (r_is_objc_ptr(sig)) r_msg(sig, r_sel("release"), 0, 0, 0, 0);
+    return r_is_objc_ptr(timer) ? timer : 0;
+}
+
 uint64_t r_perform_main(uint64_t obj, uint64_t sel, uint64_t object, bool wait)
 {
     if (!r_is_objc_ptr(obj) || !sel) return 0;

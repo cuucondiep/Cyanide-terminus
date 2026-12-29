@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Native fork helper: status bar seconds via a SpringBoard-side NSTimer.
+
+The timer is created inside SpringBoard with NSInvocation + NSTimer and calls
+_updateTimeItems every second, so Cyanide can close its RemoteCall session
+right after Run (no Keep Alive/live loop).
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TWEAKS = ROOT / "Cyanide/tweaks"
+
+
+def between(text, start, end):
+    begin = text.index(start)
+    return text[begin:text.index(end, begin)]
+
+
+def main():
+    header = (TWEAKS / "remote_objc.h").read_text(encoding="utf-8")
+    assert "r_schedule_repeating_main(" in header
+    impl = (TWEAKS / "remote_objc.m").read_text(encoding="utf-8")
+    fn = between(impl, "uint64_t r_schedule_repeating_main(", "\nuint64_t r_perform_main(")
+    assert "scheduledTimerWithTimeInterval:invocation:repeats:" in fn
+    assert "timerWithTimeInterval" not in fn.replace(
+        "scheduledTimerWithTimeInterval:invocation:repeats:", "")
+    assert "numArgs != 2" in fn
+
+    quick = (TWEAKS / "QuickLoader.m").read_text(encoding="utf-8")
+    assert "sb_seconds_enable" in quick
+    helper = between(quick, "static bool quickloader_statusbar_seconds_enable(void)",
+                     "\nstatic NSString * const kQuickLoaderHideHomeBarMaterialKitAssets")
+    assert "_timeItemDateFormatter" in helper
+    assert "_shortTimeItemDateFormatter" in helper
+    assert '"HH:mm:ss"' in helper and '"h:mm:ss"' in helper
+    assert '"statusBarStateAggregator"' in helper
+    assert '"SBStatusBarStateAggregator"' in helper
+    assert '"_updateTimeItems"' in helper
+    assert "r_schedule_repeating_main(aggregator, \"_updateTimeItems\", 1.0)" in helper
+    assert "return @(quickloader_statusbar_seconds_enable());" in quick
+
+    print("PASS: native status bar seconds helper schedules one SpringBoard timer")
+
+
+if __name__ == "__main__":
+    main()

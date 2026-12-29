@@ -33,6 +33,86 @@ static bool quickloader_ios27_safe_mode(void) {
     return safe;
 }
 
+static bool gQuickLoaderStatusBarSecondsScheduled = false;
+static uint64_t gQuickLoaderStatusBarSecondsTimer = 0;
+
+// Native helper exposed to safe-mode JS: change SpringBoard's status bar time
+// formatters to include seconds, then schedule a lightweight NSTimer inside
+// SpringBoard that calls _updateTimeItems every second. The timer lives in
+// SpringBoard's main run loop, so Cyanide can close its session right after
+// Run; no Keep Alive/live loop is needed.
+static bool quickloader_statusbar_seconds_enable(void)
+{
+    uint64_t UIApplication = r_class("UIApplication");
+    if (!r_is_objc_ptr(UIApplication)) return false;
+    uint64_t app = r_msg2_main(UIApplication, "sharedApplication", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(app)) return false;
+
+    uint64_t aggregator = 0;
+    if (r_responds(app, "statusBarStateAggregator")) {
+        aggregator = r_msg2_main(app, "statusBarStateAggregator", 0, 0, 0, 0);
+    }
+    if (!r_is_objc_ptr(aggregator)) {
+        uint64_t cls = r_class("SBStatusBarStateAggregator");
+        if (r_is_objc_ptr(cls) && r_responds(cls, "sharedInstance")) {
+            aggregator = r_msg2_main(cls, "sharedInstance", 0, 0, 0, 0);
+        }
+    }
+    if (!r_is_objc_ptr(aggregator)) {
+        log_user("[SBSeconds] status bar aggregator not found.\n");
+        return false;
+    }
+
+    uint64_t key1 = r_nsstr_retained("_timeItemDateFormatter");
+    uint64_t f1 = r_is_objc_ptr(key1) ? r_msg2(aggregator, "valueForKey:", key1, 0, 0, 0) : 0;
+    if (r_is_objc_ptr(key1)) r_msg2(key1, "release", 0, 0, 0, 0);
+    uint64_t key2 = r_nsstr_retained("_shortTimeItemDateFormatter");
+    uint64_t f2 = r_is_objc_ptr(key2) ? r_msg2(aggregator, "valueForKey:", key2, 0, 0, 0) : 0;
+    if (r_is_objc_ptr(key2)) r_msg2(key2, "release", 0, 0, 0, 0);
+
+    bool use24 = true;
+    uint64_t fmt = 0;
+    if (r_is_objc_ptr(f1)) fmt = r_msg2(f1, "dateFormat", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(fmt) && r_is_objc_ptr(f2)) fmt = r_msg2(f2, "dateFormat", 0, 0, 0, 0);
+    char existing[96] = {0};
+    if (r_is_objc_ptr(fmt) && r_read_nsstring(fmt, existing, sizeof(existing))) {
+        if (strstr(existing, "h") != NULL) use24 = false;
+        if (strstr(existing, "H") != NULL || strstr(existing, "k") != NULL) use24 = true;
+    }
+    const char *format = use24 ? "HH:mm:ss" : "h:mm:ss";
+    uint64_t formatStr = r_nsstr_retained(format);
+    if (!r_is_objc_ptr(formatStr)) return false;
+
+    bool patched = false;
+    if (r_is_objc_ptr(f1)) {
+        r_msg2(f1, "setDateFormat:", formatStr, 0, 0, 0);
+        patched = true;
+    }
+    if (r_is_objc_ptr(f2)) {
+        r_msg2(f2, "setDateFormat:", formatStr, 0, 0, 0);
+        patched = true;
+    }
+    r_msg2(formatStr, "release", 0, 0, 0, 0);
+    if (!patched) {
+        log_user("[SBSeconds] no status bar time formatter found.\n");
+        return false;
+    }
+
+    r_msg2_main(aggregator, "_updateTimeItems", 0, 0, 0, 0);
+    if (!gQuickLoaderStatusBarSecondsScheduled) {
+        uint64_t timer = r_schedule_repeating_main(aggregator, "_updateTimeItems", 1.0);
+        if (r_is_objc_ptr(timer)) {
+            gQuickLoaderStatusBarSecondsScheduled = true;
+            gQuickLoaderStatusBarSecondsTimer = timer;
+        }
+    }
+    bool ok = gQuickLoaderStatusBarSecondsScheduled;
+    log_user("[SBSeconds] format=%s 24h=%d timer=%s existing=%s\n",
+             format, use24 ? 1 : 0, ok ? "scheduled" : "failed",
+             existing[0] ? existing : "(unknown)");
+    return ok;
+}
+
 static NSString * const kQuickLoaderHideHomeBarMaterialKitAssets =
     @"/System/Library/PrivateFrameworks/MaterialKit.framework/Assets.car";
 
@@ -543,6 +623,9 @@ bool quickloader_apply_in_session() {
         if (runOK && quickloader_ios27_safe_mode()) {
             log_user("[QuickLoader] iOS 27 safe mode: one-shot script finished; releasing JS context.\n");
             quickloader_stop_in_session();
+            if (gQuickLoaderStatusBarSecondsScheduled) {
+                log_user("[QuickLoader] SpringBoard status bar seconds timer stays active until respring.\n");
+            }
         }
         return runOK;
     } else {
@@ -667,6 +750,12 @@ bool quickloader_run_js_string(NSString *jsCode) {
         context[@"log"] = ^(NSString *msg) {
             if (!quickloader_generation_is_active(runGeneration)) return;
             log_user("[JS] %s\n", [msg UTF8String]);
+        };
+
+        // Native fork helper for the status bar seconds experiment.
+        context[@"sb_seconds_enable"] = ^NSNumber*() {
+            if (!quickloader_generation_is_active(runGeneration)) return @(NO);
+            return @(quickloader_statusbar_seconds_enable());
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {
