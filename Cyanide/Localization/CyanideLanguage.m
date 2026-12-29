@@ -123,7 +123,20 @@ static void CyanideLanguageReload(void) {
           code, (unsigned long)gStrings.count, (unsigned long)gPatterns.count);
 }
 
+static _Thread_local BOOL displayingVerbatim;
+
+void CyanideDisplayVerbatim(void (^display)(void)) {
+    BOOL previous = displayingVerbatim;
+    displayingVerbatim = YES;
+    @try {
+        display();
+    } @finally {
+        displayingVerbatim = previous;
+    }
+}
+
 NSString *CyanideLocalized(NSString *english) {
+    if (displayingVerbatim) return english;
     if (![english isKindOfClass:NSString.class] || english.length == 0) return english;
     if (gStrings.count == 0) return english;
     NSString *exact = gStrings[english];

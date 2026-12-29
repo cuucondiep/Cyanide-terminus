@@ -20,6 +20,9 @@ FOUNDATION_EXPORT NSString * const CyanideLanguagePreferenceKey;
 /// unchanged for English, unknown strings, and nil/empty input.
 FOUNDATION_EXPORT NSString * _Nullable CyanideLocalized(NSString * _Nullable english);
 
+/// Keep filenames, keys and other data out of the synchronous UIKit translation hooks.
+FOUNDATION_EXPORT void CyanideDisplayVerbatim(void (^display)(void));
+
 /// Installs the UIKit translation hooks and loads the active pack. Call once
 /// before UIApplicationMain.
 FOUNDATION_EXPORT void CyanideLanguageInstall(void);

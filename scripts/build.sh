@@ -20,6 +20,21 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+BUILD_VERSION=""
+if [ -f "$PWD/Cyanide.xcodeproj/project.pbxproj" ]; then
+    BUILD_VERSION="$(grep -m1 'MARKETING_VERSION' "$PWD/Cyanide.xcodeproj/project.pbxproj" \
+        | sed -E 's/.*MARKETING_VERSION = ([0-9.]+);.*/\1/')"
+fi
+
+check_changelog_version() {
+    local file="$1" expected="$2" actual
+    actual="$(/usr/libexec/PlistBuddy -c 'Print :0:version' "$file" 2>/dev/null || true)"
+    if [ "$actual" != "$expected" ]; then
+        echo "error: $file starts with ${actual:-no version}, expected $expected" >&2
+        return 1
+    fi
+}
+
 # Settings → What's New and the Home card read Cyanide/Changelog.plist. It is
 # ignored and regenerated on every build: a copy left over from an earlier
 # release went into later local and test builds and hid their entries.
@@ -31,11 +46,6 @@ if [ "${CYANIDE_KEEP_CHANGELOG:-0}" = "1" ] && [ -f "$PWD/Cyanide/Changelog.plis
 else
     # An untagged version with its own notes (RELEASE_NOTES_<version>.md or
     # Pending bullets) gets its entry at the top, like a release build.
-    BUILD_VERSION=""
-    if [ -f "$PWD/Cyanide.xcodeproj/project.pbxproj" ]; then
-        BUILD_VERSION="$(grep -m1 'MARKETING_VERSION' "$PWD/Cyanide.xcodeproj/project.pbxproj" \
-            | sed -E 's/.*MARKETING_VERSION = ([0-9.]+);.*/\1/')"
-    fi
     PENDING_FOR_BUILD=""
     if [ -n "$BUILD_VERSION" ]; then
         . "$PWD/scripts/release-notes.sh"
@@ -45,8 +55,11 @@ else
         fi
     fi
     CHANGELOG_PENDING_VERSION="$PENDING_FOR_BUILD" CHANGELOG_PENDING_SKIP_LOG=1 \
-        "$PWD/scripts/gen-changelog.sh" \
-        || echo "==> changelog generation failed (continuing without it)"
+        "$PWD/scripts/gen-changelog.sh"
+fi
+
+if [ -n "$BUILD_VERSION" ] && { [ -f "RELEASE_NOTES_${BUILD_VERSION}.md" ] || [ "${CYANIDE_KEEP_CHANGELOG:-0}" = 1 ]; }; then
+    check_changelog_version Cyanide/Changelog.plist "$BUILD_VERSION"
 fi
 
 # Let the focused shell regression suite exercise resource handling without
@@ -195,6 +208,11 @@ VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_P
 if [ -z "$VERSION" ]; then
     echo "error: could not read CFBundleShortVersionString from $APP_PATH/Info.plist" >&2
     exit 1
+fi
+
+# Check the resource actually copied by Xcode, including incremental builds.
+if [ -f "RELEASE_NOTES_${VERSION}.md" ] || [ "${CYANIDE_KEEP_CHANGELOG:-0}" = 1 ]; then
+    check_changelog_version "$APP_PATH/Changelog.plist" "$VERSION"
 fi
 
 # Stamp the packaging time into Info.plist: __DATE__ only changes when the

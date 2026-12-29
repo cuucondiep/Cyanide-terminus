@@ -575,6 +575,14 @@
 		<string>Start-Symbolskalierung</string>
 		<key>Home rows</key>
 		<string>Startbildschirm-Zeilen</string>
+		<key>Separate landscape grid</key>
+		<string>Eigenes Raster im Querformat</string>
+		<key>Landscape columns</key>
+		<string>Spalten im Querformat</string>
+		<key>Landscape rows</key>
+		<string>Zeilen im Querformat</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Aus: Im Querformat wird das gedrehte Hochformat-Raster verwendet.</string>
 		<key>Home scale %</key>
 		<string>Start-Skalierung %</string>
 		<key>How to write Cyanide tweaks</key>
@@ -603,6 +611,10 @@
 		<string>Theme-Ordner importieren…</string>
 		<key>Import failed.</key>
 		<string>Import fehlgeschlagen.</string>
+		<key>One-Time Changes</key>
+		<string>Einmalige Änderungen</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Diese speichern eine Änderung einmalig direkt auf ihrer eigenen Seite. Sie laufen nicht über die Warteschlange oder „Tweaks anwenden“.</string>
 		<key>In Development</key>
 		<string>In Entwicklung</string>
 		<key>Include Dock</key>

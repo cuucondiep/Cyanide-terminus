@@ -105,7 +105,6 @@ typedef struct {
     BOOL _zeroRedirectScratchReady;
     // The one-map S9 carriers have completed a verified host_statistics64
     // store proof in this boot. Without it, a completed load is not trusted.
-    BOOL _acceptsS9CompletedLoad;
     BOOL _readContextReady;
     // KASLR disclosure found no unambiguous slide. A later attempt in the same
     // boot is unlikely to succeed; the caller should ask for a device restart.
@@ -182,8 +181,8 @@ typedef struct {
                     maxLoadResult:(KRWModelLoadResult * _Nullable * _Nullable)maxLoadResult
                             error:(NSError **)error;
 - (BOOL)prepareExactWriteScratchWithError:(NSError **)error;
-- (BOOL)proveS9CarriersWithError:(NSError **)error;
-- (BOOL)usesS9NativeZeroCarrier;
+- (BOOL)proveS9StoreWithError:(NSError **)error;
+- (BOOL)needsS9StoreProof;
 - (BOOL)supportsStableSocketCarrier;
 - (BOOL)isStableSocketCarrierActive;
 - (BOOL)openStableSocketCarrierWithError:(NSError **)error;

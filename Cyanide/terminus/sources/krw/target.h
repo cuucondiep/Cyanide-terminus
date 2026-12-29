@@ -24,6 +24,10 @@ typedef struct {
     BOOL socketCompatible;
     // Some confirmed carriers return a live program after their mapped store.
     BOOL acceptsCompletedLoad;
+    // 42-bit kernels normally carry an MTE allocation tag in bits 59:56 of a
+    // live heap pointer. The iPad Air 5 M1 is 42-bit without MTE; its top bits
+    // are PAC/sign bits and must be stripped before any kernel access.
+    BOOL kernelUsesMTE;
     // Native and generic read models have different PlanarMap graph shapes.
     KRWReadCarrierKind readCarrierKind;
 
@@ -66,8 +70,19 @@ typedef struct {
     uint32_t zeroMapCount;
     // Low output plane that overwrites the exact caller's saved procedure.
     uint32_t exactCallerProcedureLowPlane;
-    // Non-null selects the compiler-clone transport for this ANE architecture.
+    // Non-null prepares the compiler-clone transport for this ANE architecture.
     const char * _Nullable cloneArchitecture;
+    // Start with direct precompiled loads and switch to the prepared clone only
+    // if a direct load returns without a live program. This is the older M1
+    // path: the direct max carrier is rejected, after which every later model
+    // uses the clone.
+    BOOL cloneOnDirectFailure;
+    // The M1 compiler needs the MPS 1.3.13 dialect even though the bundled
+    // envelope was emitted against 1.3.14.
+    BOOL cloneUsesLegacyMPSDialect;
+    // Report carrier loads and unloads for targets whose ANE lifecycle needs
+    // physical-device validation.
+    BOOL traceCarrierLifetime;
 
     const char *readTemplate;
     size_t readTemplateSize;

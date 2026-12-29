@@ -93,7 +93,7 @@ class CachedTokenReadTests(unittest.TestCase):
             self.assertIn("return nil;", fn)
         self.assertIn("lara_sideloaded_apps(NSString * _Nullable * _Nullable errorOut);", self.lara_h)
         self.assertIn("lara_wallet_cards(NSString * _Nullable * _Nullable errorOut);", self.lara_h)
-        self.assertIn("App Limit listing failed", self.lara)
+        self.assertIn("[LARA] %s listing failed", self.lara)
         self.assertIn("Could not open Wallet cards", self.lara)
         self.assertIn("file_access_ensure_path(@\"/private/var/mobile/Library/Passes/Cards\")",
                       self.lara)

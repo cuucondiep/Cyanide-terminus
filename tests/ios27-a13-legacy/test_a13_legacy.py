@@ -56,7 +56,9 @@ def main():
 
     # The 42-bit Duo support predicate must still reject A13; the Legacy bridge
     # is the only A13 session path.
-    assert "return !TerminusIsA13Machine(TerminusSysctl(@\"hw.machine\"));" in BACK
+    # It rejects iOS betas as well.
+    assert ("return !TerminusIsA13Machine(TerminusSysctl(@\"hw.machine\")) &&\n"
+            "           !terminus_backend_file_tools_only();") in BACK
     print("PASS: A13 Legacy session, non-main thread, XNU clear and RemoteCall bridge")
 
 

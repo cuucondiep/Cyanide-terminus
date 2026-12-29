@@ -813,6 +813,7 @@ static BOOL cleaner_intro_accepted(void)
 @interface CleanerViewController () <UISearchResultsUpdating>
 @property (nonatomic, copy) NSArray<CYCleanerItem *> *items;
 @property (nonatomic, strong) CYCleanerItem *crashLogs;
+@property (nonatomic) BOOL crashLogsDeselected;   // by hand: a rescan keeps it that way
 @property (nonatomic) BOOL processListAvailable;
 @property (nonatomic) BOOL accessReady;
 @property (nonatomic) BOOL loading;
@@ -1646,7 +1647,9 @@ static BOOL cleaner_intro_accepted(void)
                     crashLogs.logRoots = logRoots;
                     crashLogs.logRootBytes = logRootBytes;
                     crashLogs.incomplete = !logsComplete;
-                    crashLogs.selected = NO;
+                    // System Cleanup has nothing else to select. In Cache
+                    // Cleaner the logs stay an extra the user picks.
+                    crashLogs.selected = cleaner_system_only() && logBytes > 0;
                     if (!logRoots.count) crashLogs.logRoots = [cleaner_crash_log_roots() mutableCopy];
                 }
             }
@@ -1669,6 +1672,7 @@ static BOOL cleaner_intro_accepted(void)
                     return;
                 }
                 self.items = items;
+                if (self.crashLogsDeselected) crashLogs.selected = NO;
                 self.crashLogs = crashLogs;
                 self.processListAvailable = processListAvailable;
                 self.sectionCacheValid = NO;  // availability also drives membership
@@ -2408,6 +2412,7 @@ static unsigned long long cleaner_clear_crash_logs_terminus(NSUInteger *removed,
     CYCleanerItem *item = [self itemsInSection:indexPath.section][(NSUInteger)indexPath.row];
     if (![self itemSelectable:item]) return;
     item.selected = !item.selected;
+    if (item.isCrashLogs) self.crashLogsDeselected = !item.selected;
     [tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
     [self reloadSummary];
     [self updateControls];

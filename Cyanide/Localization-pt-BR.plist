@@ -575,6 +575,14 @@
 		<string>Opções extras do layout da Tela de Início</string>
 		<key>Home rows</key>
 		<string>Linhas da Tela de Início</string>
+		<key>Separate landscape grid</key>
+		<string>Grade separada na horizontal</string>
+		<key>Landscape columns</key>
+		<string>Colunas na horizontal</string>
+		<key>Landscape rows</key>
+		<string>Linhas na horizontal</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Desativado: na horizontal, usa a grade vertical girada.</string>
 		<key>Home scale %</key>
 		<string>Escala da Tela de Início (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>Importar arquivo de tema (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>Importar pasta do tema…</string>
+		<key>One-Time Changes</key>
+		<string>Alterações únicas</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Salvam uma alteração uma única vez, direto na própria página. Não passam pela fila nem pela aplicação de tweaks.</string>
 		<key>In Development</key>
 		<string>Em desenvolvimento</string>
 		<key>Include Dock</key>

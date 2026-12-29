@@ -4,6 +4,7 @@
 //
 
 #import "FileBrowserViewController.h"
+#import "Localization/CyanideLanguage.h"
 #import "utils/file_access.h"
 #import "SettingsViewController.h"
 #import "kexploit/kexploit_opa334.h"
@@ -1248,7 +1249,7 @@ static const NSUInteger kFBMaxHexBytes = 64 * 1024;
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.title = self.entry.name;
+    CyanideDisplayVerbatim(^{ self.title = self.entry.name; });
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.view.backgroundColor = UIColor.systemBackgroundColor;
 
@@ -2149,7 +2150,7 @@ static const NSUInteger kFBMaxImageBytes = 64 * 1024 * 1024;
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.title = _path.lastPathComponent;
+    CyanideDisplayVerbatim(^{ self.title = _path.lastPathComponent; });
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.view.backgroundColor = UIColor.systemBackgroundColor;
     _scroll = [[UIScrollView alloc] initWithFrame:self.view.bounds];
@@ -2190,7 +2191,7 @@ static const NSUInteger kFBMaxImageBytes = 64 * 1024 * 1024;
 
 // One item at a time, shared by every File Browser screen. Cut moves on
 // paste and is then cleared; Copy can be pasted repeatedly.
-static NSString *g_fb_clip_path;
+static FBEntry *g_fb_clip_entry;
 static BOOL g_fb_clip_cut;
 
 #pragma mark - Subfolder search
@@ -2207,9 +2208,10 @@ static NSArray<FBEntry *> *fb_search_tree(NSString *root, NSString *query, BOOL 
     *truncated = NO;
     NSURL *rootURL = [NSURL fileURLWithPath:root isDirectory:YES];
     NSDirectoryEnumerationOptions opts = showHidden ? 0 : NSDirectoryEnumerationSkipsHiddenFiles;
+    __block BOOL skipped = NO;
     NSDirectoryEnumerator *en = [NSFileManager.defaultManager enumeratorAtURL:rootURL includingPropertiesForKeys:nil
                                                                       options:opts
-                                                                 errorHandler:^BOOL(NSURL *u, NSError *e) { return YES; }];
+                                                                 errorHandler:^BOOL(NSURL *u, NSError *e) { skipped = YES; return YES; }];
     NSMutableArray<FBEntry *> *found = [NSMutableArray array];
     NSUInteger visited = 0;
     double deadline = CFAbsoluteTimeGetCurrent() + kFBSearchMaxSeconds;
@@ -2226,6 +2228,7 @@ static NSArray<FBEntry *> *fb_search_tree(NSString *root, NSString *query, BOOL 
         [found addObject:e];
         if (found.count >= kFBSearchMaxResults) { *truncated = YES; break; }
     }
+    if (!en || skipped) *truncated = YES;
     return found;
 }
 
@@ -2301,7 +2304,7 @@ static NSString *fb_place_title(NSString *path)
 @property (nonatomic, strong) FBAppContainer *container;     // the app container this folder is in
 @property (nonatomic, strong) FBAppContainer *relatedContainer;   // its bundle <-> data counterpart
 @property (nonatomic, strong) NSArray<FBEntry *> *searchResults;   // subfolder search (nil: none)
-@property (nonatomic, assign) NSUInteger searchRequest;            // newest subfolder search
+@property (atomic, assign) NSUInteger searchRequest; // main writes, the search worker polls
 @property (nonatomic, assign) BOOL searchTruncated;
 @property (nonatomic, assign) BOOL searching;
 @end
@@ -2371,9 +2374,11 @@ static void fb_show_folder_size(UIViewController *host, NSString *path)
     FBSizeJob *job = [FBSizeJob new];
     atomic_init(&job->cancelled, false);
     NSString *title = path.lastPathComponent.length ? path.lastPathComponent : path;
-    UIAlertController *wait = [UIAlertController alertControllerWithTitle:title
-                                                                  message:@"Counting…"
-                                                           preferredStyle:UIAlertControllerStyleAlert];
+    NSString *message = CyanideLocalized(@"Counting…");
+    __block UIAlertController *wait;
+    CyanideDisplayVerbatim(^{
+        wait = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    });
     [wait addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *a) {
         atomic_store(&job->cancelled, true);
     }]];
@@ -2441,7 +2446,7 @@ static const NSUInteger kFBSizeShownItems = 100;
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.title = _path.lastPathComponent.length ? _path.lastPathComponent : _path;
+    CyanideDisplayVerbatim(^{ self.title = _path.lastPathComponent.length ? _path.lastPathComponent : _path; });
     self.navigationItem.prompt = _path;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.navigationItem.rightBarButtonItem =
@@ -2625,7 +2630,7 @@ static const NSUInteger kFBSizeShownItems = 100;
     FBSizeItem *item = fileSection ? _files[indexPath.row] : _items[indexPath.row];
     cell.imageView.image = [UIImage systemImageNamed:item.isDirectory ? @"folder.fill" : @"doc.fill"];
     cell.imageView.tintColor = item.isDirectory ? UIColor.systemBlueColor : UIColor.systemGrayColor;
-    cell.textLabel.text = item.name;
+    CyanideDisplayVerbatim(^{ cell.textLabel.text = item.name; });
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     cell.detailTextLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
@@ -2681,7 +2686,8 @@ static void fb_open_wq_files(void)
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.title = [self.path isEqualToString:@"/"] ? @"File Browser" : self.path.lastPathComponent;
+    if ([self.path isEqualToString:@"/"]) self.title = @"File Browser";
+    else CyanideDisplayVerbatim(^{ self.title = self.path.lastPathComponent; });
     self.navigationItem.prompt = self.path;
     self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
 
@@ -2767,7 +2773,7 @@ static void fb_open_wq_files(void)
             if (!me || !c) return;
             me.container = c;
             me.relatedContainer = related;
-            if ([fb_canonical_path(path) isEqualToString:c.path]) me.title = c.displayName;
+            if ([fb_canonical_path(path) isEqualToString:c.path]) CyanideDisplayVerbatim(^{ me.title = c.displayName; });
             [me updateBarButtons];
         });
     });
@@ -2826,8 +2832,11 @@ static void fb_open_wq_files(void)
     NSArray<UIMenuElement *> *(^list)(NSArray<NSString *> *) = ^NSArray<UIMenuElement *> *(NSArray<NSString *> *paths) {
         NSMutableArray<UIMenuElement *> *rows = [NSMutableArray array];
         for (NSString *p in paths) {
-            UIAction *row = [UIAction actionWithTitle:fb_place_title(p) image:nil identifier:nil
-                                              handler:^(UIAction *a) { [weakSelf openPlace:p]; }];
+            __block UIAction *row;
+            CyanideDisplayVerbatim(^{
+                row = [UIAction actionWithTitle:fb_place_title(p) image:nil identifier:nil
+                                        handler:^(UIAction *a) { [weakSelf openPlace:p]; }];
+            });
             row.subtitle = p;
             [rows addObject:row];
         }
@@ -2928,9 +2937,13 @@ static void fb_open_wq_files(void)
         [appItems addObject:[UIAction actionWithTitle:fb_related_title(self.container)
                                                 image:[UIImage systemImageNamed:@"arrow.triangle.swap"] identifier:nil
                                               handler:^(UIAction *x) { [weakOptions openContainer:weakOptions.relatedContainer]; }]];
+    __block UIMenu *appMenu;
+    CyanideDisplayVerbatim(^{
+        appMenu = [UIMenu menuWithTitle:self.container.displayName ?: @"" image:nil identifier:nil
+                               options:UIMenuOptionsDisplayInline children:appItems];
+    });
     UIMenu *optionsMenu = [UIMenu menuWithChildren:@[
-        [UIMenu menuWithTitle:self.container.displayName ?: @"" image:nil identifier:nil
-                      options:UIMenuOptionsDisplayInline children:appItems],
+        appMenu,
         [self placesMenu],
         [UIAction actionWithTitle:@"Go to Folder…" image:[UIImage systemImageNamed:@"arrow.right.circle"]
                        identifier:nil handler:^(UIAction *x) { [weakOptions goToPath]; }],
@@ -2983,9 +2996,9 @@ static void fb_open_wq_files(void)
             [UIAction actionWithTitle:@"Import from Files…" image:[UIImage systemImageNamed:@"square.and.arrow.down"]
                            identifier:nil handler:^(UIAction *a) { [weakSelf importFromFiles]; }],
         ]];
-        if (g_fb_clip_path.length) {
+        if (g_fb_clip_entry.path.length) {
             NSString *title = [NSString stringWithFormat:@"%@ \"%@\" Here", g_fb_clip_cut ? @"Move" : @"Paste",
-                               g_fb_clip_path.lastPathComponent];
+                               g_fb_clip_entry.path.lastPathComponent];
             UIAction *paste = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:@"doc.on.clipboard"]
                                              identifier:nil handler:^(UIAction *a) { [weakSelf paste]; }];
             menu = [UIMenu menuWithChildren:[@[ [UIMenu menuWithTitle:@"" image:nil identifier:nil
@@ -3184,7 +3197,13 @@ static void fb_open_wq_files(void)
 
 - (void)setClipboard:(FBEntry *)e cut:(BOOL)cut
 {
-    g_fb_clip_path = [e.path copy];
+    // Snapshot the listed object, not just its name. A new object per selection
+    // also keeps an earlier move's completion from clearing a newer selection.
+    FBEntry *entry = [FBEntry new];
+    entry.path = e.path;
+    entry.identity = e.identity;
+    entry.mode = e.mode;
+    g_fb_clip_entry = entry;
     g_fb_clip_cut = cut;
     [self updateBarButtons];
 }
@@ -3193,7 +3212,8 @@ static void fb_open_wq_files(void)
 // (then the clipboard is cleared). Never into itself or below itself.
 - (void)paste
 {
-    NSString *src = g_fb_clip_path;
+    FBEntry *entry = g_fb_clip_entry;
+    NSString *src = entry.path;
     BOOL cut = g_fb_clip_cut;
     if (!src.length) return;
     NSString *dir = self.path;
@@ -3204,19 +3224,14 @@ static void fb_open_wq_files(void)
     }
     __weak typeof(self) weakSelf = self;
     [self perform:^BOOL(NSError **err) {
-        struct stat st;
-        if (lstat(src.fileSystemRepresentation, &st) != 0) {
-            if (err) *err = [NSError errorWithDomain:NSPOSIXErrorDomain code:ENOENT
-                                   userInfo:@{ NSLocalizedDescriptionKey: @"The copied item no longer exists." }];
-            return NO;
-        }
         // Moving within the same folder would only rename it to "name 2".
         if (cut && [fb_canonical_path(src.stringByDeletingLastPathComponent) isEqualToString:fb_canonical_path(dir)]) return YES;
         NSString *target = fb_unique_path(dir, src.lastPathComponent);
         NSFileManager *fm = NSFileManager.defaultManager;
+        if (!fb_entry_still_matches(entry, err)) return NO;
         BOOL ok = cut ? [fm moveItemAtPath:src toPath:target error:err] : [fm copyItemAtPath:src toPath:target error:err];
         if (ok && cut) dispatch_async(dispatch_get_main_queue(), ^{
-            if ([g_fb_clip_path isEqualToString:src]) g_fb_clip_path = nil;
+            if (g_fb_clip_entry == entry) g_fb_clip_entry = nil;
             [weakSelf updateBarButtons];
         });
         return ok;
@@ -3318,6 +3333,11 @@ static void fb_open_wq_files(void)
     NSUInteger optionsGen = g_fb_options_generation;
     NSUInteger fsGen = g_fb_fs_generation;
     NSUInteger request = ++self.reloadRequest;
+    [self resetSubfolderSearch];
+    if ([self searchingSubfolders]) {
+        self.searching = YES;
+        [self applyFilter];
+    }
     if (!settings_filesystem_access_available()) {
         [self unlockThenReload];
         return;
@@ -3354,7 +3374,7 @@ static void fb_open_wq_files(void)
             me.entries = entries;
             me.status = status;
             me.listingIncomplete = incomplete;
-            [me applyFilter];
+            [me refreshSearch];
             [me updateBarButtons];
             [me.refreshControl endRefreshing];
         });
@@ -3491,6 +3511,8 @@ static void fb_open_wq_files(void)
             return;
         }
         BOOL needsRun = [message isEqualToString:kSettingsFullExploitRequiredMessage];
+        s.searching = NO;
+        s.searchTruncated = YES;
         s.status = needsRun ? kSettingsNoKernelAccessHint : (message ?: @"Filesystem access is not available.");
         [s applyFilter];
         if (needsRun) {
@@ -3533,7 +3555,7 @@ static void fb_open_wq_files(void)
         UILabel *note = nil;
         if (self.searchTruncated && self.shown.count) {
             note = [UILabel new];
-            note.text = [NSString stringWithFormat:@"Showing the first %lu matches (search stops at %lu results, %lu entries or %.0f s). Narrow the search or start deeper.",
+            note.text = [NSString stringWithFormat:@"Incomplete search. Showing %lu matches. Some folders were unreadable or a limit was reached (%lu results, %lu entries or %.0f s).",
                          (unsigned long)self.shown.count, (unsigned long)kFBSearchMaxResults,
                          (unsigned long)kFBSearchMaxVisited, kFBSearchMaxSeconds];
             note.font = [UIFont systemFontOfSize:13];
@@ -3578,8 +3600,29 @@ static void fb_open_wq_files(void)
 - (void)updateSearchResultsForSearchController:(UISearchController *)searchController
 {
     self.filter = searchController.searchBar.text ?: @"";
+    [self refreshSearch];
+}
+
+- (NSString *)emptySearchMessage
+{
+    if (self.searching) return @"Searching…";
+    if (self.loadedViaRoot) return @"Subfolder search is unavailable in this folder.";
+    if (self.searchTruncated) return @"Search incomplete. No matches found in the part searched.";
+    return @"No matches in this folder or below.";
+}
+
+- (void)resetSubfolderSearch
+{
+    self.searchRequest += 1;
+    self.searchResults = nil;
+    self.searchTruncated = NO;
+    self.searching = NO;
+}
+
+- (void)refreshSearch
+{
+    [self resetSubfolderSearch];
     if ([self searchingSubfolders]) [self startSubfolderSearch];
-    else { self.searchResults = nil; self.searching = NO; }
     [self applyFilter];
 }
 
@@ -3593,12 +3636,11 @@ static void fb_open_wq_files(void)
 - (void)startSubfolderSearch
 {
     NSString *q = [self.filter stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-    NSUInteger request = ++self.searchRequest;
+    NSUInteger request = self.searchRequest;
     self.searching = YES;
-    self.searchResults = nil;
     if (self.loadedViaRoot) {   // the walk runs as mobile; a root-only folder can't be searched
         self.searching = NO;
-        self.searchResults = @[];   // shown as "No matches"; the walk can't read root-only folders
+        self.searchTruncated = YES;
         return;
     }
     NSString *root = self.path;
@@ -3704,7 +3746,7 @@ static void fb_open_wq_files(void)
 
     if (!self.shown.count) {
         cell.textLabel.text = [self searchingSubfolders]
-            ? (self.searching ? @"Searching…" : @"No matches in this folder or below.")
+            ? [self emptySearchMessage]
             : (self.status ?: (self.filter.length ? @"No matches." : @"Loading…"));
         cell.textLabel.numberOfLines = 0;
         cell.textLabel.textColor = UIColor.secondaryLabelColor;
@@ -3717,13 +3759,17 @@ static void fb_open_wq_files(void)
 
     FBEntry *e = self.shown[indexPath.row];
     cell.textLabel.numberOfLines = 1;
-    cell.textLabel.text = e.isSymlink && e.linkTarget
-        ? [NSString stringWithFormat:@"%@ → %@", e.name, e.linkTarget] : e.name;
+    CyanideDisplayVerbatim(^{
+        cell.textLabel.text = e.isSymlink && e.linkTarget
+            ? [NSString stringWithFormat:@"%@ → %@", e.name, e.linkTarget] : e.name;
+    });
     if (e.container) {
         // An app container: its app's name and icon, identifier and UUID below.
-        cell.textLabel.text = e.container.displayName;
-        cell.detailTextLabel.text = [e.container.displayName isEqualToString:e.container.identifier]
-            ? e.name : [NSString stringWithFormat:@"%@ · %@", e.container.identifier, e.name];
+        CyanideDisplayVerbatim(^{
+            cell.textLabel.text = e.container.displayName;
+            cell.detailTextLabel.text = [e.container.displayName isEqualToString:e.container.identifier]
+                ? e.name : [NSString stringWithFormat:@"%@ · %@", e.container.identifier, e.name];
+        });
         cell.imageView.image = e.container.icon ?: [UIImage systemImageNamed:@"folder.fill"];
         cell.imageView.tintColor = UIColor.systemBlueColor;
         cell.textLabel.textColor = UIColor.labelColor;

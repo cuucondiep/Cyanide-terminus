@@ -1,7 +1,10 @@
 #import "target.h"
+#import "build_alias.h"
 
 #import <dlfcn.h>
 #import <objc/message.h>
+#import <string.h>
+#import <sys/sysctl.h>
 
 typedef struct {
     const char *name;
@@ -53,15 +56,31 @@ static const KRWTemplate kZeroS6 = {
     "zero_s6_template", 65536,
     "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931",
 };
-static const KRWTemplate kZeroS9 = {
-    "zero_s9_template", 65536,
-    "9c04e4cff00cd8635cbf1cb25544193eb613a52d53461d7d3206fe166ff65cfe",
-};
-
 static BOOL KRWTargetFail(NSString * _Nullable * _Nullable errorMessage,
                           NSString *message) {
     if (errorMessage) *errorMessage = message;
     return NO;
+}
+
+/* The iPad Air 5 M1 kernel has the T8103/H13 ANE. The old branch's read_s4
+ * template has an ambiguous prefix for beta 5's HWX parser, so the new core's
+ * H13 read carrier is used. The native one-map zero_s4 graph compiles and
+ * runs on M1, but its forged procedure corrupts the ANE program object; after
+ * a short burst of exact writes AppleH11ANEInterface faults on a freed 1024-byte
+ * program object. M1 therefore uses the structurally supported two-map H18
+ * zero carrier, which previously completed exact writes on this iPad without
+ * an ANE fault. The geometry values remain derived from the exact kernelcache. */
+static BOOL KRWIsIPadAir5M1(void) {
+    char machine[32] = {0};
+    char build[32] = {0};
+    size_t machineSize = sizeof(machine);
+    size_t buildSize = sizeof(build);
+    if (sysctlbyname("hw.machine", machine, &machineSize, NULL, 0) != 0 ||
+        sysctlbyname("kern.osversion", build, &buildSize, NULL, 0) != 0) {
+        return NO;
+    }
+    return strcmp(machine, "iPad13,17") == 0 &&
+        strcmp(KRWOffsetsBuild(machine, build), "24A446") == 0;
 }
 
 static void KRWUseTemplates(KRWTarget *target,
@@ -165,9 +184,14 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
         layout->readPostObjectLinkOffset != 0 &&
         layout->readSinkLowPlane == 237 &&
         layout->writeLowPlane == 93;
+    const BOOL m1IPad = KRWIsIPadAir5M1();
     if (!legacyGeometry && !redirectGeometry) {
         return KRWTargetFail(errorMessage,
             @"the derived ANE carrier geometry has no supported model plan");
+    }
+    if (m1IPad && !redirectGeometry) {
+        return KRWTargetFail(errorMessage,
+            @"iPad Air 5 M1 carrier geometry is not the expected redirect layout");
     }
 
     KRWTarget configured = {0};
@@ -201,6 +225,18 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
             zero = &kZeroH12;
             break;
         case 4:
+            if (m1IPad) {
+                configured.readCarrierKind = KRWReadCarrierNative;
+                configured.transientZeroWrite = YES;
+                configured.zeroMapCount = 2;
+                configured.cloneArchitecture = "h13";
+                configured.cloneOnDirectFailure = YES;
+                configured.cloneUsesLegacyMPSDialect = YES;
+                configured.traceCarrierLifetime = YES;
+                read = &kReadH13;
+                zero = &kZeroRedirect;
+                break;
+            }
             // Later H13 drivers use the legacy stack planes. The generic
             // read graph supports both geometries; the native H13 graph has
             // only the redirect-plane maps.
@@ -233,12 +269,15 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
             zero = redirectGeometry ? &kZeroRedirect : &kZeroGeneric;
             break;
         case 9:
-            // S9 has native one-map and two-map model sets. Geometry chooses
-            // the zero graph, while both read graphs use the same S9 model.
-            configured.transientZeroWrite = redirectGeometry;
-            configured.zeroMapCount = redirectGeometry ? 2 : 1;
+            // iPhone 16 family. The two-map zero graph works with both
+            // geometries: 27.0.1 has the redirect planes, 27.2 and 27.2.1 the
+            // legacy ones. The native one-map graph never stored a zero on
+            // the legacy planes. The two-map plan for them was validated on
+            // iPhone17,3 / 24B156 by dr1408 (Cyanide PR #156).
+            configured.transientZeroWrite = YES;
+            configured.zeroMapCount = 2;
             read = &kReadS9;
-            zero = redirectGeometry ? &kZeroRedirect : &kZeroS9;
+            zero = &kZeroRedirect;
             break;
         case 10:
         case 11:
@@ -301,6 +340,12 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
     configured.bulkReadAckDataBase = layout->bulkReadAckDataBase;
     configured.bulkReadAckFlavor = 5;
     configured.bulkReadAckCount = 12;
+    configured.kernelUsesMTE = !m1IPad;
+    if (m1IPad) {
+        // Loader-zeroed M1 scratch window used by the two-map H18 zero graph.
+        configured.scratchBase = 0xfffffe000b6e3b40ULL;
+        configured.scratchSize = 0x3000;
+    }
     *target = configured;
     return YES;
 }

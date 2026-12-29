@@ -575,6 +575,14 @@
 		<string>Tùy chọn bố cục Màn hình chính bổ sung</string>
 		<key>Home rows</key>
 		<string>Số hàng Màn hình chính</string>
+		<key>Separate landscape grid</key>
+		<string>Lưới ngang riêng</string>
+		<key>Landscape columns</key>
+		<string>Số cột khi xoay ngang</string>
+		<key>Landscape rows</key>
+		<string>Số hàng khi xoay ngang</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Tắt: khi xoay ngang sẽ dùng lưới dọc đã xoay.</string>
 		<key>Home scale %</key>
 		<string>Tỷ lệ Màn hình chính (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>Nhập gói chủ đề (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>Nhập thư mục chủ đề…</string>
+		<key>One-Time Changes</key>
+		<string>Thay đổi một lần</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Các mục này lưu thay đổi một lần, ngay trên trang riêng. Chúng không qua hàng đợi hay bước áp dụng tinh chỉnh.</string>
 		<key>In Development</key>
 		<string>Đang phát triển</string>
 		<key>Include Dock</key>

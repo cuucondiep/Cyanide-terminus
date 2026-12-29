@@ -107,9 +107,28 @@ static const BOOL kHomeToolsAvailable = NO;
 - (void)viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
+    if ([self showBetaNoticeIfNeeded]) return;
     // One prompt per appearance: the pe_v3 offer waits until the Fastest
     // offer (if any) has been answered.
     if (![self offerFastestApplySpeedIfNeeded]) [self offerPeV3IfNeeded];
+}
+
+// Once per iOS build: what works on an iOS 27 beta.
+- (BOOL)showBetaNoticeIfNeeded
+{
+    static NSString * const kShownKey = @"IOSBetaNoticeShownFor";
+    NSString *notice = settings_ios_beta_notice();
+    if (!notice || self.presentedViewController) return NO;
+    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+    NSString *version = NSProcessInfo.processInfo.operatingSystemVersionString;
+    if ([[d stringForKey:kShownKey] isEqualToString:version]) return NO;
+    [d setObject:version forKey:kShownKey];
+    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"iOS Beta"
+                                                                message:notice
+                                                         preferredStyle:UIAlertControllerStyleAlert];
+    [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:ac animated:YES completion:nil];
+    return YES;
 }
 
 // One-time migration: "Fastest" is now the default apply speed, but an existing

@@ -2,6 +2,7 @@
 
 #import <dlfcn.h>
 #import <objc/message.h>
+#import <stdio.h>
 #import <unistd.h>
 
 static NSString *const KRWTransportErrorDomain = @"com.0xjohnny.krw.transport";
@@ -313,6 +314,8 @@ static BOOL KRWDirectLoadClonedModel(
     unsigned int _qos;
     NSUInteger _sequence;
     BOOL _useCloneTransport;
+    BOOL _cloneOnDirectFailure;
+    BOOL _traceCarrierLifetime;
     BOOL _cloneDialectResolved;
     BOOL _stopReadRetriesAfterObservedStore;
     BOOL _started;
@@ -376,15 +379,29 @@ static BOOL KRWDirectLoadClonedModel(
             return NO;
         }
 
-        _useCloneTransport = target->cloneArchitecture != NULL;
-        _cloneArchitecture = _useCloneTransport ?
+        const BOOL clonePrepared = target->cloneArchitecture != NULL;
+        _cloneOnDirectFailure = clonePrepared &&
+            target->cloneOnDirectFailure;
+        _useCloneTransport = clonePrepared &&
+            !target->cloneOnDirectFailure;
+        _cloneArchitecture = clonePrepared ?
             @(target->cloneArchitecture) : nil;
-        _cloneMLIR = _useCloneTransport ?
-            KRWCloneMLIR(_cloneArchitecture, NO) : nil;
-        _legacyCloneMLIR = _useCloneTransport ?
+        _traceCarrierLifetime = target->traceCarrierLifetime;
+        _cloneMLIR = clonePrepared ?
+            KRWCloneMLIR(_cloneArchitecture,
+                         target->cloneUsesLegacyMPSDialect) : nil;
+        _legacyCloneMLIR = clonePrepared ?
             KRWCloneMLIR(_cloneArchitecture, YES) : nil;
         _cloneDialectResolved = NO;
-        if (_useCloneTransport) {
+        if (_traceCarrierLifetime) {
+            fprintf(stderr,
+                "KRW TRACE clone arch=%s fallback=%d legacy=%d carrier=carrier.%s.espresso.hwx\n",
+                _cloneArchitecture.UTF8String ?: "?",
+                target->cloneOnDirectFailure,
+                target->cloneUsesLegacyMPSDialect,
+                _cloneArchitecture.uppercaseString.UTF8String ?: "?");
+        }
+        if (clonePrepared) {
             SEL modelWithConstants =
                 NSSelectorFromString(@"modelAtURL:key:mpsConstants:");
             SEL compileSelector =
@@ -449,6 +466,14 @@ static BOOL KRWDirectLoadClonedModel(
                     _qos, &unloadError);
                 handleAfter = ((uint64_t (*)(id, SEL))objc_msgSend)(
                     ticket.model, _handleSelector);
+                if (_traceCarrierLifetime) {
+                    fprintf(stderr,
+                        "KRW TRACE unload seq=%lu op=%s handle_after=%llu error=%ld\n",
+                        (unsigned long)ticket.sequence,
+                        KRWModelOperationName(ticket.operation).UTF8String ?: "?",
+                        (unsigned long long)handleAfter,
+                        (long)unloadError.code);
+                }
                 if (handleAfter == 0) {
                     KRWRemoveHeldObject(_heldObjects, ticket.url);
                     KRWRemoveHeldObject(_heldObjects, ticket.model);
@@ -817,6 +842,13 @@ static BOOL KRWDirectLoadClonedModel(
     result.programHandle = programHandle;
     result.numInputs = numInputs;
     result.numOutputs = numOutputs;
+    if (_traceCarrierLifetime) {
+        fprintf(stderr,
+            "KRW TRACE clone seq=%lu op=%s loaded=%d handle=%llu error=%ld\n",
+            (unsigned long)sequence, operationName.UTF8String ?: "?",
+            loaded, (unsigned long long)programHandle,
+            (long)loadError.code);
+    }
 
     NSArray *loadObjects = @[packageURL, model, options, data];
     if (programHandle != 0) {
@@ -964,10 +996,18 @@ static BOOL KRWDirectLoadClonedModel(
                             model, _inputsSelector);
                 }
                 if ([model respondsToSelector:_outputsSelector]) {
-                    result.numOutputs =
+            result.numOutputs =
                         ((uint32_t (*)(id, SEL))objc_msgSend)(
                             model, _outputsSelector);
                 }
+            }
+            if (_traceCarrierLifetime) {
+                fprintf(stderr,
+                    "KRW TRACE direct seq=%lu op=%s loaded=%d handle=%llu error=%ld\n",
+                    (unsigned long)_sequence, operationName.UTF8String ?: "?",
+                    result.loaded,
+                    (unsigned long long)result.programHandle,
+                    (long)result.loadError.code);
             }
             NSArray *loadObjects = @[url, model, options, data];
             if (result.programHandle != 0) {
@@ -980,6 +1020,19 @@ static BOOL KRWDirectLoadClonedModel(
                 }
                 [[NSFileManager defaultManager] removeItemAtURL:url
                                                            error:nil];
+            }
+            if (_cloneOnDirectFailure && !_useCloneTransport &&
+                !result.loaded && !result.exceptionRaised &&
+                result.programHandle == 0) {
+                // This is the hardware-proven M1 sequence: the first direct
+                // max carrier is refused before program creation, after which
+                // every later carrier is loaded through the prepared clone.
+                _useCloneTransport = YES;
+                fprintf(stderr,
+                    "KRW TRANSPORT direct-first clone fallback engages (op=%s)\n",
+                    operationName.UTF8String ?: "?");
+                return [self loadClonedModelData:data operation:operation
+                                           error:error];
             }
             return result;
         }

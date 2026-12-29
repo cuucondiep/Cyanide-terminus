@@ -575,6 +575,14 @@
 		<string>Échelle des icônes de l’accueil</string>
 		<key>Home rows</key>
 		<string>Lignes de l’accueil</string>
+		<key>Separate landscape grid</key>
+		<string>Grille paysage séparée</string>
+		<key>Landscape columns</key>
+		<string>Colonnes en paysage</string>
+		<key>Landscape rows</key>
+		<string>Rangées en paysage</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Désactivé : le mode paysage utilise la grille portrait tournée.</string>
 		<key>Home scale %</key>
 		<string>Échelle de l’accueil %</string>
 		<key>How to write Cyanide tweaks</key>
@@ -603,6 +611,10 @@
 		<string>Importer un dossier de thème…</string>
 		<key>Import failed.</key>
 		<string>Échec de l’importation.</string>
+		<key>One-Time Changes</key>
+		<string>Modifications uniques</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Elles enregistrent une modification une seule fois, directement depuis leur page. Elles ne passent ni par la file d’attente ni par l’application des tweaks.</string>
 		<key>In Development</key>
 		<string>En développement</string>
 		<key>Include Dock</key>

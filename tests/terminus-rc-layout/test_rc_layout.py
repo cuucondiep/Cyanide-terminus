@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Upstream's live RemoteCall layout is used for 42-bit targets."""
-import pathlib, unittest
+import pathlib, re, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CY = ROOT / "Cyanide"
@@ -69,6 +69,28 @@ class RemoteCallLayoutTests(unittest.TestCase):
         self.assertIn("return RCResolvedVABits() == 39 ? 0x7fffffffffULL : kDuoVAMask;",
                       self.duo)
         self.assertIn("return RCResolvedVABits() == 42;", self.duo)
+
+    def test_39bit_targets_prefer_the_live_slide_but_keep_the_table(self):
+        resolve = body(self.layout, "BOOL RCDemoResolveTarget(NSString **error)\n")
+        start = resolve.index("if (layout.target != RCDemoTargetDuo &&")
+        self.assertGreater(start, resolve.index("return NO;\n    }\n    //"))
+        optional = resolve[start:resolve.index("gLayout = layout;")]
+        self.assertIn("!KRWDuoRemoteCallTargetIsA13(KRWDuoRemoteCallCurrentTarget())", optional)
+        self.assertIn("(void)RCResolveSharedCacheSlide(&layout, NULL);", optional)
+        self.assertNotIn("return NO", optional)      # a miss must not fail the run
+        a13 = body(self.offsets, "static inline int KRWDuoRemoteCallTargetIsA13(")
+        enum = self.offsets[:self.offsets.index("} KRWDuoRemoteCallTarget;")]
+        self.assertEqual(set(re.findall(r"KRWDuoRemoteCallTarget\w*A13\w*(?=,)", enum)),
+                         set(re.findall(r"case (\w+):", a13)))
+
+    def test_iphone_15_pro_24b156_values(self):
+        backend = (CY / "kexploit/terminus_backend.m").read_text()
+        block = body(self.offsets, "if (target == KRWDuoRemoteCallTarget24B156A17) {", "return &offsets;")
+        allproc = "fffffff00b3b0640"
+        self.assertIn(f"offsets.allproc = UINT64_C(0x{allproc});", block)
+        self.assertRegex(backend, rf'"iphone16,1-24B156"\) == 0\) {{\s+return 0x{allproc}ULL;')
+        old = body(self.duo, "static BOOL RCIsOldKernelVALayout(void) {\n")
+        self.assertIn("target == KRWDuoRemoteCallTarget24B156A17 ||", old)
 
     def test_layout_selftest_is_reachable_without_installing_a_handler(self):
         self.assertIn("BOOL TerminusDynamicLayoutSelfTest(", self.selftest)

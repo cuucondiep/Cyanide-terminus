@@ -173,6 +173,21 @@ of a clean run.
 
 Notes:
 
+- `iPhone12,1` / 24B120 (27.2, OTA only) reads and downloads the 24B119
+  image: its `kernelcache.release.iphone12b` member is byte-identical to the
+  24B119 restore IPSW's (member sha256 `b3704e21…cc663`, decoded kernel
+  `8cc8eccc…6e6bc`). From Revealer-team/Terminus #62, run on a physical
+  iPhone12,1/24B120 (socket carrier, legacy overlay RemoteCall). Other phones
+  stay blocked on 24B120.
+- `iPhone18,3` / 24B156: `proc_name` uses `p_comm` at `0x55c` (`0x56d` is
+  `p_name` on this kernel), and `allproc` (`0xfffffe000b868940`) / `kernproc`
+  (`0xfffffe0007f14fa8`) come from the exact kernelcache; they match the
+  FlagFlipper `lara.log` offsets relative to kernbase `0xfffffe0007004000`.
+  From kolbicz/Cyanide-terminus #103.
+- `iPhone14,2`-`14,5` / 24A446: `allproc` `0xfffffff00ad74580` from the
+  proc_iterate loops of the exact kernelcache (decoded SHA-256
+  `d99b7719…`), live-verified on iPhone14,4/24A446 (sandbox escape and OTA
+  writes). From kolbicz/Cyanide-terminus #159.
 - `iPhone16,1` reuses the kernel-R/W profile, RemoteCall block and completed
   model-load acceptance of `iPhone16,2` / 24A446 (identical kernelcache,
   sha256 `71d3232a…feea6f243`). Its only device-specific change is a larger
@@ -224,12 +239,12 @@ Notes:
   thread layout, and `task_shared_region_slide 0x4d4`; allproc/policy stay
   zero. They use `24B156A14`. Not run on hardware.
 - `iPhone14,5` (iPhone 13) / 24A446 has the same kernelcache as the 13 Pro
-  (`d99b7719…`), while `iPhone14,4` (13 mini) has its own (`8998bb19…`).
+  (`d99b7719…`), and so does `iPhone14,4` (13 mini).
   rcfinder on the 13 mini returns the same A15 thread/task layout and PID hash
   `0xfffffff00adb41f8`, so both use `24A446H18Phone14`; no allproc/policy.
 - `iPhone13,1` / `iPhone13,4` (iPhone 12 mini / 12 Pro Max) also share the
   exact 24A446 kernelcache with `iPhone13,2`/`13,3`, so all four A14 iPhone 12
-  variants use the one `24A446Phone12` target and target profile geometry.
+  variants use the one `24A446H13Phone13_3` target and target profile geometry.
 - `iPhone13,2` / `iPhone13,3` (iPhone 12 / 12 Pro) share the 24A446
   kernelcache (`76e0da78…1fd4`). The ANE is `AppleH11ANEInterface`; the hwx-4
   H18 carrier geometry is an assumption from the A13/A15/A16 progression. The

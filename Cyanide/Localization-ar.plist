@@ -575,6 +575,14 @@
 		<string>خيارات إضافية لتخطيط الشاشة الرئيسية</string>
 		<key>Home rows</key>
 		<string>صفوف الشاشة الرئيسية</string>
+		<key>Separate landscape grid</key>
+		<string>شبكة منفصلة للوضع الأفقي</string>
+		<key>Landscape columns</key>
+		<string>أعمدة الوضع الأفقي</string>
+		<key>Landscape rows</key>
+		<string>صفوف الوضع الأفقي</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>عند الإيقاف: يستخدم الوضع الأفقي شبكة الوضع العمودي بعد تدويرها.</string>
 		<key>Home scale %</key>
 		<string>مقياس الشاشة الرئيسية (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>استيراد أرشيف سمة (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>استيراد مجلد السمة…</string>
+		<key>One-Time Changes</key>
+		<string>تغييرات لمرة واحدة</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>تحفظ هذه العناصر التغيير مرة واحدة مباشرةً من صفحتها. ولا تمر عبر قائمة الانتظار أو تطبيق التعديلات.</string>
 		<key>In Development</key>
 		<string>قيد التطوير</string>
 		<key>Include Dock</key>

@@ -15,15 +15,15 @@ DUO = (ROOT / "Cyanide/terminus/sources/krw/duo_milestone.m").read_text()
 BACK = (ROOT / "Cyanide/kexploit/terminus_backend.m").read_text()
 KUTILS = (ROOT / "Cyanide/kexploit/kutils.m").read_text()
 PROFILE = (ROOT / "Cyanide/terminus/sources/krw/target_profile.m").read_text()
+MANIFEST = (ROOT / "Cyanide/terminus/sources/krw/kernel_manifest.h").read_text()
 TARGET = "KRWDuoRemoteCallTarget24A446H13Phone13_3"
 
 
 def main():
     assert TARGET in OFF
-    mapping = re.search(
-        r'else if \(\(KRWDuoSystemValueEquals\("hw\.machine", "iPhone13,2"\).*?target = ' + TARGET + r';',
-        OFF, re.S)
-    assert mapping and '"iPhone13,3"' in mapping.group(0) and '"24A446"' in mapping.group(0)
+    # One 24A446 kernel for the whole family, so one row for all four models.
+    row = OFF[:OFF.index(f"target = {TARGET};")].rsplit("else if", 1)[1]
+    assert all(f'"iPhone13,{n}"' in row for n in (1, 2, 3, 4)) and '"24A446"' in row, row
 
     block = re.search(
         r'if \(target == ' + TARGET + r'\) \{\s*static dispatch_once_t once;.*?offsets = kKRWDuoRemoteCallOffsets24A94425;(.*?)if \(TerminusResolvedProcTaskOffset\)',
@@ -63,15 +63,21 @@ def main():
     assert set(actual) == set(expected)
 
     gate = BACK[BACK.index('// iPhone 12 (iPhone13,2) and iPhone 12 Pro'):
-                BACK.index('// Not admitted: iPhone 12 mini')]
+                BACK.index('// Experimental, not admitted here: iPhone 12 mini')]
     assert '"iPhone13,2"' in gate and '"iPhone13,3"' in gate and '"24A446"' in gate
     assert "TerminusSelfTest" not in gate
     old = re.search(r'static BOOL RCIsOldKernelVALayout\(void\) \{(.*?)^\}', DUO, re.S | re.M)
     assert old and TARGET in old.group(1)
     derive = re.search(r'static void RCDeriveProcTaskOffset\(uint64_t proc\) \{(.*?)\n\}', DUO, re.S)
     assert derive and TARGET in derive.group(1)
-    assert 'strncmp(profile, "iphone13,2-", 11) == 0' in KUTILS
-    assert 'strncmp(profile, "iphone13,3-", 11) == 0' in KUTILS
+    assert '"iPhone13,1"' not in gate and '"iPhone13,4"' not in gate
+    assert 'strncmp(profile, "iphone13,", 9) == 0' in KUTILS
+    # The untested pairs are offered behind the Experimental opt-in: a carrier
+    # plan, a final build in range, and a profile row.
+    for n, build in [(1, "24A446"), (4, "24A446")] + [(n, b) for n in (1, 2, 3, 4) for b in ("24B119", "24B156")]:
+        name = f"iphone13,{n}-{build}"
+        assert re.search(rf'"{name}", "iPhone13,{n}", "{build}", "[0-9a-f]{{64}}", 4, 0, 1, 1 \}}', MANIFEST), name
+        assert f'.identifier = "{name}"' in PROFILE, name
     assert '{ .identifier = "iphone13,2-24A446"' in PROFILE
     assert '{ .identifier = "iphone13,3-24A446"' in PROFILE
     print("PASS: A14/H13 RemoteCall offset table, admission and 39-bit handling")

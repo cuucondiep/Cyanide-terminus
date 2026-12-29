@@ -12,6 +12,7 @@
 #import "../LogTextView.h"
 #import "../Localization/CyanideLanguage.h"
 #import "../SettingsViewController.h"
+#import "../tweaks/RepoTweaks.h"
 
 typedef NS_ENUM(NSInteger, QueueReviewSection) {
     QueueReviewSectionInstall = 0,
@@ -25,6 +26,8 @@ typedef NS_ENUM(NSInteger, QueueReviewSection) {
 @property (nonatomic, strong) UIButton *confirmButton;
 @property (nonatomic, strong) UIButton *clearButton;
 @property (nonatomic, strong) UILabel *emptyLabel;
+@property (nonatomic, copy) NSArray<NSArray<Package *> *> *sections;
+@property (nonatomic, assign) BOOL queueIncludesHideHomeBar;
 @end
 
 static BOOL QueuePackageIsHideHomeBar(Package *pkg)
@@ -76,10 +79,10 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
         [self.emptyLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-24.0],
     ]];
 
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(queueChanged:)
-                                                 name:PackageQueueDidChangeNotification
-                                               object:nil];
+    for (NSString *name in @[ PackageQueueDidChangeNotification, kSettingsActionsDidCompleteNotification,
+                              RepoTweaksDidRefreshNotification, RepoSourcesEnabledDidChangeNotification ]) {
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(queueChanged:) name:name object:nil];
+    }
 }
 
 - (void)dealloc
@@ -149,9 +152,11 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
 
 - (void)refreshUI
 {
+    [self rebuildSections];
     [self.tableView reloadData];
     [self updateHomeBarWarningHeader];
-    NSInteger count = [PackageQueue sharedQueue].pendingCount;
+    NSInteger count = [self packagesForSection:QueueReviewSectionInstall].count +
+                      [self packagesForSection:QueueReviewSectionUninstall].count;
     self.emptyLabel.hidden = (count > 0);
     self.tableView.hidden = (count == 0);
     self.confirmButton.enabled = (count > 0);
@@ -247,7 +252,8 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
 
 - (void)queueChanged:(NSNotification *)note
 {
-    [self refreshUI];
+    if (NSThread.isMainThread) [self refreshUI];
+    else dispatch_async(dispatch_get_main_queue(), ^{ [self refreshUI]; });
 }
 
 #pragma mark - Table
@@ -257,20 +263,38 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
     return QueueReviewSectionCount;
 }
 
-- (NSArray<Package *> *)reApplyPackages
+// Build all sections together. Row counts, cells and taps share this snapshot.
+- (void)rebuildSections
 {
-    if ([self queueIncludesHideHomeBar]) return @[];
+    PackageQueue *q = [PackageQueue sharedQueue];
+    NSArray *catalog = [PackageCatalog allPackages];
+    NSArray *installs = [[q queuedInstallsFromCatalog:catalog] copy];
+    NSArray *uninstalls = [q.queuedUninstalls copy];
+    self.queueIncludesHideHomeBar = NO;
+    for (Package *pkg in [installs arrayByAddingObjectsFromArray:uninstalls]) {
+        if (QueuePackageIsHideHomeBar(pkg)) {
+            self.queueIncludesHideHomeBar = YES;
+            break;
+        }
+    }
+    NSArray *active = self.queueIncludesHideHomeBar ? @[] :
+        [self reApplyPackagesFromCatalog:catalog installs:installs];
+    self.sections = @[installs, uninstalls, [active copy]];
+}
 
+- (NSArray<Package *> *)reApplyPackagesFromCatalog:(NSArray<Package *> *)catalog
+                                         installs:(NSArray<Package *> *)installs
+{
     PackageQueue *q = [PackageQueue sharedQueue];
     NSMutableArray<Package *> *out = [NSMutableArray array];
-    for (Package *p in [PackageCatalog allPackages]) {
+    for (Package *p in catalog) {
         if (!p.isInstalled) continue;
         if ([q intentForPackage:p] != PackageQueueIntentNone) continue;
         [out addObject:p];
     }
 
     BOOL hasRepoTweakUsingQL = NO;
-    for (Package *p in q.queuedInstalls) {
+    for (Package *p in installs) {
         if (p.kind == PackageInstallKindRepoTweak && p.repoTweakUsesQuickLoader) {
             hasRepoTweakUsingQL = YES;
             break;
@@ -297,25 +321,7 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
 
 - (NSArray<Package *> *)packagesForSection:(NSInteger)section
 {
-    PackageQueue *q = [PackageQueue sharedQueue];
-    switch ((QueueReviewSection)section) {
-        case QueueReviewSectionInstall:   return q.queuedInstalls;
-        case QueueReviewSectionUninstall: return q.queuedUninstalls;
-        case QueueReviewSectionReApply:   return [self reApplyPackages];
-        case QueueReviewSectionCount:     return @[];
-    }
-    return @[];
-}
-
-- (BOOL)queueIncludesHideHomeBar
-{
-    for (Package *pkg in [PackageQueue sharedQueue].queuedInstalls) {
-        if (QueuePackageIsHideHomeBar(pkg)) return YES;
-    }
-    for (Package *pkg in [PackageQueue sharedQueue].queuedUninstalls) {
-        if (QueuePackageIsHideHomeBar(pkg)) return YES;
-    }
-    return NO;
+    return (NSUInteger)section < self.sections.count ? self.sections[section] : @[];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
@@ -366,7 +372,7 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
             if (![self queueIncludesHideHomeBar]) return nil;
             return @"Hide Home Bar must run by itself because it edits the system home-indicator asset and then needs a respring. Run it alone first, then apply other tweaks after the respring.";
         case QueueReviewSectionReApply:
-            if ([self reApplyPackages].count == 0) return nil;
+            if ([self packagesForSection:QueueReviewSectionReApply].count == 0) return nil;
             return @"These are already installed, not new pending changes. Confirming re-runs the chain so RemoteCall-backed tweaks come back after a force-quit. To stop one from running, deactivate it from the Packages tab, or use Reset All Packages in Settings → Quick Actions.";
         default:
             return nil;
@@ -560,23 +566,11 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
 
 - (void)didTapConfirm
 {
-    if ([PackageQueue sharedQueue].pendingCount == 0) return;
-    NSInteger count = [PackageQueue sharedQueue].pendingCount;
-    BOOL includesHideHomeBar = NO;
-    for (Package *pkg in [PackageQueue sharedQueue].queuedInstalls) {
-        if (QueuePackageIsHideHomeBar(pkg)) {
-            includesHideHomeBar = YES;
-            break;
-        }
-    }
-    if (!includesHideHomeBar) {
-        for (Package *pkg in [PackageQueue sharedQueue].queuedUninstalls) {
-            if (QueuePackageIsHideHomeBar(pkg)) {
-                includesHideHomeBar = YES;
-                break;
-            }
-        }
-    }
+    [self refreshUI];
+    NSInteger count = [self packagesForSection:QueueReviewSectionInstall].count +
+                      [self packagesForSection:QueueReviewSectionUninstall].count;
+    if (count == 0) return;
+    BOOL includesHideHomeBar = self.queueIncludesHideHomeBar;
     if (includesHideHomeBar && count > 1) {
         UIAlertController *ac = [UIAlertController
             alertControllerWithTitle:@"Run Hide Home Bar Alone"

@@ -8,7 +8,7 @@ The app shows this beta as version 2.0.7. The previews were 2.0.4 to 2.0.6, and 
 
 **Before you update:** restart your iPhone, then install Beta 5 over Beta 4 or a preview. The first run downloads the kernelcache again, so it takes longer.
 
-**On iOS 17, 18 or 26?** Stay on [Beta 2](https://github.com/kolbicz/Cyanide-terminus/releases/tag/beta-2). Beta 5 only runs on iOS 27.
+**On iOS 17.0 – 18.7.1 or 26.0 – 26.0.1?** Use [Cyanide 1.x](https://github.com/kolbicz/Cyanide/releases/latest) instead. Beta 5 only runs on iOS 27.
 
 ## If you used a preview
 

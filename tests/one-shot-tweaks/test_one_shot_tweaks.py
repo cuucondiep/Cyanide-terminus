@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-shot tweaks live in Settings > Tweaks only, never in the package list."""
+"""One-shot tweaks live in Settings > One-Time Changes only, never in the package list."""
 import pathlib
 import re
 
@@ -14,7 +14,7 @@ def method(name):
     return settings[start:settings.index("\n}\n", start)]
 
 
-tweaks, system = method("allTweakBundleRows"), method("allSystemBundleRowsUnfiltered")
+tweaks, one_time, system = method("allTweakBundleRows"), method("allOneTimeBundleRows"), method("allSystemBundleRowsUnfiltered")
 for section, title in {
     "SectionLockScreenDuration": "Lock Screen Duration",
     "SectionAutomationBanners": "Automation Banners",
@@ -29,7 +29,8 @@ for section, title in {
 }.items():
     assert f'name:@"{title}' not in catalog, f"{title} is still a package"
     assert section not in catalog, f"{section} is still used by a package"
-    assert tweaks.count(f"@({section})") == 1, f"{title} is missing from Settings > Tweaks"
+    assert one_time.count(f"@({section})") == 1, f"{title} is missing from Settings > One-Time Changes"
+    assert section not in tweaks, f"{title} is still between the regular tweaks"
     assert section not in system, f"{title} is still under System"
     assert re.search(rf"case {section}:\s+return self\.\w+Rows;", settings), f"{title} has no page"
     assert f"if (s == {section})" in settings, f"{title} has no explanation"

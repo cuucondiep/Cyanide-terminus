@@ -102,6 +102,9 @@ extern NSString * const kSettingsSBCEnabled;
 extern NSString * const kSettingsSBCDockIcons;
 extern NSString * const kSettingsSBCCols;
 extern NSString * const kSettingsSBCRows;
+extern NSString * const kSettingsSBCLandscapeEnabled;
+extern NSString * const kSettingsSBCLandscapeCols;
+extern NSString * const kSettingsSBCLandscapeRows;
 extern NSString * const kSettingsSBCHideLabels;
 extern NSString * const kSettingsSBCDockLabels;
 extern NSString * const kSettingsSBCArrangePages;
@@ -251,6 +254,8 @@ void settings_register_defaults(void);
 BOOL settings_device_supported(void);
 // Why this device / iOS version isn't supported (for the unsupported screen).
 NSString *settings_unsupported_message(void);
+// What works on an iOS 27 beta; nil on every other version.
+NSString *settings_ios_beta_notice(void);
 // YES when support for this device may arrive in a later release (iOS 27).
 BOOL settings_unsupported_may_change(void);
 // The userspace Process Viewer and File Browser screens, for pushing from

@@ -8,6 +8,7 @@
 #import "QueueReviewViewController.h"
 #import "../SettingsViewController.h"
 #import "../LogTextView.h"
+#import "../LogViewController.h"
 #import "../TaskRop/RemoteCall.h"
 #import <sys/utsname.h>
 
@@ -153,6 +154,13 @@
                                              selector:@selector(didReceiveStatusNotification:)
                                                  name:kSettingsApplyStatusDidChangeNotification
                                                object:nil];
+}
+
+- (void)viewWillLayoutSubviews
+{
+    [super viewWillLayoutSubviews];
+    // The color of the blurred footer over this screen's background.
+    log_use_dark_sheet(self, [UIColor colorWithRed:0.14 green:0.145 blue:0.157 alpha:1.0]);
 }
 
 - (void)dealloc

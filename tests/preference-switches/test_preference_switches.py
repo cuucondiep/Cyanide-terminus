@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as t:
         subprocess.run(["defaults", "delete", exe.name], capture_output=True)
 
 S = (CY / "SettingsViewController.m").read_text()
-i = S.index("- (NSArray<NSDictionary *> *)allTweakBundleRows\n"); rows = S[i:S.index("\n}\n", i)]
+i = S.index("- (NSArray<NSDictionary *> *)allOneTimeBundleRows\n"); rows = S[i:S.index("\n}\n", i)]
 gate = rows.index("if (!file_access_applies()) return rows;")
 for section in ("SectionParallax", "SectionAirDrop", "SectionLiquidGlass"):
     assert rows.index(f"@({section})") > gate, f"{section} must stay hidden before iOS 27"

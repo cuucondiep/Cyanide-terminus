@@ -575,6 +575,14 @@
 		<string>ホーム画面の追加レイアウト設定</string>
 		<key>Home rows</key>
 		<string>ホーム画面の行数</string>
+		<key>Separate landscape grid</key>
+		<string>横向き専用のグリッド</string>
+		<key>Landscape columns</key>
+		<string>横向きの列数</string>
+		<key>Landscape rows</key>
+		<string>横向きの行数</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>オフ: 横向きでは縦向きのグリッドを回転して使用します。</string>
 		<key>Home scale %</key>
 		<string>ホーム画面の拡大率（%）</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>テーマアーカイブを読み込む（ZIP/DEB）…</string>
 		<key>Import Theme Folder…</key>
 		<string>テーマフォルダを読み込む…</string>
+		<key>One-Time Changes</key>
+		<string>1回限りの変更</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>それぞれのページから変更を一度だけ保存します。キューやTweakの適用は使いません。</string>
 		<key>In Development</key>
 		<string>開発中</string>
 		<key>Include Dock</key>

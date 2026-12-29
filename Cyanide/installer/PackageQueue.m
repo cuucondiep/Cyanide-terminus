@@ -23,6 +23,7 @@ NSString * const PackageQueueDidEnqueueNotification = @"PackageQueueDidEnqueueNo
 // YES until that run posts its completion (or the handoff timeout expires), so
 // isCommitting really means "until its run finishes".
 @property (nonatomic, assign) BOOL awaitingRunCompletion;
+@property (nonatomic, assign) NSUInteger handoffGeneration;
 // Set by -commitOnlyQueuedPackages for the run it hands off to.
 @property (nonatomic, copy, nullable) NSSet<NSString *> *runOnlyKeys;
 @end
@@ -145,8 +146,13 @@ static BOOL PackageShouldAutoQueueForApply(Package *package)
 
 - (NSArray<Package *> *)queuedInstalls
 {
+    return [self queuedInstallsFromCatalog:[PackageCatalog allPackages]];
+}
+
+- (NSArray<Package *> *)queuedInstallsFromCatalog:(NSArray<Package *> *)catalog
+{
     NSMutableArray<Package *> *out = [self.installs mutableCopy];
-    for (Package *p in [PackageCatalog allPackages]) {
+    for (Package *p in catalog) {
         if (p.isInstallDisabled) continue;
         if (!PackageCanQueueInstall(p)) continue;
         if (!PackageShouldAutoQueueForApply(p)) continue;
@@ -464,13 +470,15 @@ static BOOL PackageShouldAutoQueueForApply(Package *package)
         // Clearing it here let a second commit begin while this run was still
         // applying packages, and that commit's no-run completion could consume
         // this run's preflight note or finish its progress screen.
+        // A completed handoff can still have a timer waiting on the main queue.
+        NSUInteger generation = ++self.handoffGeneration;
         self.awaitingRunCompletion = YES;
         self.isCommitting = YES;
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(600 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             typeof(self) strongSelf = weakSelf;
-            if (!strongSelf || !strongSelf.awaitingRunCompletion) return;
+            if (!strongSelf.awaitingRunCompletion || strongSelf.handoffGeneration != generation) return;
             printf("[INSTALLER] commit-run handoff timed out after 10 min; unlocking the queue\n");
             log_user("[INSTALLER] The last run did not report completion; the install queue is unlocked.\n");
             strongSelf.awaitingRunCompletion = NO;

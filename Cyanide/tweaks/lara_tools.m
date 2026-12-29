@@ -142,20 +142,18 @@ bool lara_debug_overlay_enable_in_session(CGRect screenBounds)
 
     uint64_t clsOverlay = r_class("UIDebuggingInformationOverlay");
     uint64_t clsHandler = r_class("UIDebuggingInformationOverlayInvokeGestureHandler");
-    uint64_t clsWorkspace = r_class("SBMainWorkspace");
     uint64_t clsApp = r_class("UIApplication");
     uint64_t clsTap = r_class("UITapGestureRecognizer");
     uint64_t overlayInit = lara_instance_method("UIDebuggingInformationOverlay", "init");
     uint64_t windowInitImp = lara_method_imp(lara_instance_method("UIWindow", "init"));
-    if (!r_is_objc_ptr(clsOverlay) || !r_is_objc_ptr(clsHandler) || !r_is_objc_ptr(clsWorkspace) ||
+    if (!r_is_objc_ptr(clsOverlay) || !r_is_objc_ptr(clsHandler) ||
         !r_is_objc_ptr(clsApp) || !r_is_objc_ptr(clsTap) || !overlayInit || !windowInitImp) {
         printf("[LARA] debug overlay: missing class/method — nothing changed\n");
         log_user("[LARA] The UIKit debug overlay isn't available on this iOS version.\n");
         return false;
     }
 
-    uint64_t workspace = r_msg2_main(clsWorkspace, "sharedInstance", 0, 0, 0, 0);
-    uint64_t scene = r_is_objc_ptr(workspace) ? r_msg2_main(workspace, "mainWindowScene", 0, 0, 0, 0) : 0;
+    uint64_t scene = r_main_window_scene();
     uint64_t app = r_msg2_main(clsApp, "sharedApplication", 0, 0, 0, 0);
     uint64_t statusBar = (r_is_objc_ptr(app) && r_responds(app, "statusBarForEmbeddedDisplay"))
         ? r_msg2_main(app, "statusBarForEmbeddedDisplay", 0, 0, 0, 0) : 0;

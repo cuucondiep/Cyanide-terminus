@@ -575,6 +575,14 @@
 		<string>Dodatkowe opcje układu ekranu początkowego</string>
 		<key>Home rows</key>
 		<string>Wiersze ekranu początkowego</string>
+		<key>Separate landscape grid</key>
+		<string>Osobna siatka w poziomie</string>
+		<key>Landscape columns</key>
+		<string>Kolumny w poziomie</string>
+		<key>Landscape rows</key>
+		<string>Wiersze w poziomie</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Wył.: w poziomie używana jest obrócona siatka pionowa.</string>
 		<key>Home scale %</key>
 		<string>Skala ekranu początkowego (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>Importuj archiwum motywu (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>Importuj folder motywu…</string>
+		<key>One-Time Changes</key>
+		<string>Jednorazowe zmiany</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Zapisują zmianę jeden raz, bezpośrednio na własnej stronie. Nie korzystają z kolejki ani ze stosowania modyfikacji.</string>
 		<key>In Development</key>
 		<string>W opracowaniu</string>
 		<key>Include Dock</key>

@@ -29,6 +29,8 @@ typedef NS_ENUM(NSInteger, PackageQueueIntent) {
 + (instancetype)sharedQueue;
 
 @property (nonatomic, readonly) NSArray<Package *> *queuedInstalls;
+// Use the same catalog snapshot for every section of the queue review.
+- (NSArray<Package *> *)queuedInstallsFromCatalog:(NSArray<Package *> *)catalog;
 @property (nonatomic, readonly) NSArray<Package *> *queuedUninstalls;
 @property (nonatomic, readonly) NSInteger pendingCount;
 

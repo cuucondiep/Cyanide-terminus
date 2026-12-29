@@ -575,6 +575,14 @@
 		<string>ตัวเลือกเค้าโครงหน้าจอโฮมเพิ่มเติม</string>
 		<key>Home rows</key>
 		<string>แถวหน้าจอโฮม</string>
+		<key>Separate landscape grid</key>
+		<string>ตารางแนวนอนแยกต่างหาก</string>
+		<key>Landscape columns</key>
+		<string>จำนวนคอลัมน์แนวนอน</string>
+		<key>Landscape rows</key>
+		<string>จำนวนแถวแนวนอน</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>ปิด: แนวนอนใช้ตารางแนวตั้งที่หมุนแล้ว</string>
 		<key>Home scale %</key>
 		<string>สเกลหน้าจอโฮม (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>นำเข้าไฟล์เก็บถาวรของธีม (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>นำเข้าโฟลเดอร์ธีม…</string>
+		<key>One-Time Changes</key>
+		<string>การเปลี่ยนแปลงครั้งเดียว</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>รายการเหล่านี้บันทึกการเปลี่ยนแปลงเพียงครั้งเดียวจากหน้าของตัวเอง โดยไม่ผ่านคิวหรือขั้นตอนการใช้ทวีค</string>
 		<key>In Development</key>
 		<string>กำลังพัฒนา</string>
 		<key>Include Dock</key>

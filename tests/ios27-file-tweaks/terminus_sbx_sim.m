@@ -96,7 +96,6 @@ static void KPut32(uint64_t addr, uint32_t value)
 
 // --- Terminus backend stubs over the simulated kernel array ---
 
-static uint64_t gAllprocSlot;
 
 int terminus_backend_read(uint64_t address, void *output, size_t size)
 {
@@ -129,7 +128,6 @@ int terminus_backend_kwrite64_exact(uint64_t address, uint64_t value)
 bool terminus_backend_is_active(void) { return gFakeKRWReady; }
 bool terminus_backend_is_ready(void) { return gFakeKRWReady; }
 bool terminus_backend_resume_bulk_reads(void) { return true; }
-uint64_t terminus_backend_allproc(void) { return gAllprocSlot; }
 uint64_t proc_self(void) { return gSelfProcAddr; }
 
 // --- Simulated sandbox kernel state + libsandbox ---
@@ -384,7 +382,6 @@ int main(int argc, char **argv)
     @autoreleasepool {
         assert(argc >= 2);
         gSelfProcAddr = KADDR(0x0300);
-        gAllprocSlot = KADDR(0x0100);
         NSString *mode = @(argv[1]);
         NSString *stateFile = @(argv[2]);
         InstallMemDefaults();
@@ -399,7 +396,6 @@ int main(int argc, char **argv)
 
         gKMem = calloc(KSIZE, 1);
         assert(gKMem);
-        KPut64(gAllprocSlot, gSelfProcAddr);
         KPut32(gSelfProcAddr + off_proc_p_pid, (uint32_t)getpid());
         uint64_t ro = KADDR(0x1000), ucred = KADDR(0x2000), label = KADDR(0x3000), sandbox = KADDR(0x4000);
         KPut64(gSelfProcAddr + off_proc_p_proc_ro, ro);

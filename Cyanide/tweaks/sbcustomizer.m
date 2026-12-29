@@ -3,6 +3,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 #import "sbcustomizer.h"
 #import "remote_objc.h"
 #import "../TaskRop/RemoteCall.h"
@@ -995,11 +996,30 @@ static void patch_new_page_grid(uint64_t mgr, int cols, int rows)
            ok && after == wanted ? "" : " (NOT verified)");
 }
 
+// Pages keep their measured layout until something changes in them; a new
+// landscape grid alone changes nothing there. Runs at SpringBoard's next layout.
+static void refresh_home_pages(uint64_t mgr)
+{
+    uint64_t root = try_msg0(mgr, "rootFolderController");
+    if (!r_is_objc_ptr(root) || !r_responds(root, "iconListViewCount") ||
+        !r_responds(root, "iconListViewAtIndex:")) return;
+    uint64_t count = r_msg2_main(root, "iconListViewCount", 0, 0, 0, 0);
+    if (!r_last_main_ok()) return;
+    for (uint64_t i = 0; i < count && i < 64; i++) {
+        uint64_t page = r_msg2_main(root, "iconListViewAtIndex:", i, 0, 0, 0);
+        if (r_is_objc_ptr(page) && r_responds(page, "setIconsNeedLayout"))
+            r_msg2_main(page, "setIconsNeedLayout", 0, 0, 0, 0);
+    }
+}
+
 // True when at least one lever took the grid: the layout configuration
 // (call completed) or at least one page model (read back).
-static bool patch_homescreen_grid(uint64_t iconCtrl, int cols, int rows, bool hideLabels)
+static bool patch_homescreen_grid(uint64_t iconCtrl, int cols, int rows,
+                                  int landscapeCols, int landscapeRows, bool hideLabels)
 {
-    bool providerOK = false;
+    bool providerOK = false, landscapeOK = false;
+    bool ownLandscape = landscapeCols > 0 && landscapeRows > 0;
+    if (!ownLandscape) { landscapeCols = rows; landscapeRows = cols; }
     uint64_t mgr = try_msg0(iconCtrl, "iconManager");
     if (!mgr) { printf("[SBC] hs: nil iconManager\n"); return false; }
 
@@ -1027,10 +1047,19 @@ static bool patch_homescreen_grid(uint64_t iconCtrl, int cols, int rows, bool hi
                     if (r_responds(cfg, "setNumberOfPortraitRows:"))
                         r_msg2(cfg, "setNumberOfPortraitRows:", (uint64_t)rows, 0, 0, 0);
                     if (r_responds(cfg, "setNumberOfLandscapeColumns:"))
-                        r_msg2(cfg, "setNumberOfLandscapeColumns:", (uint64_t)rows, 0, 0, 0);
+                        r_msg2(cfg, "setNumberOfLandscapeColumns:", (uint64_t)landscapeCols, 0, 0, 0);
                     if (r_responds(cfg, "setNumberOfLandscapeRows:"))
-                        r_msg2(cfg, "setNumberOfLandscapeRows:", (uint64_t)cols, 0, 0, 0);
-                    printf("[SBC] hs: provider cols=%d rows=%d\n", cols, rows);
+                        r_msg2(cfg, "setNumberOfLandscapeRows:", (uint64_t)landscapeRows, 0, 0, 0);
+                    if (ownLandscape && r_responds(cfg, "numberOfLandscapeColumns") &&
+                        r_responds(cfg, "numberOfLandscapeRows")) {
+                        uint64_t gotCols = r_msg2(cfg, "numberOfLandscapeColumns", 0, 0, 0, 0);
+                        bool colsOK = r_last_call_ok() && gotCols == (uint64_t)landscapeCols;
+                        uint64_t gotRows = r_msg2(cfg, "numberOfLandscapeRows", 0, 0, 0, 0);
+                        landscapeOK = colsOK && r_last_call_ok() && gotRows == (uint64_t)landscapeRows;
+                    }
+                    printf("[SBC] hs: provider cols=%d rows=%d landscape cols=%d rows=%d%s\n",
+                           cols, rows, landscapeCols, landscapeRows,
+                           !ownLandscape ? "" : landscapeOK ? " (own, verified)" : " (own, NOT verified)");
 
                     if (hideLabels && r_responds(cfg, "setShowsLabels:")) {
                         r_msg2(cfg, "setShowsLabels:", 0, 0, 0, 0);
@@ -1053,10 +1082,17 @@ static bool patch_homescreen_grid(uint64_t iconCtrl, int cols, int rows, bool hi
     }
 
     int pages = patch_homescreen_list_models_v3(mgr, cols, rows);
+    if (ownLandscape) {
+        refresh_home_pages(mgr);
+        // A page stores as many icons as the portrait grid holds.
+        if (landscapeCols * landscapeRows < cols * rows)
+            log_user("[SBC] Landscape shows %d icons per page, portrait %d. On a fuller page the last icons only appear in portrait.\n",
+                     landscapeCols * landscapeRows, cols * rows);
+    }
     if (pages > 0 && [[NSProcessInfo processInfo] operatingSystemVersion].majorVersion >= 26)
         patch_new_page_grid(mgr, cols, rows);
     if (!providerOK && pages == 0) printf("[SBC] hs: no lever took the new grid\n");
-    return providerOK || pages > 0;
+    return (providerOK || pages > 0) && (!ownLandscape || landscapeOK);
 }
 
 // 1 = capacity confirmed; 0 = this page can't take it (no model, or the
@@ -2084,6 +2120,85 @@ static int rebalance_page_models(uint64_t rootFolder, uint64_t count,
     return moved + returned;
 }
 
+// ---- Empty pages at the end --------------------------------------------------
+//
+// A bigger grid needs fewer pages. The arrange moves icons forward, which left
+// the pages it emptied at the end of the Home Screen (Dec 2026 log: 12 pages,
+// the last five empty). -[SBFolder removeList:] is SpringBoard's own way to
+// drop a page: it takes the page's list model and removes its view with it.
+//
+// Only pages behind the last one with an icon are removed, each one read as
+// empty right before. The first page always stays. Anything unreadable or
+// unexpected ends the cleanup; an extra empty page does no harm.
+// Returns the number of pages left.
+static uint64_t remove_trailing_empty_pages(uint64_t mgr, uint64_t rootFC, uint64_t count)
+{
+    if (!r_is_objc_ptr(mgr) || !r_is_objc_ptr(rootFC) ||
+        count < 2 || count > SBC_PAGE_VIEW_CACHE_MAX) return count;
+    reset_page_view_cache(rootFC);
+    uint64_t keep = count;
+    while (keep > 1 && icon_array_count_transient(page_model_at(rootFC, keep - 1)) == 0) keep--;
+    if (keep == count) return count;
+
+    // An empty page belongs there while the user is editing.
+    if (!r_responds(mgr, "rootFolder") || !r_responds(mgr, "isEditing") ||
+        (r_msg2_main(mgr, "isEditing", 0, 0, 0, 0) & 0xff) != 0 || !r_last_main_ok()) {
+        printf("[SBC:ARRANGE] %llu empty page(s) at the end left alone: editing or unknown\n", count - keep);
+        return count;
+    }
+    uint64_t folder = r_msg2_main(mgr, "rootFolder", 0, 0, 0, 0);
+    if (!r_last_main_ok() || !r_is_objc_ptr(folder) ||
+        !r_responds(folder, "removeList:") || !r_responds(folder, "indexOfList:") ||
+        !r_responds(rootFC, "currentPageIndex") || !r_responds(rootFC, "defaultPageIndex") ||
+        !r_responds(rootFC, "setCurrentPageIndex:animated:")) {
+        printf("[SBC:ARRANGE] page removal unavailable; %llu empty page(s) stay at the end\n", count - keep);
+        return count;
+    }
+
+    // Leave a page that is about to go. Page indexes count the Today View too;
+    // the default one is the first page of icons.
+    int64_t current = (int64_t)r_msg2_main(rootFC, "currentPageIndex", 0, 0, 0, 0);
+    bool pageOK = r_last_main_ok();
+    int64_t firstPage = (int64_t)r_msg2_main(rootFC, "defaultPageIndex", 0, 0, 0, 0);
+    if (!pageOK || !r_last_main_ok()) return count;
+    if (current >= firstPage + (int64_t)keep) {
+        r_msg2_main(rootFC, "setCurrentPageIndex:animated:", (uint64_t)firstPage, 0, 0, 0);
+        current = (int64_t)r_msg2_main(rootFC, "currentPageIndex", 0, 0, 0, 0);
+        if (!r_last_main_ok() || current >= firstPage + (int64_t)keep) {
+            printf("[SBC:ARRANGE] could not leave the empty page on screen; empty pages stay\n");
+            return count;
+        }
+    }
+
+    uint64_t left = count;
+    while (left > keep) {
+        uint64_t model = page_model_at(rootFC, left - 1);
+        if (icon_array_count_transient(model) != 0) break;
+        // A page hidden in Edit Pages is the user's choice.
+        if (r_responds(model, "isHidden") &&
+            ((r_msg2_main(model, "isHidden", 0, 0, 0, 0) & 0xff) != 0 || !r_last_main_ok())) break;
+        uint64_t index = r_msg2_main(folder, "indexOfList:", model, 0, 0, 0);
+        if (!r_last_main_ok() || index == (uint64_t)NSNotFound) break;
+        r_msg2_main(folder, "removeList:", model, 0, 0, 0);
+        // The page count decides, also when the reply was lost.
+        uint64_t now = UINT64_MAX;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            now = r_msg2_main(rootFC, "iconListViewCount", 0, 0, 0, 0);
+            if (r_last_main_ok() && now == left - 1) break;
+            usleep(20000);
+        }
+        reset_page_view_cache(rootFC);
+        if (now != left - 1) {
+            printf("[SBC:ARRANGE] removing empty page[%llu] unconfirmed (pages=%llu); stopping\n",
+                   left - 1, now);
+            break;
+        }
+        left = now;
+    }
+    printf("[SBC:ARRANGE] removed %llu empty page(s) at the end; %llu left\n", count - left, left);
+    return left;
+}
+
 static bool arrange_homescreen_pages(uint64_t iconCtrl, int preferredCols,
                                      int firstPageIcons, int otherPageIcons)
 {
@@ -2169,6 +2284,7 @@ static bool arrange_homescreen_pages(uint64_t iconCtrl, int preferredCols,
     mgr = try_msg0(iconCtrl, "iconManager");
     rootFolder = try_msg0(mgr, "rootFolderController");
     if (r_is_objc_ptr(rootFolder)) {
+        if (moved >= 0 && count == limit) remove_trailing_empty_pages(mgr, rootFolder, count);
         uint64_t refreshedCount = r_msg2_main(
             rootFolder, "iconListViewCount", 0, 0, 0, 0);
         uint64_t refreshedLimit = refreshedCount < 64 ? refreshedCount : 64;
@@ -2193,7 +2309,8 @@ static bool arrange_homescreen_pages(uint64_t iconCtrl, int preferredCols,
     return changed > 0 && moved >= 0;
 }
 
-bool sbcustomizer_apply_in_session(int dockIcons, int hsCols, int hsRows, bool hideLabels,
+bool sbcustomizer_apply_in_session(int dockIcons, int hsCols, int hsRows,
+                                   int landscapeCols, int landscapeRows, bool hideLabels,
                                    bool arrangePages, int firstPageIcons, int otherPageIcons,
                                    bool autoDockApp, const char *dockAppBundleID)
 {
@@ -2210,6 +2327,12 @@ bool sbcustomizer_apply_in_session(int dockIcons, int hsCols, int hsRows, bool h
     dockIcons = clamp(dockIcons, 4, 7);
     hsCols    = clamp(hsCols,    3, 7);
     hsRows    = clamp(hsRows,    4, 8);
+    if (landscapeCols > 0 && landscapeRows > 0) {
+        landscapeCols = clamp(landscapeCols, 3, 10);
+        landscapeRows = clamp(landscapeRows, 3, 8);
+    } else {
+        landscapeCols = landscapeRows = 0;
+    }
     firstPageIcons = clamp(firstPageIcons, 12, 49);
     otherPageIcons = clamp(otherPageIcons, 12, 49);
     printf("[SBC] === entry === dock=%d hs=%dx%d hideLabels=%d arrange=%d first=%d others=%d autoDock=%d bundle=%s\n",
@@ -2227,14 +2350,24 @@ bool sbcustomizer_apply_in_session(int dockIcons, int hsCols, int hsRows, bool h
         if (!iconCtrl) { printf("[SBC] +sharedInstance nil\n"); break; }
         printf("[SBC] iconCtrl=0x%llx\n", iconCtrl);
 
-        bool dockOK = patch_dock(iconCtrl, dockIcons);
+        // An iPad has the floating Dock, which sizes itself to its icons, and
+        // no Dock icon list on the Home Screen to set a size on.
+        bool isPad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;
+        if (isPad) {
+            log_user("[SBC] The iPad's Dock sizes itself: Dock icons%s skipped.\n",
+                     autoDockApp ? " and Dock app" : "");
+        }
+        bool dockOK = isPad || patch_dock(iconCtrl, dockIcons);
         bool dockAppOK = true;
-        if (autoDockApp && dockIcons > 4) {
+        if (isPad) {
+            // nothing to add it to
+        } else if (autoDockApp && dockIcons > 4) {
             dockAppOK = auto_add_app_to_dock(iconCtrl, dockIcons, dockAppBundleID);
         } else if (autoDockApp) {
             printf("[SBC:DOCKAPP] deferred until Dock capacity is above four\n");
         }
-        bool gridOK = patch_homescreen_grid(iconCtrl, hsCols, hsRows, hideLabels);
+        bool gridOK = patch_homescreen_grid(iconCtrl, hsCols, hsRows,
+                                            landscapeCols, landscapeRows, hideLabels);
         bool arrangeOK = true;
         if (arrangePages) {
             arrangeOK = arrange_homescreen_pages(
@@ -2256,7 +2389,8 @@ bool sbcustomizer_apply_in_session(int dockIcons, int hsCols, int hsRows, bool h
     return ok;
 }
 
-bool sbcustomizer_apply(int dockIcons, int hsCols, int hsRows, bool hideLabels,
+bool sbcustomizer_apply(int dockIcons, int hsCols, int hsRows,
+                        int landscapeCols, int landscapeRows, bool hideLabels,
                         bool arrangePages, int firstPageIcons, int otherPageIcons,
                         bool autoDockApp, const char *dockAppBundleID)
 {
@@ -2265,7 +2399,8 @@ bool sbcustomizer_apply(int dockIcons, int hsCols, int hsRows, bool hideLabels,
         return false;
     }
 
-    bool ok = sbcustomizer_apply_in_session(dockIcons, hsCols, hsRows, hideLabels,
+    bool ok = sbcustomizer_apply_in_session(dockIcons, hsCols, hsRows,
+                                            landscapeCols, landscapeRows, hideLabels,
                                             arrangePages, firstPageIcons, otherPageIcons,
                                             autoDockApp, dockAppBundleID);
     destroy_remote_call();

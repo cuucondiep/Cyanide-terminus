@@ -575,6 +575,14 @@
 		<string>主屏幕图标缩放</string>
 		<key>Home rows</key>
 		<string>主屏幕行数</string>
+		<key>Separate landscape grid</key>
+		<string>横屏使用单独的网格</string>
+		<key>Landscape columns</key>
+		<string>横屏列数</string>
+		<key>Landscape rows</key>
+		<string>横屏行数</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>关闭时：横屏使用旋转后的竖屏网格。</string>
 		<key>Home scale %</key>
 		<string>主屏幕缩放 %</string>
 		<key>How to write Cyanide tweaks</key>
@@ -603,6 +611,10 @@
 		<string>导入主题文件夹…</string>
 		<key>Import failed.</key>
 		<string>导入失败。</string>
+		<key>One-Time Changes</key>
+		<string>一次性更改</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>这些项目在各自的页面中直接保存一次更改，不经过队列，也无需应用微调。</string>
 		<key>In Development</key>
 		<string>开发中</string>
 		<key>Include Dock</key>

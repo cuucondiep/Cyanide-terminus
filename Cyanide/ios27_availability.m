@@ -44,10 +44,10 @@ NSString *ios27_unavailable_key(NSString *enabledKey)
             kSettingsFastLockXLiteEnabled:   kLive,
             // QuickLoader runs local one-shot JS in iOS 27 safe mode: timers
             // stay disabled and the SpringBoard session closes after Run.
+            // It is intentionally not listed in this blocked table.
             kSettingsRepoTweaksEnabled:      kLive,
             kSettingsPowercuffEnabled:          kProcess,   // thermalmonitord
             kSettingsCarPlayWithoutSiriEnabled: kProcess,   // CarPlay
-            kSettingsFloatingDockEnabled:    kAdapt,
             kSettingsSBToolsWithTweaks:      kAdapt,
         };
     });
@@ -66,12 +66,10 @@ NSString *ios27_unavailable_section(NSInteger settingsSection)
         case SectionThemer:          return ios27_unavailable_key(kSettingsThemerEnabled);
         case SectionSnowBoardLite:   return ios27_unavailable_key(kSettingsSnowBoardLiteEnabled);
         case SectionLiveWP:          return ios27_unavailable_key(kSettingsLiveWPEnabled);
-        case SectionFastLockXLite:   return ios27_unavailable_key(kSettingsFastLockXLiteEnabled);
         case SectionQuickLoader:     return ios27_unavailable_key(kSettingsQuickLoaderEnabled);
         case SectionRepoTweaks:      return ios27_unavailable_key(kSettingsRepoTweaksEnabled);
         case SectionPowercuff:       return ios27_unavailable_key(kSettingsPowercuffEnabled);
         case SectionCarPlay:         return ios27_unavailable_key(kSettingsCarPlayWithoutSiriEnabled);
-        case SectionFloatingDock:    return ios27_unavailable_key(kSettingsFloatingDockEnabled);
         // Its Location Services switch works through SpringBoard and stays on
         // in the Control Center button and the Shortcuts action.
         case SectionLocationSim:     return kProcess;
@@ -99,8 +97,9 @@ NSString *ios27_unavailable_tool(NSString *tool)
             // MobileGestalt, Daemon Manager, System Cleanup and 3-App Limit
             // use Terminus root tokens / APFS inode writes.
             @"homebar":       kFiles,
-            // These attach to other processes or rewrite system font pages.
-            lara(LaraToolJIT):         kProcess,
+            // JIT Enabler lists apps via Terminus root tokens and runs ptrace
+            // inside the SpringBoard session; Decrypt still needs VM map reads
+            // on another process and Font Overwrite rewrites system font pages.
             lara(LaraToolDecrypt):     kProcess,
             lara(LaraToolFonts):       kFiles,
             lara(LaraToolSpringBoard): kAdapt,

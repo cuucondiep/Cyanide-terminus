@@ -163,21 +163,26 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
     self.status = @"Looking for apps…";
     [self.tableView reloadData];
     __weak typeof(self) weakSelf = self;
-    if (self.tool == LaraToolAppLimit && file_access_applies()) {
+    if ((self.tool == LaraToolAppLimit || self.tool == LaraToolJIT) && file_access_applies()) {
         // App bundles live under /var/containers/Bundle/Application, outside
         // hotd0g's mobile-folder roots. Terminus root tokens lift the sandbox
         // for the listing (and for mark removal in settings_root_remove_xattr).
-        settings_kernel_file_tool_async("AppLimit", NO, ^BOOL(NSString **message) {
+        BOOL isLimit = (self.tool == LaraToolAppLimit);
+        const char *tag = isLimit ? "AppLimit" : "JIT";
+        NSString *toolName = isLimit ? @"3-App Limit" : @"JIT Enabler";
+        settings_kernel_file_tool_async(tag, NO, ^BOOL(NSString **message) {
             NSString *sbxErr = nil;
             if (!terminus_sbx_escape(&sbxErr)) {
-                log_user("[LARA] App Limit root sandbox tokens failed: %s\n", (sbxErr ?: @"unknown").UTF8String);
+                log_user("[LARA] %s root sandbox tokens failed: %s\n",
+                         toolName.UTF8String, (sbxErr ?: @"unknown").UTF8String);
                 if (message) *message = sbxErr ?: @"Root sandbox access failed.";
                 return NO;
             }
             NSString *listErr = nil;
-            NSArray *apps = lara_sideloaded_apps(&listErr);
+            NSArray *apps = isLimit ? lara_sideloaded_apps(&listErr) : lara_jit_candidate_apps();
             if (!apps) {
-                log_user("[LARA] App Limit listing failed: %s\n", (listErr ?: @"unknown").UTF8String);
+                log_user("[LARA] %s listing failed: %s\n",
+                         toolName.UTF8String, (listErr ?: @"unknown").UTF8String);
                 if (message) *message = listErr ?: @"The app list could not be read.";
                 return NO;
             }
@@ -195,10 +200,13 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
             if ([message isEqualToString:kSettingsFullExploitRequiredMessage]) {
                 me.status = kSettingsNoKernelAccessHint;
                 [me.tableView reloadData];
-                settings_tool_needs_exploit(me, me.tableView, @"3-App Limit", ^{ [weakSelf listJITApps]; });
+                settings_tool_needs_exploit(me, me.tableView, toolName, ^{ [weakSelf listJITApps]; });
                 return;
             }
-            me.status = ok ? (me.jitApps.count ? nil : @"No sideloaded apps found.")
+            NSString *emptyMsg = isLimit
+                ? @"No sideloaded apps found."
+                : @"No app here can get JIT. It only works for apps installed with a development profile (get-task-allow), e.g. sideloaded with a developer certificate.";
+            me.status = ok ? (me.jitApps.count ? nil : emptyMsg)
                            : (message ?: @"The app list could not be read.");
             [me.tableView reloadData];
         });

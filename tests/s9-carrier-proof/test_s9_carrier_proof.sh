@@ -1,5 +1,5 @@
 #!/bin/bash
-# A completed S9 load counts as a store only after it was seen to land.
+# iPhone 16 family: the write plan, and one store seen to land before it is used.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); src="$here/../../Cyanide/terminus/sources"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT

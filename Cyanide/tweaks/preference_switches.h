@@ -13,7 +13,7 @@
 
 #import <Foundation/Foundation.h>
 
-// Liquid Glass is left out of Settings → Tweaks for now: "Dock Without Glass"
+// Liquid Glass is left out of Settings → One-Time Changes for now: "Dock Without Glass"
 // paints the dock grey. 1 brings it back.
 #define CYANIDE_LIQUID_GLASS_AVAILABLE 0
 

@@ -8,7 +8,7 @@ The app shows this beta as version 2.0.2. Beta 2 was 2.0.1.
 
 **Before you update:** restart your iPhone, then install Beta 3 over Beta 2.
 
-**On iOS 17, 18 or 26?** Stay on [Beta 2](https://github.com/kolbicz/Cyanide-terminus/releases/tag/beta-2). Beta 3 only runs on iOS 27.
+**On iOS 17.0 – 18.7.1 or 26.0 – 26.0.1?** Use [Cyanide 1.x](https://github.com/kolbicz/Cyanide/releases/latest) instead. Beta 3 only runs on iOS 27.
 
 ## Supported iPhones on iOS 27
 

@@ -575,6 +575,14 @@
 		<string>Дополнительные настройки экрана «Домой»</string>
 		<key>Home rows</key>
 		<string>Строки экрана «Домой»</string>
+		<key>Separate landscape grid</key>
+		<string>Отдельная сетка для альбомной ориентации</string>
+		<key>Landscape columns</key>
+		<string>Столбцы в альбомной ориентации</string>
+		<key>Landscape rows</key>
+		<string>Строки в альбомной ориентации</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Выкл.: в альбомной ориентации используется повёрнутая книжная сетка.</string>
 		<key>Home scale %</key>
 		<string>Масштаб экрана «Домой» (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>Импортировать архив темы (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>Импортировать папку темы…</string>
+		<key>One-Time Changes</key>
+		<string>Разовые изменения</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Сохраняют изменение один раз прямо на своей странице. Не используют очередь и применение твиков.</string>
 		<key>In Development</key>
 		<string>В разработке</string>
 		<key>Include Dock</key>

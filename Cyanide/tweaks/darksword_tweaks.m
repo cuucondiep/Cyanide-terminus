@@ -1319,6 +1319,8 @@ typedef struct {
     double height;
 } DSTCGRect;
 
+typedef struct { double x, y; } DSTCGPoint;
+
 static bool ds_object_class_name(uint64_t obj, char *out, size_t outLen)
 {
     if (!r_is_objc_ptr(obj) || !out || outLen < 2) return false;
@@ -1335,6 +1337,28 @@ static bool ds_object_class_name(uint64_t obj, char *out, size_t outLen)
     return readOK && out[0] != '\0';
 }
 
+// The iPad's Home Screen rotates, and iOS 27 doesn't reliably resize the tap
+// catcher with its page. One that fits a portrait page leaves the right side
+// uncovered in landscape. So on iPad it is a square of the page's longer side:
+// it covers both, and the page never passes on touches outside itself.
+static bool ds_is_ipad(void)
+{
+    static int ipad = -1;
+    if (ipad < 0) {
+        char machine[32] = {0};
+        size_t size = sizeof(machine) - 1;
+        ipad = sysctlbyname("hw.machine", machine, &size, NULL, 0) == 0 &&
+               strncmp(machine, "iPad", 4) == 0;
+    }
+    return ipad == 1;
+}
+
+static DSTCGRect ds_catcher_rect(DSTCGRect bounds)
+{
+    if (ds_is_ipad()) bounds.width = bounds.height = fmax(bounds.width, bounds.height);
+    return bounds;
+}
+
 static bool ds_set_view_frame_to_bounds(uint64_t view, uint64_t parent)
 {
     DSTCGRect bounds = {0};
@@ -1342,6 +1366,7 @@ static bool ds_set_view_frame_to_bounds(uint64_t view, uint64_t parent)
                                 NULL, 0, NULL, 0, NULL, 0, NULL, 0)) {
         return false;
     }
+    bounds = ds_catcher_rect(bounds);
     r_msg2_main_raw(view, "setFrame:",
                     &bounds, sizeof(bounds),
                     NULL, 0, NULL, 0, NULL, 0);
@@ -1478,8 +1503,10 @@ static DTLockOutcome ds_install_double_tap_catcher(uint64_t parent,
         }
     }
 
-    DTLockOutcome outcome = ds_install_double_tap_on_view(catcher, sb, selLock,
-                                                          gestureAssocKey, tag, verbose);
+    // Without a gesture key the parent's own recognizer gets the taps.
+    DTLockOutcome outcome = gestureAssocKey ?
+        ds_install_double_tap_on_view(catcher, sb, selLock, gestureAssocKey, tag, verbose) :
+        DTLockOutcomeInstalled;
     if (outcome == DTLockOutcomeFailed) {
         r_msg2_main(catcher, "removeFromSuperview", 0, 0, 0, 0);
         return outcome;
@@ -1652,6 +1679,22 @@ static uint64_t ds_cover_sheet_main_page_view(uint64_t window)
     return r_msg2_main(mainPage, "view", 0, 0, 0, 0);
 }
 
+// The Lock Screen page ignores taps on itself and only passes on those on its
+// subviews. On iPad the notification list doesn't fill the page, so a tap in a
+// corner never reached the page's recognizer. A clear view behind everything
+// else takes those taps; as a subview it hands them to that recognizer. The
+// refit below gives it its size.
+static uint64_t gDSLockPage = 0;   // set by the install, used by its refit
+
+static bool ds_install_lock_page_filler(uint64_t page, uint64_t catcherAssocKey)
+{
+    if (!ds_is_ipad() || !r_is_objc_ptr(page)) return true;
+    if (ds_install_double_tap_catcher(page, 0, 0, catcherAssocKey, 0,
+                                      "lockscreen filler", true) == DTLockOutcomeFailed) return false;
+    gDSLockPage = page;
+    return true;
+}
+
 static bool ds_remove_double_tap_from_view(uint64_t view, uint64_t assocKey, const char *tag)
 {
     if (!r_is_objc_ptr(view) || !assocKey) return false;
@@ -1736,6 +1779,8 @@ bool darksword_tweak_double_tap_to_lock_in_session(void)
             lockView, sb, selLock, assocKey,
             "lockscreen main page", true) != DTLockOutcomeFailed;
     ok |= lockScreenInstalled;
+    if (lockScreenInstalled && !ds_install_lock_page_filler(lockView, catcherAssocKey))
+        printf("[DST:LOCK] lockscreen filler failed: taps in the corners won't lock\n");
     r_release(windows);
     printf("[DST:LOCK] legacyRemoved=%d lockscreen=%d passcodeExcluded=1\n",
            removed, lockScreenInstalled);
@@ -1803,12 +1848,48 @@ static const char *ds_size_catcher_verified(uint64_t catcher, const DSTCGRect *b
     return NULL;
 }
 
+static bool ds_lock_hit(uint64_t view, DSTCGPoint p, uint64_t *hit, char *out, size_t outLen);
+
+// Sizes the Lock Screen filler and logs what a tap in the corner reaches. The
+// page has no size while the Lock Screen is away; a filler that follows it
+// shrank to 0 points wide (iPad log of 2026-12-29 14:20:56). So it keeps a
+// fixed size that covers both orientations.
+static bool ds_size_lock_page_filler(uint64_t catcherAssocKey)
+{
+    uint64_t page = gDSLockPage;
+    gDSLockPage = 0;
+    if (!r_is_objc_ptr(page)) return true;
+    uint64_t filler = r_dlsym_call(R_TIMEOUT, "objc_getAssociatedObject",
+                                   page, catcherAssocKey, 0, 0, 0, 0, 0, 0);
+    DSTCGRect bounds = {0}, was = {0}, now = {0};
+    if (!r_is_objc_ptr(filler) || !ds_read_rect(page, "bounds", &bounds) ||
+        !ds_read_rect(filler, "frame", &was) || bounds.width < 1.0 || bounds.height < 1.0) {
+        printf("[DST:LOCK] lockscreen filler: size not readable\n");
+        return false;
+    }
+    DSTCGPoint corner = { bounds.x + bounds.width - 40.0, bounds.y + bounds.height - 40.0 };
+    bounds = ds_catcher_rect(bounds);
+    r_msg2_main(filler, "setAutoresizingMask:", 0, 0, 0, 0);
+    int method = 0;
+    const char *how = ds_rect_near(&was, &bounds) ? "fine" :
+        ds_size_catcher_verified(filler, &bounds, &method, &now);
+    uint64_t hit = 0;
+    char name[96];
+    ds_lock_hit(page, corner, &hit, name, sizeof(name));
+    printf("[DST:LOCK] lockscreen filler: was %.0fx%.0f, wanted %.0fx%.0f (%s), corner tap: %s\n",
+           was.width, was.height, bounds.width, bounds.height, how ?: "NOT verified",
+           hit == filler ? "filler" : name);
+    return how != NULL;
+}
+
 // Give every Home Screen catcher its page's size again. On iOS 27 they were
 // all 0x0 after the layout steps, so no tap could reach them. Run this last.
-// Returns true when every catcher found covers its page.
+// Returns true when every catcher found covers its page, the iPad's Lock
+// Screen included.
 bool darksword_tweak_double_tap_refit_in_session(void)
 {
     uint64_t catcherAssocKey = r_sel("darkswordDoubleTapLockCatcher");
+    bool lockOK = !catcherAssocKey || ds_size_lock_page_filler(catcherAssocKey);
     uint64_t clsIC = r_class("SBIconController");
     uint64_t ctrl = r_is_objc_ptr(clsIC) ? r_msg2(clsIC, "sharedInstance", 0, 0, 0, 0) : 0;
     uint64_t rootFC = ds_try_msg0(ds_try_msg0(ctrl, "iconManager"), "rootFolderController");
@@ -1838,6 +1919,7 @@ bool darksword_tweak_double_tap_refit_in_session(void)
             failed++;
             continue;
         }
+        bounds = ds_catcher_rect(bounds);
         if (ds_rect_near(&was, &bounds)) { fine++; continue; }
         const char *how = ds_size_catcher_verified(catcher, &bounds, &method, &now);
         bool ok = how != NULL;
@@ -1847,12 +1929,11 @@ bool darksword_tweak_double_tap_refit_in_session(void)
         if (ok) refitted++; else failed++;
     }
     printf("[DST:LOCK] refit: fine=%d refitted=%d failed=%d\n", fine, refitted, failed);
-    return failed == 0 && fine + refitted > 0;
+    return lockOK && failed == 0 && fine + refitted > 0;
 }
 
 // ---- Double tap to lock: read-only check ----
 
-typedef struct { double x, y; } DSTCGPoint;
 
 // The view that would get a touch at p (in view's coordinates), named in out.
 // False when the call failed; "nothing" is a real answer.
@@ -1866,6 +1947,40 @@ static bool ds_lock_hit(uint64_t view, DSTCGPoint p, uint64_t *hit, char *out, s
     if (!*hit) snprintf(out, outLen, "nothing");
     else if (!ds_object_class_name(*hit, out, outLen)) snprintf(out, outLen, "0x%llx", *hit);
     return true;
+}
+
+// iPad: logs which view in each SpringBoard window would get a tap in the
+// bottom right corner. The Dock and other windows above the Home Screen don't
+// show up in a check that starts at the page.
+static void ds_lock_check_corner(uint64_t list, uint64_t catcher, const DSTCGRect *bounds)
+{
+    DSTCGPoint corner = { bounds->x + bounds->width - 40.0, bounds->y + bounds->height - 40.0 };
+    uint64_t hit = 0, window = 0;
+    char name[96];
+    ds_lock_hit(list, corner, &hit, name, sizeof(name));
+    printf("[LOCKCHECK]   corner %.0f,%.0f in page: %s\n", corner.x, corner.y,
+           hit == catcher ? "catcher" : name);
+
+    uint64_t UIApplication = r_class("UIApplication");
+    uint64_t app = r_is_objc_ptr(UIApplication) ?
+        r_msg2_main(UIApplication, "sharedApplication", 0, 0, 0, 0) : 0;
+    uint64_t windows = r_is_objc_ptr(app) ? r_msg2_main_retained(app, "windows") : 0;
+    uint64_t items[40];
+    int count = r_array_items_of_class(windows, 0, items, 40);
+    for (int i = 0; i < count; i++) {
+        window = items[i];
+        DSTCGPoint p = {0};
+        uint64_t none = 0;
+        if (!r_msg2_main_struct_ret(list, "convertPoint:toView:", &p, sizeof(p),
+                                    &corner, sizeof(corner), &none, sizeof(none),
+                                    NULL, 0, NULL, 0)) break;
+        if (!ds_lock_hit(window, p, &hit, name, sizeof(name)) || !hit) continue;
+        char cls[96] = {0};
+        ds_object_class_name(window, cls, sizeof(cls));
+        printf("[LOCKCHECK]   corner in window[%d] %s: %s\n", i, cls[0] ? cls : "?",
+               hit == catcher ? "catcher" : name);
+    }
+    r_release(windows);
 }
 
 // Logs, for the current Home Screen page, whether its tap catcher is still
@@ -1942,6 +2057,8 @@ void darksword_tweak_double_tap_check_in_session(const char *when)
         else if (hitOK) reachable++;
         else if (hitRead) covered++;
         else unknown++;
+
+        if (ds_is_ipad()) ds_lock_check_corner(list, catcher, &bounds);
 
         // The same spots from the top of the Home Screen: shows a view outside
         // the page that takes the tap first.
@@ -2081,11 +2198,12 @@ bool darksword_tweaks_apply_in_session(bool disableAppLibrary,
 
 #pragma mark - Undo
 
-static bool ds_isa_matches(uint64_t obj, uint64_t cls)
+// Is obj still an object of class cls? 1 yes, 0 no, -1 could not be read.
+static int ds_isa_matches(uint64_t obj, uint64_t cls)
 {
-    if (!obj || !cls) return true;
+    if (!obj || !cls) return 1;
     uint64_t isa = 0;
-    if (!remote_read(obj, &isa, sizeof(isa))) return false;
+    if (!remote_read(obj, &isa, sizeof(isa))) return -1;
     return isa == cls ||
            (isa & 0x0000000ffffffff8ULL) == cls ||
            (isa & 0x007ffffffffffff8ULL) == cls;
@@ -2161,6 +2279,7 @@ static int ds_remove_double_tap_to_lock(void)
         if (r_is_objc_ptr(coverWindowClass) && r_msg(windowList[i], selKind, coverWindowClass, 0, 0, 0)) {
             uint64_t lockView = ds_cover_sheet_main_page_view(windowList[i]);
             if (ds_remove_double_tap_from_view(lockView, gestureAssocKey, "lockscreen main page")) removed++;
+            ds_remove_catcher_from_list(lockView, catcherAssocKey, gestureAssocKey, &removed);
         }
     }
     if (r_is_objc_ptr(windows)) r_release(windows);
@@ -2188,7 +2307,7 @@ bool darksword_tweak_undo_in_session(DSTweak tweak)
         entries = [journal[@"tweaks"][me] copy] ?: @[];
     }
 
-    int restored = 0, kept = 0, changed = 0;
+    int restored = 0, kept = 0, changed = 0, lost = 0;
     for (NSDictionary *e in entries.reverseObjectEnumerator) {
         NSString *type = e[@"t"];
         if ([type isEqualToString:@"x"]) continue;
@@ -2199,18 +2318,22 @@ bool darksword_tweak_undo_in_session(DSTweak tweak)
         if ([type isEqualToString:@"m"]) {
             uint64_t current = r_dlsym_call(R_TIMEOUT, "method_getImplementation",
                                             addr, 0, 0, 0, 0, 0, 0, 0);
+            if (!r_last_call_ok()) { lost++; continue; }
             if (current != patched || !orig) { changed++; continue; }
             r_dlsym_call(R_TIMEOUT, "method_setImplementation", addr, orig, 0, 0, 0, 0, 0, 0);
-            restored++;
+            if (r_last_call_ok()) restored++; else lost++;
             continue;
         }
         int size = [e[@"n"] intValue];
         if (size != 1 && size != 4 && size != 8) continue;
-        if (!ds_isa_matches(ds_unhex(e[@"obj"]), ds_unhex(e[@"cls"]))) { changed++; continue; }
+        int same = ds_isa_matches(ds_unhex(e[@"obj"]), ds_unhex(e[@"cls"]));
+        if (same < 0) { lost++; continue; }
+        if (!same) { changed++; continue; }
         uint64_t current = 0;
         // Something else has written it since: leave its value.
-        if (!remote_read(addr, &current, (uint64_t)size) || current != patched) { changed++; continue; }
-        if (remote_write(addr, &orig, (uint64_t)size)) restored++;
+        if (!remote_read(addr, &current, (uint64_t)size)) { lost++; continue; }
+        if (current != patched) { changed++; continue; }
+        if (remote_write(addr, &orig, (uint64_t)size)) restored++; else lost++;
     }
 
     if (tweak == DSTweakDoubleTapLock) {
@@ -2225,6 +2348,13 @@ bool darksword_tweak_undo_in_session(DSTweak tweak)
         uint64_t ctrl = r_is_objc_ptr(clsIC) ? r_msg2(clsIC, "sharedInstance", 0, 0, 0, 0) : 0;
         uint64_t rootFC = ds_try_msg0(ds_try_msg0(ctrl, "iconManager"), "rootFolderController");
         ds_refresh_root_folder_after_app_library_change(rootFC, ds_try_msg0(rootFC, "rootFolderView"));
+    }
+
+    // Out of reach: the tweak is still on, and stays in the journal to be tried
+    // again. What is back already counts as changed then.
+    if (lost > 0) {
+        printf("[DST:UNDO] %s: %d change(s) could not be put back (restored=%d)\n", me.UTF8String, lost, restored);
+        return false;
     }
 
     @synchronized (kDSJournalKey) {

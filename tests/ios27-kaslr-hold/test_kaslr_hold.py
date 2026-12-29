@@ -45,23 +45,28 @@ check(capped_hold == 2048 * MIB, "capped hold is 2 GiB")
 check(capped_margin == 640 * MIB, "capped margin is 640 MiB")
 
 squeeze = body("static size_t squeeze(void)")
-capped = body("static size_t capped_hold(void)")
+policy = body("static void squeeze_policy(const char *machine, uint64_t ram, size_t avail,")
+capped = body("static size_t capped_hold(size_t cap)")
 hold = body("static void squeeze_hold(void)")
 
+# squeeze() keeps the upstream provider hook, then applies the knob override.
+check("squeeze_policy(machine, ram, avail, &sq_app_margin, &sq_hold_max);" in squeeze,
+      "squeeze applies squeeze_policy(machine, ram, avail, ...)")
+check("if (sq_hold_max)\n\t\tsq_hold_max = capped_hold(sq_hold_max);" in squeeze,
+      "policy cap is passed through capped_hold() for the Documents knob")
+
 # Default assignment must reset both knobs every run before device matching.
-match = squeeze[squeeze.index("sq_app_margin = SQ_APP_MARGIN;"):
-                squeeze.index("sq_cap = (int)(avail / SQ_CHUNK) + 1;")]
-check(re.search(r"sq_app_margin = SQ_APP_MARGIN;\s*sq_hold_max = 0;\s*"
-                r'if \(sysctlbyname\("hw\.machine"', match),
-      "squeeze resets margin and cap before matching hw.machine")
+check(re.search(r"\*margin = SQ_APP_MARGIN;\s*\*cap = 0;", policy),
+      "squeeze_policy resets margin and cap before matching hw.machine")
 pro16 = re.search(r'if \(strcmp\(machine, "iPhone16,1"\) == 0\) \{(.*?)\} else if',
-                  match, re.S).group(1)
-check("sq_app_margin = 1536ull << 20;" in pro16,
+                  policy, re.S).group(1)
+check("*margin = 1536ull << 20;" in pro16,
       "iPhone16,1 keeps its 1536 MiB margin")
-check("sq_hold_max" not in pro16, "iPhone16,1 keeps its uncapped hold")
+check("*cap" not in pro16, "iPhone16,1 keeps its uncapped hold")
 capped_branch = re.search(r"else if \((.*?)\) \{\s*"
-                          r"sq_app_margin = SQ_CAPPED_MARGIN;\s*"
-                          r"sq_hold_max = capped_hold\(\);", match, re.S).group(1)
+                          r"\*margin = SQ_CAPPED_MARGIN;\s*"
+                          r"\*cap = SQ_CAPPED_HOLD;\s*\}",
+                          policy, re.S).group(1)
 machines = re.findall(r'strcmp\(machine, "([^"]+)"\)', capped_branch)
 check("iPhone16,2" in machines, "iPhone16,2 enters the capped-hold branch")
 check(set(machines) == {"iPhone16,2", "iPhone17,1", "iPhone17,2", "iPhone18,3"},

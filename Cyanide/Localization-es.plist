@@ -575,6 +575,14 @@
 		<string>Opciones adicionales de la pantalla de inicio</string>
 		<key>Home rows</key>
 		<string>Filas de la pantalla de inicio</string>
+		<key>Separate landscape grid</key>
+		<string>Cuadrícula horizontal independiente</string>
+		<key>Landscape columns</key>
+		<string>Columnas en horizontal</string>
+		<key>Landscape rows</key>
+		<string>Filas en horizontal</string>
+		<key>Off: landscape uses the portrait grid turned around.</key>
+		<string>Desactivado: en horizontal se usa la cuadrícula vertical girada.</string>
 		<key>Home scale %</key>
 		<string>Escala de inicio (%)</string>
 		<key>How to write Cyanide tweaks</key>
@@ -597,6 +605,10 @@
 		<string>Importar archivo de tema (ZIP/DEB)…</string>
 		<key>Import Theme Folder…</key>
 		<string>Importar carpeta de tema…</string>
+		<key>One-Time Changes</key>
+		<string>Cambios únicos</string>
+		<key>These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.</key>
+		<string>Guardan un cambio una sola vez, directamente desde su propia página. No pasan por la cola ni por la aplicación de tweaks.</string>
 		<key>In Development</key>
 		<string>En desarrollo</string>
 		<key>Include Dock</key>

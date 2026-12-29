@@ -467,6 +467,9 @@ NSString * const kSettingsSBCEnabled    = @"SBCEnabled";
 NSString * const kSettingsSBCDockIcons  = @"SBCDockIcons";
 NSString * const kSettingsSBCCols       = @"SBCCols";
 NSString * const kSettingsSBCRows       = @"SBCRows";
+NSString * const kSettingsSBCLandscapeEnabled = @"SBCLandscapeEnabled";
+NSString * const kSettingsSBCLandscapeCols = @"SBCLandscapeCols";
+NSString * const kSettingsSBCLandscapeRows = @"SBCLandscapeRows";
 NSString * const kSettingsSBCHideLabels = @"SBCHideLabels";
 NSString * const kSettingsSBCDockLabels = @"SBCDockLabels";
 NSString * const kSettingsSBCArrangePages = @"SBCArrangePages";
@@ -635,8 +638,12 @@ static NSString * const kSettingsFastLockXLiteRetryInterval = @"FastLockXLiteRet
 // so the two can never drift apart.
 NSString * const kSettingsRunKRWFailedMessage =
     @"Failed: kernel primitives were not acquired. Please try running chain again.";
-static NSString * const kSettingsSpringBoardUnsupportedMessage =
-    @"This isn't supported on the iPhone 11 family and iPhone SE (2nd generation) on iOS 27 yet. Nothing was changed.";
+static NSString *settings_springboard_unsupported_message(void)
+{
+    if (terminus_backend_file_tools_only())
+        return @"Tweaks don't work on iOS betas yet. File Browser, System Cleanup and other tools that change files do. Nothing was changed.";
+    return @"This isn't supported on the iPhone 11 family and iPhone SE (2nd generation) on iOS 27 yet. Nothing was changed.";
+}
 // Duo's general SpringBoard session is not supported on A13. Beta 5 has its own
 // 39-bit Legacy session for supported A13 builds, so only block when neither
 // path is available.
@@ -1166,7 +1173,10 @@ static void settings_each_springboard_cleanup_entry(void (^block)(const Settings
         { kSettingsSnowBoardLiteEnabled, "SnowBoard Lite", NULL, settings_stop_themer_registered, themer_forget_remote_state, NULL, YES, YES },
         { kSettingsLiveWPEnabled, "LiveWP", settings_request_livewp_stop, settings_stop_livewp_registered, livewp_forget_remote_state, settings_livewp_running, YES, YES },
         { kSettingsStageStripEnabled, "Stage Strip", settings_request_stagestrip_stop, settings_stop_stagestrip_registered, stagestrip_forget_remote_state, settings_stagestrip_running, YES, YES },
-        { kSettingsFastLockXLiteEnabled, "FastLockX Lite", NULL, settings_stop_fastlockx_lite_registered, fastlockx_lite_forget_remote_state, NULL, NO, YES },
+        // BOTH NO: installs SpringBoard-side timers and lock/unlock notification
+        // observers that pause/resume on their own without pinning the
+        // RemoteCall session open. Manual Disable and Clean Up still remove them.
+        { kSettingsFastLockXLiteEnabled, "FastLockX Lite", NULL, settings_stop_fastlockx_lite_registered, fastlockx_lite_forget_remote_state, NULL, NO, NO },
         // BOTH NO: iOS 27 safe mode runs a local .js once, disables timers
         // inside QuickLoader, and lets the session close after Run.
         { kSettingsQuickLoaderEnabled, "QuickLoader", NULL, settings_stop_quickloader_registered, NULL, NULL, NO, NO },
@@ -1314,6 +1324,13 @@ static int g_springboard_frontmost_notify_token = NOTIFY_TOKEN_INVALID;
 static const NSInteger kSBCDefaultDockIcons = 4;
 static const NSInteger kSBCDefaultCols = 4;
 static const NSInteger kSBCDefaultRows = 6;
+// Off: the portrait grid turned around. Only an iPad's Home Screen rotates.
+static const NSInteger kSBCDefaultLandscapeCols = 6;
+static const NSInteger kSBCDefaultLandscapeRows = 5;
+static BOOL settings_home_screen_rotates(void)
+{
+    return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;
+}
 static const BOOL kSBCDefaultHideLabels = NO;
 // Stock iOS draws no dock labels, so off matches the system.
 static const BOOL kSBCDefaultDockLabels = NO;
@@ -3024,17 +3041,23 @@ static NSComparisonResult settings_compare_system_version(NSString *target)
 
 BOOL settings_device_supported(void)
 {
-#if CYANIDE_VPHONE_DEBUG
-    return YES;
-#endif
-
     // Served by the Terminus ANE backend: a profile proves the exact
     // machine/build, and the backend checks its own offset table.
+    // os_version_gate.h blocks every version but iOS 27.0 to 27.2.1 first.
     if (terminus_backend_target_supported()) return YES;
 
     // This version of Cyanide runs on iOS 27.0 to 27.2.1 only. The DarkSword
     // code for iOS 17 to 26 is still in the tree, but nothing reaches it.
     return NO;
+}
+
+NSString *settings_ios_beta_notice(void)
+{
+    if (!terminus_backend_file_tools_only()) return nil;
+    return @"This iPhone runs a beta of iOS 27. Cyanide hasn't been tested on it, and a run can restart the phone.\n\n"
+            "Kernel access and tools that change files are available, such as File Browser and System Cleanup. "
+            "Tweaks don't work on betas yet.\n\n"
+            "Whether it works or not, please send the log.";
 }
 
 // iOS 27 support grows one device/build profile at a time, so an unsupported
@@ -3048,9 +3071,25 @@ BOOL settings_unsupported_may_change(void)
 NSString *settings_unsupported_message(void)
 {
     NSString *version = UIDevice.currentDevice.systemVersion ?: @"unknown";
-#if CYANIDE_VPHONE_DEBUG
-    return [NSString stringWithFormat:@"VPhone debug build is bypassing Cyanide's iOS version gate on iOS %@.", version];
-#endif
+    const char *experimental = terminus_backend_experimental_identifier();
+    if (experimental && experimental[0]) {
+        const char *source = terminus_backend_experimental_imported()
+            ? "a kernel profile for it from the ios-offsets-db project"
+            : "an untested kernel profile for it";
+        return [NSString stringWithFormat:
+            @"Not tested yet on this device and build (%s).\n\n"
+             "Cyanide has %s, so Experimental mode can try. It may fail or "
+             "restart the phone; please send the log either way. You can also "
+             "enable it in Settings, System Info.",
+            experimental, source];
+    }
+    if (settings_compare_system_version(@"27.3") != NSOrderedAscending) {
+        return [NSString stringWithFormat:
+            @"Not supported on iOS %@.\n\nApple fixed the Apple Neural "
+             "Engine flaw Cyanide relies on in iOS 27.3, so it only works up "
+             "to 27.2.1.",
+            version];
+    }
     if (settings_unsupported_may_change()) {
         // Issue #5: say exactly what was detected and why, so people on an
         // unlisted model (e.g. iPhone 18 Pro Max) know it is expected.
@@ -3478,7 +3517,7 @@ static BOOL settings_ensure_springboard_remote_call_locked(void)
         return YES;
     }
     if (settings_springboard_session_blocked()) {
-        log_user("[SESSION] %s\n", kSettingsSpringBoardUnsupportedMessage.UTF8String);
+        log_user("[SESSION] %s\n", settings_springboard_unsupported_message().UTF8String);
         return NO;
     }
 
@@ -4287,9 +4326,12 @@ static bool settings_apply_sbc_from_defaults_locked(NSUserDefaults *d)
 {
     if (![d boolForKey:kSettingsSBCEnabled]) return false;
 
+    BOOL landscape = settings_home_screen_rotates() && [d boolForKey:kSettingsSBCLandscapeEnabled];
     return sbcustomizer_apply_in_session((int)[d integerForKey:kSettingsSBCDockIcons],
                                          (int)[d integerForKey:kSettingsSBCCols],
                                          (int)[d integerForKey:kSettingsSBCRows],
+                                         landscape ? (int)[d integerForKey:kSettingsSBCLandscapeCols] : 0,
+                                         landscape ? (int)[d integerForKey:kSettingsSBCLandscapeRows] : 0,
                                          [d boolForKey:kSettingsSBCHideLabels],
                                          [d boolForKey:kSettingsSBCArrangePages],
                                          (int)[d integerForKey:kSettingsSBCFirstPageIcons],
@@ -5741,6 +5783,9 @@ static void settings_reset_sbc_defaults(void)
     [d setInteger:kSBCDefaultDockIcons forKey:kSettingsSBCDockIcons];
     [d setInteger:kSBCDefaultCols forKey:kSettingsSBCCols];
     [d setInteger:kSBCDefaultRows forKey:kSettingsSBCRows];
+    [d setBool:NO forKey:kSettingsSBCLandscapeEnabled];
+    [d setInteger:kSBCDefaultLandscapeCols forKey:kSettingsSBCLandscapeCols];
+    [d setInteger:kSBCDefaultLandscapeRows forKey:kSettingsSBCLandscapeRows];
     [d setBool:kSBCDefaultHideLabels forKey:kSettingsSBCHideLabels];
     [d setBool:kSBCDefaultDockLabels forKey:kSettingsSBCDockLabels];
     [d setBool:kSBCDefaultArrangePages forKey:kSettingsSBCArrangePages];
@@ -6014,8 +6059,8 @@ BOOL settings_apply_passcode_theme_now(BOOL apply)
 
     // No session handling here, same as every other panel action (Call
     // Recording, Hide Home Bar, Watch Pairing): the log lines go to the in-app
-    // buffer and, when a chain session file is open, are appended to it. After a
-    // fresh launch the queue run is what opens that file.
+    // buffer and are appended to the open chain session file. After a fresh
+    // launch runOneShotTweakNamed: opens that file.
     @try {
         if (!file_access_applies() && !settings_ensure_kexploit()) {
             log_user("[PASSCODE] Failed: kernel primitives were not acquired. Please try running chain again.\n");
@@ -7771,7 +7816,7 @@ void settings_location_services_set_async(int desired, BOOL allowFullExploit,
                 return;
             }
             if (settings_springboard_session_blocked()) {
-                message = kSettingsSpringBoardUnsupportedMessage;
+                message = settings_springboard_unsupported_message();
                 return;
             }
             log_user("[LOCSVC] Turning Location Services %s…\n", enable ? "on" : "off");
@@ -8060,6 +8105,26 @@ static void settings_simple_alert(UIViewController *presenter, NSString *title, 
     [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [presenter presentViewController:ac animated:YES completion:nil];
 }
+// "Not Supported" with an Experimental opt-in when a manifest profile exists.
+static void settings_not_supported_alert(UIViewController *presenter)
+{
+    if (!presenter) return;
+    if (!terminus_backend_experimental_available()) {
+        settings_simple_alert(presenter, @"Not Supported", settings_unsupported_message());
+        return;
+    }
+    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"Experimental"
+        message:settings_unsupported_message() preferredStyle:UIAlertControllerStyleAlert];
+    [ac addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [ac addAction:[UIAlertAction actionWithTitle:@"Enable Experimental" style:UIAlertActionStyleDefault
+                                         handler:^(UIAlertAction *a) {
+        terminus_backend_set_experimental_enabled(true);
+        settings_simple_alert(presenter, @"Experimental Enabled",
+            @"Run Cyanide again. If it fails, please send the log. You can turn "
+             "Experimental off in Settings, System Info.");
+    }]];
+    [presenter presentViewController:ac animated:YES completion:nil];
+}
 
 static __weak UIView *gSettingsFollowupProgressView;
 
@@ -8198,6 +8263,7 @@ static void settings_run_exploit_with_log_confirmed(UIViewController *presenter,
             BOOL ready = NO;
             if (settings_try_claim_actions_lock("Run Exploit",
                                                 "[KRW] Another action is already running; try again when it has finished.")) {
+                unsigned logSession = log_session_begin_if_none();
                 @try {
                     log_user("[KRW] Getting kernel access (no tweaks are applied)…\n");
                     ready = settings_ensure_kexploit_for_read();
@@ -8206,6 +8272,8 @@ static void settings_run_exploit_with_log_confirmed(UIViewController *presenter,
                     log_user(ready ? "[OK] Kernel access is ready. The tools can use it now.\n"
                                    : "[WARN] Kernel access could not be acquired. See the log above.\n");
                 } @finally {
+                    // The file stays open: the tool this was for logs next.
+                    log_session_finish(logSession);
                     settings_release_actions_lock();
                 }
             }
@@ -8254,7 +8322,7 @@ static void settings_run_exploit_with_log_reason(UIViewController *presenter, NS
         return;
     }
     if (!settings_device_supported()) {
-        settings_simple_alert(presenter, @"Not Supported", settings_unsupported_message());
+        settings_not_supported_alert(presenter);
         if (completion) completion(NO);
         return;
     }
@@ -8317,7 +8385,7 @@ void settings_ensure_explicit_krw_async(UIViewController *presenter,
         dispatch_async(dispatch_get_main_queue(), ^{
             if (ready) { completion(YES); return; }
             if (!settings_device_supported()) {
-                if (presenter) settings_simple_alert(presenter, @"Not Supported", settings_unsupported_message());
+                if (presenter) settings_not_supported_alert(presenter);
                 completion(NO);
                 return;
             }
@@ -8410,7 +8478,7 @@ void settings_springboard_tool_async(const char *tag, BOOL (^work)(void),
         if (completion) dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, message); });
     };
     if (!settings_device_supported()) { finish(NO, settings_unsupported_message()); return; }
-    if (settings_springboard_session_blocked()) { finish(NO, kSettingsSpringBoardUnsupportedMessage); return; }
+    if (settings_springboard_session_blocked()) { finish(NO, settings_springboard_unsupported_message()); return; }
     NSString *owner = [NSString stringWithUTF8String:tag ?: "Tool"];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         if (!settings_try_claim_actions_lock(owner.UTF8String, "[LARA] Another action is already running.")) {
@@ -9021,6 +9089,9 @@ static BOOL settings_key_is_sbc(NSString *key)
            [key isEqualToString:kSettingsSBCDockIcons] ||
            [key isEqualToString:kSettingsSBCCols] ||
            [key isEqualToString:kSettingsSBCRows] ||
+           [key isEqualToString:kSettingsSBCLandscapeEnabled] ||
+           [key isEqualToString:kSettingsSBCLandscapeCols] ||
+           [key isEqualToString:kSettingsSBCLandscapeRows] ||
            [key isEqualToString:kSettingsSBCHideLabels] ||
            [key isEqualToString:kSettingsSBCDockLabels] ||
            [key isEqualToString:kSettingsSBCArrangePages] ||
@@ -9035,6 +9106,9 @@ static BOOL settings_key_is_sbc_configuration(NSString *key)
     return [key isEqualToString:kSettingsSBCDockIcons] ||
            [key isEqualToString:kSettingsSBCCols] ||
            [key isEqualToString:kSettingsSBCRows] ||
+           [key isEqualToString:kSettingsSBCLandscapeEnabled] ||
+           [key isEqualToString:kSettingsSBCLandscapeCols] ||
+           [key isEqualToString:kSettingsSBCLandscapeRows] ||
            [key isEqualToString:kSettingsSBCHideLabels] ||
            [key isEqualToString:kSettingsSBCDockLabels] ||
            [key isEqualToString:kSettingsSBCArrangePages] ||
@@ -10214,6 +10288,9 @@ void settings_register_defaults(void)
         kSettingsSBCDockIcons:  @(kSBCDefaultDockIcons),
         kSettingsSBCCols:       @(kSBCDefaultCols),
         kSettingsSBCRows:       @(kSBCDefaultRows),
+        kSettingsSBCLandscapeEnabled: @NO,
+        kSettingsSBCLandscapeCols: @(kSBCDefaultLandscapeCols),
+        kSettingsSBCLandscapeRows: @(kSBCDefaultLandscapeRows),
         kSettingsSBCHideLabels: @(kSBCDefaultHideLabels),
         kSettingsSBCDockLabels: @(kSBCDefaultDockLabels),
         kSettingsSBCArrangePages: @(kSBCDefaultArrangePages),
@@ -10541,7 +10618,8 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             // `devicectl device process launch` acquires the primitive and
             // verifies the kernel base without applying any tweak.
             static BOOL g_terminusSelfTestConsumed = NO;
-            BOOL terminusSelfTest = [d boolForKey:@"TerminusSelfTest"] &&
+            BOOL terminusSelfTest = !terminus_backend_file_tools_only() &&
+                [d boolForKey:@"TerminusSelfTest"] &&
                                     !g_terminusSelfTestConsumed;
             BOOL runPowercuff = settings_enabled_tweak_should_run(d, kSettingsPowercuffEnabled, pendingOnly);
             // Removed after it was applied: put thermalmonitord back to "off".
@@ -10704,7 +10782,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             }
 
             if (needsSpringBoard && settings_springboard_session_blocked()) {
-                runCompletionMessage = kSettingsSpringBoardUnsupportedMessage;
+                runCompletionMessage = settings_springboard_unsupported_message();
                 log_user("[RUN] %s\n", runCompletionMessage.UTF8String);
                 return;
             }
@@ -11985,6 +12063,7 @@ typedef NS_ENUM(NSInteger, RootSection) {
     RootSectionChangelog = 0,
     RootSectionActions,
     RootSectionTweakBundles,
+    RootSectionOneTimeBundles,    // write a file or setting once; nothing to keep applied
     RootSectionInDev,
     RootSectionSystemBundles,
     RootSectionLara,              // tools ported from lara by rooootdev
@@ -12048,6 +12127,7 @@ static NSString *settings_pretty_date_for_iso(NSString *iso)
 {
     // Root bundle lists for the current table data pass (see tweakBundleRows).
     NSArray<NSDictionary *> *_cachedTweakBundleRows;
+    NSArray<NSDictionary *> *_cachedOneTimeBundleRows;
     NSArray<NSDictionary *> *_cachedSystemBundleRows;
     BOOL _bundleRowsExpiryScheduled;
 }
@@ -15921,7 +16001,7 @@ BOOL settings_root_remove_xattr(NSString *path, const char *name, NSString **err
 
 #pragma mark Parallax, AirDrop and Liquid Glass
 // Liquid Glass is off for now (CYANIDE_LIQUID_GLASS_AVAILABLE): only its entry
-// in Settings → Tweaks is left out, the code stays.
+// in Settings → One-Time Changes is left out, the code stays.
 
 // The switches on the Liquid Glass page only choose; Apply writes them.
 static NSString * const kGlassChoicePrefix = @"GlassChoice.";
@@ -16293,7 +16373,7 @@ static NSString * const kGlassChoicePrefix = @"GlassChoice.";
         return;
     }
     if (settings_springboard_session_blocked()) {
-        settings_simple_alert(self, @"Remove Update Notice", kSettingsSpringBoardUnsupportedMessage);
+        settings_simple_alert(self, @"Remove Update Notice", settings_springboard_unsupported_message());
         return;
     }
     __weak typeof(self) weakSelf = self;
@@ -16487,7 +16567,7 @@ static NSString * const kGlassChoicePrefix = @"GlassChoice.";
 - (void)runAutomationBannersOp:(SettingsAutomationBannersOp)op
 {
     if (settings_springboard_session_blocked()) {
-        settings_simple_alert(self, @"Automation Banners", kSettingsSpringBoardUnsupportedMessage);
+        settings_simple_alert(self, @"Automation Banners", settings_springboard_unsupported_message());
         return;
     }
     __weak typeof(self) weakSelf = self;
@@ -16838,7 +16918,11 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
     // follows the home screen, so offering the switch would promise something
     // the run will not do.
     BOOL hidingLabels = [NSUserDefaults.standardUserDefaults boolForKey:kSettingsSBCHideLabels];
-    return @[
+    BOOL pad = settings_home_screen_rotates();
+    BOOL ownLandscape = [NSUserDefaults.standardUserDefaults boolForKey:kSettingsSBCLandscapeEnabled];
+    NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
+    // An iPad's Dock sizes itself to its icons; there is nothing to set.
+    if (!pad) [rows addObjectsFromArray:@[
         @{ @"kind": @"stepper", @"key": kSettingsSBCDockIcons,  @"title": @"Dock icons", @"min": @4, @"max": @7, @"default": @(kSBCDefaultDockIcons) },
         @{ @"kind": @"toggle",  @"key": kSettingsSBCAutoDockApp, @"title": @"Auto-add selected app to Dock",
            @"subtitle": @"Moves the selected Home Screen app into a newly available Dock slot when SBCustomizer is applied." },
@@ -16846,8 +16930,20 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
            @"placeholder": kSBCDefaultDockAppBundleID,
            @"subtitle": @"Defaults to the Watusi WhatsApp duplicate." },
         @{ @"kind": @"button",  @"title": @"Choose Dock App…", @"action": @"sbc-dock-app-pick" },
+    ]];
+    [rows addObjectsFromArray:@[
         @{ @"kind": @"stepper", @"key": kSettingsSBCCols,       @"title": @"Home columns", @"min": @3, @"max": @7, @"default": @(kSBCDefaultCols) },
         @{ @"kind": @"stepper", @"key": kSettingsSBCRows,       @"title": @"Home rows", @"min": @4, @"max": @8, @"default": @(kSBCDefaultRows) },
+    ]];
+    if (pad) [rows addObjectsFromArray:@[
+        @{ @"kind": @"toggle",  @"key": kSettingsSBCLandscapeEnabled, @"title": @"Separate landscape grid",
+           @"subtitle": @"Off: landscape uses the portrait grid turned around." },
+        @{ @"kind": @"stepper", @"key": kSettingsSBCLandscapeCols, @"title": @"Landscape columns", @"min": @3, @"max": @10,
+           @"default": @(kSBCDefaultLandscapeCols), @"disabled": @(!ownLandscape) },
+        @{ @"kind": @"stepper", @"key": kSettingsSBCLandscapeRows, @"title": @"Landscape rows", @"min": @3, @"max": @8,
+           @"default": @(kSBCDefaultLandscapeRows), @"disabled": @(!ownLandscape) },
+    ]];
+    [rows addObjectsFromArray:@[
         @{ @"kind": @"toggle",  @"key": kSettingsSBCHideLabels, @"title": @"Hide icon labels" },
         @{ @"kind": @"toggle",  @"key": kSettingsSBCDockLabels, @"title": @"Show dock labels",
            @"disabled": @(hidingLabels),
@@ -16856,7 +16952,8 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
         @{ @"kind": @"stepper", @"key": kSettingsSBCFirstPageIcons, @"title": @"First page icons", @"min": @12, @"max": @49, @"default": @(kSBCDefaultFirstPageIcons) },
         @{ @"kind": @"stepper", @"key": kSettingsSBCOtherPageIcons, @"title": @"Other page icons", @"min": @12, @"max": @49, @"default": @(kSBCDefaultOtherPageIcons) },
         @{ @"kind": @"button",  @"title": @"Reset to Defaults", @"action": @"sbc-reset" },
-    ];
+    ]];
+    return rows;
 }
 
 - (void)presentSBCDockAppPicker
@@ -17611,14 +17708,21 @@ static const NSInteger kPasscodePreviewRow = 1;
     NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
     NSMutableArray *out = [NSMutableArray array];
     if (section == SectionSBC) {
-        [out addObject:@{@"title": @"Dock icons",       @"value": [@([d integerForKey:kSettingsSBCDockIcons])  stringValue]}];
-        [out addObject:@{@"title": @"Auto-add Dock app", @"value": [d boolForKey:kSettingsSBCAutoDockApp] ? @"On" : @"Off"}];
-        if ([d boolForKey:kSettingsSBCAutoDockApp]) {
-            [out addObject:@{@"title": @"Selected Dock app",
-                             @"value": [d stringForKey:kSettingsSBCDockAppBundleID] ?: kSBCDefaultDockAppBundleID}];
+        BOOL pad = settings_home_screen_rotates();
+        if (!pad) {
+            [out addObject:@{@"title": @"Dock icons",       @"value": [@([d integerForKey:kSettingsSBCDockIcons])  stringValue]}];
+            [out addObject:@{@"title": @"Auto-add Dock app", @"value": [d boolForKey:kSettingsSBCAutoDockApp] ? @"On" : @"Off"}];
+            if ([d boolForKey:kSettingsSBCAutoDockApp]) {
+                [out addObject:@{@"title": @"Selected Dock app",
+                                 @"value": [d stringForKey:kSettingsSBCDockAppBundleID] ?: kSBCDefaultDockAppBundleID}];
+            }
         }
         [out addObject:@{@"title": @"Home columns",     @"value": [@([d integerForKey:kSettingsSBCCols])        stringValue]}];
         [out addObject:@{@"title": @"Home rows",        @"value": [@([d integerForKey:kSettingsSBCRows])        stringValue]}];
+        if (pad && [d boolForKey:kSettingsSBCLandscapeEnabled]) {
+            [out addObject:@{@"title": @"Landscape columns", @"value": [@([d integerForKey:kSettingsSBCLandscapeCols]) stringValue]}];
+            [out addObject:@{@"title": @"Landscape rows",    @"value": [@([d integerForKey:kSettingsSBCLandscapeRows]) stringValue]}];
+        }
         [out addObject:@{@"title": @"Hide icon labels", @"value": [d boolForKey:kSettingsSBCHideLabels] ? @"On" : @"Off"}];
         [out addObject:@{@"title": @"Arrange pages", @"value": [d boolForKey:kSettingsSBCArrangePages] ? @"On" : @"Off"}];
         if ([d boolForKey:kSettingsSBCArrangePages]) {
@@ -17762,7 +17866,7 @@ static const NSInteger kPasscodePreviewRow = 1;
 
 - (NSArray<NSDictionary *> *)allTweakBundleRows
 {
-    NSArray<NSDictionary *> *rows = @[
+    return @[
         @{ @"title": @"Launch Options",     @"icon": @"bolt.fill",                          @"color": [UIColor systemRedColor],    @"section": @(SectionLaunch) },
         @{ @"title": @"SBCustomizer",       @"icon": @"square.grid.3x3.fill",                @"color": [UIColor systemBlueColor],   @"section": @(SectionSBC) },
         @{ @"title": @"StatBar",            @"icon": @"thermometer.medium",                  @"color": [UIColor systemRedColor],    @"section": @(SectionStatBar) },
@@ -17784,6 +17888,12 @@ static const NSInteger kPasscodePreviewRow = 1;
         @{ @"title": @"Powercuff",          @"icon": @"bolt.slash.fill",                     @"color": [UIColor systemOrangeColor], @"section": @(SectionPowercuff) },
         @{ @"title": @"Drag Coefficient",   @"icon": @"dial.medium.fill",                    @"color": [UIColor systemIndigoColor], @"section": @(SectionDragCoefficient) },
         @{ @"title": @"Home Layout Extras", @"icon": @"square.dashed.inset.filled",          @"color": [UIColor systemPurpleColor], @"section": @(SectionLayoutExtras) },
+    ];
+}
+
+- (NSArray<NSDictionary *> *)allOneTimeBundleRows
+{
+    NSArray<NSDictionary *> *rows = @[
         @{ @"title": @"Lock Screen Duration", @"icon": @"lock.rectangle.on.rectangle",       @"color": [UIColor systemIndigoColor], @"section": @(SectionLockScreenDuration) },
         @{ @"title": @"Automation Banners", @"icon": @"bell.slash.fill",      @"color": [UIColor systemOrangeColor], @"section": @(SectionAutomationBanners) },
         @{ @"title": @"Passcode Style",     @"icon": @"circle.grid.3x3.fill",                @"color": [UIColor systemPinkColor],   @"section": @(SectionPasscodeTheme) },
@@ -17928,7 +18038,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     return out;
 }
 
-// The two root lists are asked for by every data-source call (row counts,
+// The root lists are asked for by every data-source call (row counts,
 // section titles, header heights and each cell), and each answer used to
 // rebuild the row model of every detail page to decide which bundles to show:
 // about 25 full rebuilds for one reload of the root screen. They are now built
@@ -17938,6 +18048,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
 - (void)invalidateBundleRowsCache
 {
     _cachedTweakBundleRows = nil;
+    _cachedOneTimeBundleRows = nil;
     _cachedSystemBundleRows = nil;
 }
 
@@ -17964,6 +18075,16 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     return _cachedTweakBundleRows;
 }
 
+- (NSArray<NSDictionary *> *)oneTimeBundleRows
+{
+    if (!NSThread.isMainThread) return [self filterBundles:[self allOneTimeBundleRows]];
+    if (!_cachedOneTimeBundleRows) {
+        _cachedOneTimeBundleRows = [self filterBundles:[self allOneTimeBundleRows]];
+        [self scheduleBundleRowsCacheExpiry];
+    }
+    return _cachedOneTimeBundleRows;
+}
+
 - (NSArray<NSDictionary *> *)systemBundleRows
 {
     if (!NSThread.isMainThread) return [self filterBundles:[self allSystemBundleRows]];
@@ -17977,6 +18098,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
 - (NSArray<NSDictionary *> *)bundleRowsForRootSection:(RootSection)section
 {
     if (section == RootSectionTweakBundles)  return self.tweakBundleRows;
+    if (section == RootSectionOneTimeBundles) return self.oneTimeBundleRows;
     if (section == RootSectionInDev)        return self.inDevBundleRows;
     if (section == RootSectionSystemBundles) return self.systemBundleRows;
     return @[];
@@ -18004,6 +18126,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
         case RootSectionActions:
             return 5;
         case RootSectionTweakBundles:   return (NSInteger)self.tweakBundleRows.count;
+        case RootSectionOneTimeBundles: return (NSInteger)self.oneTimeBundleRows.count;
         case RootSectionInDev:         return (NSInteger)self.inDevBundleRows.count;
         case RootSectionSystemBundles:  return (NSInteger)self.systemBundleRows.count;
         case RootSectionLara:           return settings_device_supported() ? (NSInteger)self.laraRows.count : 0;
@@ -18021,6 +18144,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
         case RootSectionChangelog:      return self.changelogExpanded ? @"What's New" : nil;
         case RootSectionActions:        return @"Quick Actions";
         case RootSectionTweakBundles:   return self.tweakBundleRows.count   > 0 ? @"Tweaks" : nil;
+        case RootSectionOneTimeBundles: return self.oneTimeBundleRows.count > 0 ? @"One-Time Changes" : nil;
         case RootSectionInDev:         return self.inDevBundleRows.count   > 0 ? @"In Development" : nil;
         case RootSectionSystemBundles:  return self.systemBundleRows.count  > 0 ? @"System" : nil;
         case RootSectionLara:           return settings_device_supported() ? @"Lara" : nil;
@@ -18039,6 +18163,9 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section
 {
     if (!self.detailMode) {
+        if ((RootSection)section == RootSectionOneTimeBundles && self.oneTimeBundleRows.count > 0) {
+            return @"These save a change once, straight from their own page. They don't go through the queue or Apply Tweaks.";
+        }
         if ((RootSection)section == RootSectionInDev && self.inDevBundleRows.count > 0) {
             return @"These entries are not installable because they do not work yet. They remain visible so the unfinished settings/source paths are discoverable for anyone who wants to continue them.";
         }
@@ -18047,6 +18174,10 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     NSInteger s = self.underlyingSection;
     if (s == SectionLaunch) {
         return @"kexploit_opa334 runs once per app lifetime. Keep Alive applies only while Cyanide is minimized; an App Switcher kill still terminates the process.";
+    }
+    if (s == SectionSBC && settings_home_screen_rotates()) {
+        return [NSString stringWithFormat:@"A page holds as many icons as the portrait grid. If the landscape grid has fewer places, the last icons on a full page only appear in portrait. The iPad's Dock sizes itself. Page defaults are %ld icons on page one and %ld on later pages.",
+                (long)kSBCDefaultFirstPageIcons, (long)kSBCDefaultOtherPageIcons];
     }
     if (s == SectionSBC) {
         return [NSString stringWithFormat:@"Stock iOS defaults: dock %ld, columns %ld, rows %ld. The optional Dock app move runs after Dock expansion and before page arrangement; the Watusi WhatsApp duplicate is the initial selection. Page defaults are %ld icons on page one and %ld on later pages.",
@@ -18223,6 +18354,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
         if ((RootSection)section == RootSectionWarning) return CGFLOAT_MIN;
         if ((RootSection)section == RootSectionChangelog     && settings_changelog_entries().count == 0) return CGFLOAT_MIN;
         if ((RootSection)section == RootSectionTweakBundles  && self.tweakBundleRows.count  == 0) return CGFLOAT_MIN;
+        if ((RootSection)section == RootSectionOneTimeBundles && self.oneTimeBundleRows.count == 0) return CGFLOAT_MIN;
         if ((RootSection)section == RootSectionInDev        && self.inDevBundleRows.count  == 0) return CGFLOAT_MIN;
         if ((RootSection)section == RootSectionSystemBundles && self.systemBundleRows.count == 0) return CGFLOAT_MIN;
         if ((RootSection)section == RootSectionLara && !settings_device_supported()) return CGFLOAT_MIN;
@@ -20626,6 +20758,8 @@ void cyanide_present_contact(UIViewController *host)
                 break;
             case RootSectionTweakBundles:
                 return [self buildBundleCellWithRow:self.tweakBundleRows[indexPath.row] tableView:tableView];
+            case RootSectionOneTimeBundles:
+                return [self buildBundleCellWithRow:self.oneTimeBundleRows[indexPath.row] tableView:tableView];
             case RootSectionInDev:
                 return [self buildInDevCellWithRow:self.inDevBundleRows[indexPath.row] tableView:tableView];
             case RootSectionSystemBundles:
@@ -21440,7 +21574,9 @@ void cyanide_present_contact(UIViewController *host)
         };
         task = [UIApplication.sharedApplication beginBackgroundTaskWithName:name expirationHandler:endTask];
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            unsigned logSession = log_session_begin_if_none();
             BOOL ok = work();
+            log_session_finish(logSession);
             settings_post_actions_complete_async(ok, ok ? successText
                 : [NSString stringWithFormat:@"%@ failed. Check the log.", name]);
             dispatch_async(dispatch_get_main_queue(), endTask);
@@ -21573,8 +21709,9 @@ void cyanide_present_contact(UIViewController *host)
         }
         [self.tableView reloadData];
     }
-    if ([key isEqualToString:kSettingsRunAutoRetry]) {
-        // Grey out / re-enable the attempt-cap stepper immediately.
+    if ([key isEqualToString:kSettingsRunAutoRetry] ||
+        [key isEqualToString:kSettingsSBCLandscapeEnabled]) {
+        // Grey out / re-enable the dependent steppers immediately.
         [self.tableView reloadData];
     }
 
@@ -22478,12 +22615,9 @@ void cyanide_present_contact(UIViewController *host)
                 break;
             case RootSectionInDev:
             case RootSectionTweakBundles:
+            case RootSectionOneTimeBundles:
             case RootSectionSystemBundles: {
-                NSArray<NSDictionary *> *bundles = (RootSection)indexPath.section == RootSectionInDev
-                    ? self.inDevBundleRows
-                    : ((RootSection)indexPath.section == RootSectionTweakBundles
-                        ? self.tweakBundleRows
-                        : self.systemBundleRows);
+                NSArray<NSDictionary *> *bundles = [self bundleRowsForRootSection:(RootSection)indexPath.section];
                 NSDictionary *bundle = bundles[indexPath.row];
                 if ([bundle[@"custom"] isEqualToString:@"procmgr"]) {
                     [self.navigationController pushViewController:settings_make_process_viewer()

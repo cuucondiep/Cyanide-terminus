@@ -5230,6 +5230,13 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
         remote_call_note_init_failure(RemoteCallInitFailureOther, 0);
         return -1;
     }
+    // Every session in another app starts here. On an iOS beta Cyanide has no
+    // layout for them, and the older code below must not run either.
+    if (terminus_backend_file_tools_only()) {
+        log_user("[RC] Tweaks don't work on iOS betas yet. Nothing was changed.\n");
+        remote_call_note_init_failure(RemoteCallInitFailureOther, 0);
+        return -1;
+    }
     // A13 / 39-bit Terminus sessions use upstream's Legacy engine. Route them
     // here so every existing Cyanide caller (settings, tweak flows, the
     // self-test) gets the same init/destroy contract as the 42-bit Duo path.

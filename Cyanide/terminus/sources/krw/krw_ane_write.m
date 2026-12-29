@@ -269,12 +269,8 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
     const BOOL confirmedCompleted = _target.acceptsCompletedLoad &&
         !result.exceptionRaised && result.loaded &&
         result.programHandle != 0 && !result.loadError;
-    const BOOL s9Completed = _acceptsS9CompletedLoad &&
-        _target.hwxCPUSubtype == 9 && _target.zeroMapCount == 1 &&
-        !result.exceptionRaised && result.loaded &&
-        result.programHandle != 0 && !result.loadError;
     if (!h12Completed && !s6Completed && !h13Completed &&
-        !s9Completed && !confirmedCompleted &&
+        !confirmedCompleted &&
         ![self expectedFailResult:result op:@"zero64" error:error]) return NO;
     if (loadResult) *loadResult = result;
     return YES;
@@ -338,14 +334,10 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
         _target.writeLowPlane == 93 && !result.exceptionRaised &&
         result.loaded && result.programHandle != 0 &&
         result.numInputs == 7 && result.numOutputs == 1;
-    const BOOL s9Completed = _acceptsS9CompletedLoad &&
-        _target.hwxCPUSubtype == 9 && _target.zeroMapCount == 1 &&
-        !result.exceptionRaised && result.loaded &&
-        result.programHandle != 0 && !result.loadError;
     const BOOL confirmedCompleted = _target.acceptsCompletedLoad &&
         !result.exceptionRaised && result.loaded &&
         result.programHandle != 0 && !result.loadError;
-    if (!redirectCompleted && !s6Completed && !s9Completed &&
+    if (!redirectCompleted && !s6Completed &&
         !confirmedCompleted &&
         ![self expectedFailResult:result op:@"write64_max" error:error]) return NO;
     if (loadResult) *loadResult = result;
@@ -806,12 +798,8 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
 
     KRWModelLoadResult *result = [_transport loadModelData:model
         operation:KRWModelOperationExactWrite error:error];
-    const BOOL s9Completed = result && _acceptsS9CompletedLoad &&
-        _target.hwxCPUSubtype == 9 && _target.zeroMapCount == 1 &&
-        !result.exceptionRaised && result.loaded &&
-        result.programHandle != 0 && !result.loadError;
-    if (!result || (!s9Completed &&
-        ![self expectedFailResult:result op:@"write64_exact" error:error])) {
+    if (!result ||
+        ![self expectedFailResult:result op:@"write64_exact" error:error]) {
         _exactScratchReady = NO;
         if (!result && error && !*error) {
             [self fail:@"write64_exact transport failure" code:29 error:error];

@@ -9,7 +9,7 @@ def body(text, signature):
 
 # Only Terminus targets (27.0 to 27.2.1) are supported.
 supported = body(settings, "BOOL settings_device_supported(void)")
-assert re.findall(r"return (\w+);", supported) == ["YES", "YES", "NO"], supported
+assert re.findall(r"return (\w+);", supported) == ["YES", "NO"], supported
 may = body(settings, "BOOL settings_unsupported_may_change(void)")
 assert '@"27.0"' in may and '@"27.2.1"' in may
 # Root file calls stop on iOS 27; the shared launchd session (helper install) doesn't.

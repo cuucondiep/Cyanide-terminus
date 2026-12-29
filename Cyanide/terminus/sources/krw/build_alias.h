@@ -1,5 +1,5 @@
 //  build_alias.h
-//  iOS 27.0 phones that use their iOS 27.0.1 profile.
+//  iOS 27.0 devices that use their iOS 27.0.1 profile.
 
 #ifndef KRW_BUILD_ALIAS_H
 #define KRW_BUILD_ALIAS_H
@@ -10,11 +10,19 @@
 // iOS 27.0 (24A437) and its release candidate (24A435) carry the same
 // com.apple.kernel and ANE driver as 27.0.1 (24A446), byte for byte and at the
 // same addresses. Only unrelated drivers and metadata differ. That was checked
-// for exactly these phones, against Apple's kernelcaches, with
+// for exactly these devices, against Apple's kernelcaches, with
 // tools/terminus/compare_kernelcaches.py (see VALIDATION.md).
 //
+// iPhone 11 (iPhone12,1) on 27.2 is 24B119 as IPSW and OTA, and 24B120 as an
+// OTA-only build for phones updating from 27.0.x that appledb lists only with
+// a prerequisite build. Both carry the same kernelcache.release.iphone12b
+// (member sha256 b3704e21..., decoded kernel 8cc8eccc...), so 24B120 reads
+// and downloads the 24B119 image (Revealer-team/Terminus #62, run on a
+// physical iPhone12,1/24B120).
+//
 // Returns the build whose profile and offsets apply: 24A446 for those pairs,
-// otherwise the build passed in. Never use it to download a kernelcache.
+// 24B119 for iPhone12,1 on 24B120, otherwise the build passed in. Except for
+// 24B120, never use it to download a kernelcache.
 static inline const char *KRWOffsetsBuild(const char *machine,
                                           const char *build) {
     static const char *const kPhones[] = {
@@ -27,19 +35,25 @@ static inline const char *KRWOffsetsBuild(const char *machine,
     // Apple published no 24A435 firmware for these: the iPhone 18 Pro models
     // and the A13 iPhones (iPhone 11 family and SE 2). Their 24A437
     // kernelcaches match the 24A446 kernel and ANE driver.
-    static const char *const kPhones24A437Only[] = {
+    static const char *const kDevices24A437Only[] = {
         "iPhone19,2", "iPhone19,3", "iPhone19,7",
         "iPhone12,1", "iPhone12,3", "iPhone12,5", "iPhone12,8",
+        // iPad Air 5 (iPad13,17): 24A437 and 24A446 have byte-identical
+        // com.apple.kernel and AppleH11ANEInterface images. Apple published
+        // no 24A435 firmware for this iPad.
+        "iPad13,17",
     };
     if (!machine || !build) return build;
+    if (strcmp(machine, "iPhone12,1") == 0 &&
+        strcmp(build, "24B120") == 0) return "24B119";
     const int is437 = strcmp(build, "24A437") == 0;
     if (!is437 && strcmp(build, "24A435") != 0) return build;
     for (size_t i = 0; i < sizeof(kPhones) / sizeof(kPhones[0]); ++i) {
         if (strcmp(machine, kPhones[i]) == 0) return "24A446";
     }
-    for (size_t i = 0; is437 && i < sizeof(kPhones24A437Only) /
-                                    sizeof(kPhones24A437Only[0]); ++i) {
-        if (strcmp(machine, kPhones24A437Only[i]) == 0) return "24A446";
+    for (size_t i = 0; is437 && i < sizeof(kDevices24A437Only) /
+                                    sizeof(kDevices24A437Only[0]); ++i) {
+        if (strcmp(machine, kDevices24A437Only[i]) == 0) return "24A446";
     }
     return build;
 }
