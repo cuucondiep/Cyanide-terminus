@@ -404,7 +404,8 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
 }
 
 static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, double dateFontSize,
-                                               double xOffset, double yOffset, int colorMode)
+                                               double xOffset, double yOffset, int colorMode,
+                                               bool nativeDateMode)
 {
     uint64_t UIApplication = r_class("UIApplication");
     if (!r_is_objc_ptr(UIApplication)) return false;
@@ -442,9 +443,15 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, 
         if (strstr(existing, "h") != NULL) use24 = false;
         if (strstr(existing, "H") != NULL || strstr(existing, "k") != NULL) use24 = true;
     }
-    const char *format = showSeconds
+    const char *timeFormat = showSeconds
         ? (use24 ? "HH:mm:ss" : "h:mm:ss")
         : (use24 ? "HH:mm" : "h:mm");
+    char nativeFormat[64] = {0};
+    const char *format = timeFormat;
+    if (withDate && nativeDateMode) {
+        snprintf(nativeFormat, sizeof(nativeFormat), "%s\nEEEE d/M", timeFormat);
+        format = nativeFormat;
+    }
     uint64_t formatStr = r_nsstr_retained(format);
     if (!r_is_objc_ptr(formatStr)) return false;
 
@@ -478,7 +485,63 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, 
     uint64_t clockView = 0;
     bool dateOK = false;
     r_msg2_main(aggregator, "_updateTimeItems", 0, 0, 0, 0);
-    if (withDate) {
+    if (withDate && nativeDateMode) {
+        clockView = quickloader_find_statusbar_clock();
+        if (r_is_objc_ptr(clockView)) {
+            QLRemoteRect frame = {0};
+            bool haveFrame = r_msg2_main_struct_ret(clockView, "frame", &frame, sizeof(frame),
+                                                    NULL, 0, NULL, 0, NULL, 0, NULL, 0);
+            if (haveFrame) {
+                r_msg2_main(clockView, "setNumberOfLines:", 2, 0, 0, 0);
+                r_msg2_main(clockView, "setTextAlignment:", 1, 0, 0, 0);
+                if (r_responds_main(clockView, "setLineBreakMode:"))
+                    r_msg2_main(clockView, "setLineBreakMode:", 0, 0, 0, 0);
+                // Let UIKit size the same native label from its two-line
+                // formatter output rather than hard-coding a device geometry.
+                if (r_responds_main(clockView, "sizeToFit"))
+                    r_msg2_main(clockView, "sizeToFit", 0, 0, 0, 0);
+                uint64_t ancestor = r_msg2_main(clockView, "superview", 0, 0, 0, 0);
+                for (int depth = 1; depth <= 4 && r_is_objc_ptr(ancestor); depth++) {
+                    QLRemoteRect parentFrame = {0};
+                    bool hasParentFrame = r_msg2_main_struct_ret(
+                        ancestor, "frame", &parentFrame, sizeof(parentFrame),
+                        NULL, 0, NULL, 0, NULL, 0);
+                    bool clips = r_msg2_main(ancestor, "clipsToBounds", 0, 0, 0, 0) & 0xff;
+                    log_user("[SBSeconds] native parent depth=%d frame=%.1f,%.1f %.1fx%.1f clips=%d frame_ok=%d\n",
+                             depth, parentFrame.x, parentFrame.y, parentFrame.width,
+                             parentFrame.height, clips ? 1 : 0, hasParentFrame ? 1 : 0);
+                    ancestor = r_msg2_main(ancestor, "superview", 0, 0, 0, 0);
+                }
+                dateOK = r_last_main_ok();
+                QLRemoteRect finalFrame = {0};
+                bool haveFinalFrame = r_msg2_main_struct_ret(
+                    clockView, "frame", &finalFrame, sizeof(finalFrame),
+                    NULL, 0, NULL, 0, NULL, 0, NULL, 0);
+                uint64_t shown = r_msg2_main(clockView, "text", 0, 0, 0, 0);
+                char shownBuf[128] = {0};
+                if (r_is_objc_ptr(shown) &&
+                    r_read_nsstring(shown, shownBuf, sizeof(shownBuf))) {
+                    for (size_t i = 0; shownBuf[i]; i++)
+                        if (shownBuf[i] == '\n' || shownBuf[i] == '\r') shownBuf[i] = '|';
+                    log_user("[SBSeconds] native clock frame=%.1f,%.1f %.1fx%.1f lines=2 text='%s'\n",
+                             finalFrame.x, finalFrame.y, finalFrame.width, finalFrame.height, shownBuf);
+                } else {
+                    log_user("[SBSeconds] native clock frame=%.1f,%.1f %.1fx%.1f lines=2 text=(unreadable)\n",
+                             finalFrame.x, finalFrame.y, finalFrame.width, finalFrame.height);
+                }
+                dateOK = dateOK && haveFinalFrame;
+            }
+        }
+        uint64_t oldOverlayWin = 0;
+        uint64_t oldOverlay = quickloader_find_overlay_label(app, &oldOverlayWin);
+        if (r_is_objc_ptr(oldOverlay) && r_is_objc_ptr(oldOverlayWin))
+            r_msg2_main(oldOverlayWin, "setHidden:", 1, 0, 0, 0);
+        uint64_t oldInline = r_msg2_main(clockView, "viewWithTag:",
+                                         kQuickLoaderOldDateOverlayTag, 0, 0, 0);
+        if (r_is_objc_ptr(oldInline))
+            r_msg2_main(oldInline, "setHidden:", 1, 0, 0, 0);
+        log_user("[SBSeconds] native date layout=%s\n", dateOK ? "configured" : "clock-not-found");
+    } else if (withDate) {
         clockView = quickloader_find_statusbar_clock();
         if (r_is_objc_ptr(clockView)) {
             dateOK = quickloader_statusbar_date_overlay(clockView, dateFontSize,
@@ -502,7 +565,7 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, 
 
 static bool quickloader_statusbar_seconds_enable(void)
 {
-    return quickloader_statusbar_clock_enable(true, false, 11.0, 0.0, 0.0, 0);
+    return quickloader_statusbar_clock_enable(true, false, 11.0, 0.0, 0.0, 0, false);
 }
 
 static NSString * const kQuickLoaderHideHomeBarMaterialKitAssets =
@@ -1153,7 +1216,8 @@ bool quickloader_run_js_string(NSString *jsCode) {
         // Optional second line under the clock: "Th? Ba 29/12".
         context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date,
                                                  JSValue *dateFontSize, JSValue *xOffValue,
-                                                 JSValue *yOffValue, JSValue *colorModeValue) {
+                                                 JSValue *yOffValue, JSValue *colorModeValue,
+                                                 JSValue *nativeDateValue) {
             if (!quickloader_generation_is_active(runGeneration)) return @(NO);
             bool showSeconds = [seconds isUndefined] ? true : [seconds toBool];
             bool withDate = [date isUndefined] ? false : [date toBool];
@@ -1161,15 +1225,16 @@ bool quickloader_run_js_string(NSString *jsCode) {
             double xOffset = [xOffValue isUndefined] ? 0.0 : [xOffValue toDouble];
             double yOffset = [yOffValue isUndefined] ? 0.0 : [yOffValue toDouble];
             int colorMode = [colorModeValue isUndefined] ? 0 : [colorModeValue toInt32];
+            bool nativeDateMode = ![nativeDateValue isUndefined] && [nativeDateValue toBool];
             if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
             if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
             if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
             if (colorMode < 0 || colorMode > 4) colorMode = 0;
-            log_user("[SBSeconds] clock requested seconds=%d date=%d font=%.1f off=%.1f,%.1f color=%d\n",
+            log_user("[SBSeconds] clock requested seconds=%d date=%d font=%.1f off=%.1f,%.1f color=%d native=%d\n",
                      showSeconds ? 1 : 0, withDate ? 1 : 0, fontSize,
-                     xOffset, yOffset, colorMode);
+                     xOffset, yOffset, colorMode, nativeDateMode ? 1 : 0);
             return @(quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize,
-                                                        xOffset, yOffset, colorMode));
+                                                        xOffset, yOffset, colorMode, nativeDateMode));
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {

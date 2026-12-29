@@ -34,6 +34,15 @@ def main():
     assert "_shortTimeItemDateFormatter" in helper
     assert '"HH:mm:ss"' in helper and '"h:mm:ss"' in helper
     assert "EEEE d/M" in helper
+    assert 'snprintf(nativeFormat, sizeof(nativeFormat), "%s\\nEEEE d/M", timeFormat)' in helper
+    assert "if (withDate && nativeDateMode)" in helper
+    assert "setNumberOfLines:\", 2" in helper
+    assert 'r_responds_main(clockView, "sizeToFit")' in helper
+    assert "native parent depth=%d" in helper
+    assert "native clock frame=" in helper
+    assert "native date layout=%s" in helper
+    assert "150.0" not in helper and "38.0" not in helper
+    assert "if (clips)" not in helper
     assert '"vi_VN"' in helper
     assert '"STUIStatusBarStringView"' in helper
     assert '"UILabel"' in helper and "quickloader_find_any_clock_view" in helper
@@ -73,7 +82,8 @@ def main():
     assert "return @(quickloader_statusbar_seconds_enable());" in quick
     assert 'context[@"sb_clock_enable"]' in quick
     assert "quickloader_statusbar_clock_enable(showSeconds, withDate, fontSize," in quick
-    assert "xOffset, yOffset, colorMode" in quick
+    assert "xOffset, yOffset, colorMode, nativeDateMode" in quick
+    assert "nativeDateValue" in quick
     assert "dateFontSize" in quick and "colorModeValue" in quick
 
     print("PASS: native status bar seconds helper schedules one SpringBoard timer")
