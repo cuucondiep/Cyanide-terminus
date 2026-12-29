@@ -495,8 +495,9 @@ static double kstack_park(int n)
 static size_t sq_app_margin = SQ_APP_MARGIN;
 /* Some 8 GiB phones are jetsammed when the hold fills the whole app budget
  * (~6.5 GiB there), before the scan pays off. They hold a bounded share
- * instead: Terminus PR #34 (iPhone18,3) and #36 / Cyanide PR #10 (iPhone17,1),
- * run by their authors on the phones. 0 = no cap, fill to the margin. */
+ * instead: Terminus PR #50 (iPhone16,2), PR #34 (iPhone18,3) and #36 /
+ * Cyanide PR #10 (iPhone17,1), run by their authors on the phones.
+ * 0 = no cap, fill to the margin. */
 #define SQ_CAPPED_HOLD (2ull << 30)
 #define SQ_CAPPED_MARGIN (640ull << 20)
 static size_t sq_hold_max;
@@ -585,9 +586,12 @@ static size_t squeeze(void)
 	if (!avail)
 		return 0;
 	/* iPhone16,1 (15 Pro) was jetsammed near 5.4 GiB resident during the
-	 * initial fill (Terminus PR #33); keep more headroom on it. iPhone17,2
-	 * has the RAM and kernel layout of iPhone17,1 but no test report. Other
-	 * targets keep the 384 MiB default. */
+	 * initial fill (Terminus PR #33); keep more headroom on it. iPhone16,2
+	 * (15 Pro Max) has the same 8 GiB app budget and was jetsammed at ~6.3
+	 * GiB resident filling to the default margin, so it uses the capped
+	 * hold from Terminus PR #50. iPhone17,2 has the RAM and kernel layout
+	 * of iPhone17,1 but no test report. Other targets keep the 384 MiB
+	 * default. */
 	char machine[32] = {0};
 	size_t mlen = sizeof machine;
 	sq_app_margin = SQ_APP_MARGIN;
@@ -595,7 +599,8 @@ static size_t squeeze(void)
 	if (sysctlbyname("hw.machine", machine, &mlen, NULL, 0) == 0) {
 		if (strcmp(machine, "iPhone16,1") == 0) {
 			sq_app_margin = 1536ull << 20;
-		} else if (strcmp(machine, "iPhone17,1") == 0 ||
+		} else if (strcmp(machine, "iPhone16,2") == 0 ||
+			   strcmp(machine, "iPhone17,1") == 0 ||
 			   strcmp(machine, "iPhone17,2") == 0 ||
 			   strcmp(machine, "iPhone18,3") == 0) {
 			sq_app_margin = SQ_CAPPED_MARGIN;
