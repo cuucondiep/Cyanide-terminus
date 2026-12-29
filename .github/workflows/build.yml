@@ -14,10 +14,9 @@ concurrency:
 
 jobs:
   build:
-    # macos-26-intel is a standard GitHub-hosted runner with the same Xcode
-    # 26.6 / iphoneos26.5 SDK as macos-26, but it draws from Intel capacity.
-    # The arm64 pool frequently times out queued jobs after 15 minutes.
-    runs-on: macos-26-intel
+    # Standard GitHub-hosted macOS arm64 runner with Xcode 26.6 /
+    # iphoneos26.5 SDK. xcode-27 has no available hosted runners and stays queued.
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: Checkout
