@@ -66,6 +66,7 @@ jobs:
           - Proc lookup: verified allproc anchor for iPhone16,1/16,2 24A446; stale SpringBoard PID hints stay on the PID-hash miss path and fall back to the by-name walk from our own proc
           - QuickLoader: local .js tweaks on iOS 27 in one-shot safe mode (timers disabled, session released after Run; repo tweaks stay blocked)
           - Experimental native helper: QuickLoader JS sb_seconds_enable() adds seconds; sb_clock_enable(true, true) adds seconds plus a Vietnamese weekday/date line under the clock, driven by one NSTimer inside SpringBoard (active until respring)
+          - Experimental network speed helper: QuickLoader JS sb_net_speed_enable(interval, x, y, fontSize) shows download/upload speed in a small overlay label refreshed every 2s; off by default, stops on sb_net_speed_disable(), screen sleep pauses updates, and it requires Cyanide/Keep Alive to keep updating in the background
           - Built from commit ${GITHUB_SHA} on GitHub-hosted macOS (Xcode 26.6, iphoneos26.5 SDK)
 
           Download $(basename "$IPA") below and install with AltStore, Sideloadly, or TrollStore. This is an unsigned build from the cuucondiep fork, not an official upstream release. Verify on-device behavior before relying on it.

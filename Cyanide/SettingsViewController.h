@@ -4,6 +4,7 @@
 //
 
 #import <UIKit/UIKit.h>
+#import <stdbool.h>
 
 // Underlying section indices for the Settings tab and the detail-mode
 // SettingsViewController push (initWithUnderlyingSection:). Shared here so the
@@ -62,6 +63,11 @@ BOOL settings_krw_idle_detach_allowed(void);
 // poll from thrashing detach/reattach right after a background detach.
 BOOL settings_krw_reattach_suppressed(void);
 void settings_reattach_krw_for_foreground(void);
+
+// Experimental QuickLoader status-bar network speed overlay. It needs an open
+// SpringBoard RemoteCall session and a running live loop; off by default.
+bool settings_statusbar_netspeed_enable(double intervalSeconds, double x, double y, double fontSize);
+bool settings_statusbar_netspeed_disable(void);
 
 // File Browser listing options (both off by default; set from the browser's
 // options button).

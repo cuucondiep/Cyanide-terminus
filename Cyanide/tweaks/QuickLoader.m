@@ -181,6 +181,8 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate)
             QLRemoteRect rect = {0};
             if (r_msg2_main_struct_ret(clockView, "frame", &rect, sizeof(rect),
                                        NULL, 0, NULL, 0, NULL, 0, NULL, 0)) {
+                log_user("[SBSeconds] clock frame=%.1f,%.1f %.1fx%.1f\n",
+                         rect.x, rect.y, rect.width, rect.height);
                 double newW = rect.width < 88.0 ? 88.0 : rect.width;
                 double newH = rect.height < 30.0 ? 30.0 : rect.height;
                 double newX = rect.x + (rect.width - newW) / 2.0;
@@ -876,12 +878,31 @@ bool quickloader_run_js_string(NSString *jsCode) {
             return @(quickloader_statusbar_seconds_enable());
         };
 
-        // Optional second line under the clock: "Th? Ba 29/12".
+        // Optional second line under the clock: "Thứ Ba 29/12".
         context[@"sb_clock_enable"] = ^NSNumber*(JSValue *seconds, JSValue *date) {
             if (!quickloader_generation_is_active(runGeneration)) return @(NO);
             bool showSeconds = [seconds isUndefined] ? true : [seconds toBool];
             bool withDate = [date isUndefined] ? false : [date toBool];
             return @(quickloader_statusbar_clock_enable(showSeconds, withDate));
+        };
+
+        // Experimental separate network-speed overlay (down/up per second).
+        // Calls into SettingsViewController's live loop, so it keeps the
+        // SpringBoard session open until disabled or Cyanide is closed.
+        context[@"sb_net_speed_enable"] = ^NSNumber*(JSValue *interval,
+                                                     JSValue *x, JSValue *y, JSValue *fontSize) {
+            if (!quickloader_generation_is_active(runGeneration)) return @(NO);
+            double intervalSeconds = [interval isUndefined] ? 2.0 : [interval toDouble];
+            double px = [x isUndefined] ? 16.0 : [x toDouble];
+            double py = [y isUndefined] ? 42.0 : [y toDouble];
+            double size = [fontSize isUndefined] ? 8.0 : [fontSize toDouble];
+            log_user("[SBSeconds] network speed requested interval=%.1f x=%.1f y=%.1f font=%.1f\n",
+                     intervalSeconds, px, py, size);
+            return @(settings_statusbar_netspeed_enable(intervalSeconds, px, py, size));
+        };
+        context[@"sb_net_speed_disable"] = ^NSNumber*() {
+            if (!quickloader_generation_is_active(runGeneration)) return @(NO);
+            return @(settings_statusbar_netspeed_disable());
         };
 
         context[@"dz_zero_system_file_page"] = ^NSNumber*(NSString *path, JSValue *offsetValue) {

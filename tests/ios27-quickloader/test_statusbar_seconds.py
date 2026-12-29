@@ -36,6 +36,7 @@ def main():
     assert "EEEE d/M" in helper
     assert '"vi_VN"' in helper
     assert '"STUIStatusBarStringView"' in helper
+    assert "clock frame=%.1f,%.1f %.1fx%.1f" in helper
     assert 'setNumberOfLines:' in helper
     assert 'setTextAlignment:' in helper
     assert '"statusBarStateAggregator"' in helper
