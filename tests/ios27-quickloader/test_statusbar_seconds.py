@@ -43,17 +43,17 @@ def main():
     assert "setWindowLevel:" in helper
     assert "kQuickLoaderDateWindowLevel = 999999.0" in helper
     assert "systemFontOfSize:weight:" in helper
-    assert "setShadowColor:" in helper and "setShadowOffset:" in helper
+    assert '"setShadowColor:", 0,' in helper and "setShadowOffset:" not in helper
     assert "convertRect:toView:" in helper
     assert "clockPlausible" in helper
     assert "baseRect = clockPlausible ? clockFrame" in helper
     assert "xOffset" in helper and "yOffset" in helper
     assert "colorMode == 1" in helper and "colorMode == 2" in helper
-    assert "differenceBlendMode" in helper and "setCompositingFilter:" in helper
-    assert "quickloader_set_date_blend(overlayWin, colorMode == 0)" in helper
-    assert "quickloader_set_date_blend(label, false)" in helper
-    assert 'dateLayer, "setShadowRadius:"' in helper
-    assert 'dateLayer, "setShadowOpacity:"' in helper
+    assert "differenceBlendMode" not in helper
+    assert "quickloader_clear_date_effects(overlayWin)" in helper
+    assert "quickloader_clear_date_effects(label)" in helper
+    assert "float opacity = 0.0f" in helper
+    assert "colorMode == 0 || colorMode == 3" in helper
     assert '"labelColor"' in helper
     assert 'r_msg2_main(clockView, "textColor"' in helper
     assert "safeAreaInsets" in helper
