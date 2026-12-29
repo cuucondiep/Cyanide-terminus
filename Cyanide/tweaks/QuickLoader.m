@@ -158,6 +158,7 @@ static uint64_t quickloader_find_statusbar_clock(void)
 // kept alive.
 static const uint64_t kQuickLoaderDateOverlayTag = 99426;
 static const uint64_t kQuickLoaderOldDateOverlayTag = 99425;
+static const uint64_t kQuickLoaderDateEffectTag = 99427;
 static const double kQuickLoaderDateWindowLevel = 999999.0;
 
 static uint64_t quickloader_find_overlay_label(uint64_t app, uint64_t *outWindow)
@@ -186,6 +187,105 @@ static void quickloader_clear_date_effects(uint64_t view)
     float opacity = 0.0f;
     r_msg2_main_raw(layer, "setShadowOpacity:", &opacity, sizeof(opacity),
                     NULL, 0, NULL, 0, NULL, 0);
+}
+
+static bool quickloader_set_date_blend(uint64_t label, bool enabled)
+{
+    if (!r_is_objc_ptr(label)) return false;
+    uint64_t layer = r_msg2_main(label, "layer", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(layer)) return false;
+    if (!enabled) {
+        r_msg2_main(layer, "setCompositingFilter:", 0, 0, 0, 0);
+        return r_last_main_ok();
+    }
+    uint64_t typeStr = r_nsstr_retained("differenceBlendMode");
+    if (!r_is_objc_ptr(typeStr)) return false;
+    uint64_t filter = 0;
+    uint64_t CAFilter = r_class("CAFilter");
+    if (r_is_objc_ptr(CAFilter)) {
+        filter = r_msg2_main(CAFilter, "filterWithType:", typeStr, 0, 0, 0);
+    }
+    bool ok = false;
+    if (r_is_objc_ptr(filter)) {
+        r_msg2_main(layer, "setCompositingFilter:", filter, 0, 0, 0);
+        ok = r_last_main_ok();
+    } else {
+        r_msg2_main(layer, "setCompositingFilter:", typeStr, 0, 0, 0);
+        ok = r_last_main_ok();
+    }
+    r_msg2(typeStr, "release", 0, 0, 0, 0);
+    return ok;
+}
+
+static void quickloader_set_effect_double(uint64_t effect, const char *selName, double value)
+{
+    if (!r_is_objc_ptr(effect) || !selName || !r_responds_main(effect, selName)) return;
+    r_msg2_main_raw(effect, selName, &value, sizeof(value),
+                    NULL, 0, NULL, 0, NULL, 0);
+}
+
+// colorMode 5 uses a zero-radius visual-effect backdrop in the overlay window.
+// A white label with difference blending may then invert against the sampled
+// app pixels without a timer, RemoteCall loop or persistent session. This is
+// experimental: assignment success does not prove the compositor samples the
+// backdrop, so it remains an explicit opt-in mode.
+static bool quickloader_apply_date_backdrop(uint64_t overlayWin, uint64_t label,
+                                            double width, double height, bool enabled)
+{
+    if (!r_is_objc_ptr(overlayWin) || !r_is_objc_ptr(label)) return false;
+    uint64_t effectView = r_msg2_main(overlayWin, "viewWithTag:",
+                                      kQuickLoaderDateEffectTag, 0, 0, 0);
+    double frame[4] = { 0.0, 0.0, width, height };
+    if (enabled) {
+        uint64_t contentView = 0;
+        if (!r_is_objc_ptr(effectView)) {
+            uint64_t effectClass = r_class("_UICustomBlurEffect");
+            if (!r_is_objc_ptr(effectClass)) effectClass = r_class("UIBlurEffect");
+            uint64_t viewClass = r_class("UIVisualEffectView");
+            if (!r_is_objc_ptr(effectClass) || !r_is_objc_ptr(viewClass)) return false;
+            uint64_t effect = r_msg2_main(effectClass, "effectWithStyle:", 0, 0, 0, 0);
+            if (!r_is_objc_ptr(effect)) return false;
+            quickloader_set_effect_double(effect, "setBlurRadius:", 0.01);
+            quickloader_set_effect_double(effect, "setSaturationDeltaFactor:", 1.0);
+            quickloader_set_effect_double(effect, "setScale:", 1.0);
+            quickloader_set_effect_double(effect, "setColorTintAlpha:", 0.0);
+            quickloader_set_effect_double(effect, "setGrayscaleTintAlpha:", 0.0);
+            quickloader_set_effect_double(effect, "setDarkeningTintAlpha:", 0.0);
+            quickloader_set_effect_double(effect, "setColorBurnTintAlpha:", 0.0);
+            uint64_t alloc = r_msg2_main(viewClass, "alloc", 0, 0, 0, 0);
+            effectView = r_is_objc_ptr(alloc)
+                ? r_msg2_main(alloc, "initWithEffect:", effect, 0, 0, 0) : 0;
+            if (!r_is_objc_ptr(effectView)) return false;
+            r_msg2_main(effectView, "setTag:", kQuickLoaderDateEffectTag, 0, 0, 0);
+            r_msg2_main(effectView, "setUserInteractionEnabled:", 0, 0, 0, 0);
+            r_msg2_main_raw(effectView, "setFrame:", frame, sizeof(frame),
+                            NULL, 0, NULL, 0, NULL, 0);
+            r_msg2_main(overlayWin, "addSubview:", effectView, 0, 0, 0);
+            contentView = r_msg2_main(effectView, "contentView", 0, 0, 0, 0);
+            if (!r_is_objc_ptr(contentView)) return false;
+            r_msg2_main(label, "removeFromSuperview", 0, 0, 0, 0);
+            r_msg2_main(contentView, "addSubview:", label, 0, 0, 0);
+        } else {
+            contentView = r_msg2_main(effectView, "contentView", 0, 0, 0, 0);
+            if (!r_is_objc_ptr(contentView)) return false;
+        }
+        r_msg2_main_raw(effectView, "setFrame:", frame, sizeof(frame),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main_raw(label, "setFrame:", frame, sizeof(frame),
+                        NULL, 0, NULL, 0, NULL, 0);
+        r_msg2_main(overlayWin, "bringSubviewToFront:", effectView, 0, 0, 0);
+        return r_last_main_ok();
+    }
+    if (r_is_objc_ptr(effectView)) {
+        r_msg2_main(label, "removeFromSuperview", 0, 0, 0, 0);
+        r_msg2_main(overlayWin, "addSubview:", label, 0, 0, 0);
+        r_msg2_main(effectView, "setHidden:", 1, 0, 0, 0);
+        r_msg2_main(effectView, "removeFromSuperview", 0, 0, 0, 0);
+        double labelFrame[4] = { 0.0, 0.0, width, height };
+        r_msg2_main_raw(label, "setFrame:", labelFrame, sizeof(labelFrame),
+                        NULL, 0, NULL, 0, NULL, 0);
+    }
+    return r_last_main_ok();
 }
 
 static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSize,
@@ -232,7 +332,7 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
     if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
     if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
     if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
-    if (colorMode < 0 || colorMode > 4) colorMode = 0;
+    if (colorMode < 0 || colorMode > 5) colorMode = 0;
     double overlayW = 104.0;
     double overlayH = fontSize + 4.0;
     double overlayX = baseRect.x + (baseRect.width - overlayW) / 2.0 + xOffset;
@@ -331,14 +431,20 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
         quickloader_clear_date_effects(label);
         quickloader_clear_date_effects(overlayWin);
     }
+    bool backdropMode = (colorMode == 5);
+    bool backdropOK = quickloader_apply_date_backdrop(overlayWin, label,
+                                                      overlayW, overlayH, backdropMode);
+    if (!backdropMode || !backdropOK) quickloader_set_date_blend(label, false);
+    bool blendApplied = backdropMode && backdropOK && quickloader_set_date_blend(label, true);
     r_msg2_main(label, "setShadowColor:", 0, 0, 0, 0);
     // Keep labelColor dynamic so UIKit resolves it on appearance changes.
     uint64_t textColor = 0;
-    if (colorMode == 1 && r_is_objc_ptr(UIColor)) {
+    if ((colorMode == 1 || (backdropMode && backdropOK)) && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "whiteColor", 0, 0, 0, 0);
     } else if (colorMode == 2 && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "blackColor", 0, 0, 0, 0);
-    } else if ((colorMode == 0 || colorMode == 3) && r_is_objc_ptr(UIColor)) {
+    } else if ((colorMode == 0 || colorMode == 3 ||
+                (colorMode == 5 && !backdropOK)) && r_is_objc_ptr(UIColor)) {
         textColor = r_msg2_main(UIColor, "labelColor", 0, 0, 0, 0);
     } else {
         textColor = r_msg2_main(clockView, "textColor", 0, 0, 0, 0);
@@ -362,9 +468,15 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
                     NULL, 0, NULL, 0, NULL, 0);
     r_msg2_main(label, "setText:", textObj, 0, 0, 0);
     r_msg2_main(overlayWin, "setHidden:", 0, 0, 0, 0);
-    r_msg2_main(overlayWin, "bringSubviewToFront:", label, 0, 0, 0);
+    uint64_t frontView = label;
+    if (backdropMode && backdropOK) {
+        uint64_t effectView = r_msg2_main(overlayWin, "viewWithTag:",
+                                          kQuickLoaderDateEffectTag, 0, 0, 0);
+        if (r_is_objc_ptr(effectView)) frontView = effectView;
+    }
+    r_msg2_main(overlayWin, "bringSubviewToFront:", frontView, 0, 0, 0);
     bool ok = r_last_main_ok();
-    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f base=%.1f,%.1f %.1fx%.1f conv=%d,%.1f,%.1f,%.1fx%.1f top=%.1f font=%.1f off=%.1f,%.1f color=%d text='%s'\n",
+    log_user("[SBSeconds] date overlay %s label=0x%llx win=0x%llx frame=%.1f,%.1f %.0fx%.0f base=%.1f,%.1f %.1fx%.1f conv=%d,%.1f,%.1f,%.1fx%.1f top=%.1f font=%.1f off=%.1f,%.1f color=%d backdrop=%d/%d text='%s'\n",
              created ? "installed" : "updated",
              (unsigned long long)label, (unsigned long long)overlayWin,
              overlayX, overlayY, overlayW, overlayH,
@@ -372,6 +484,7 @@ static bool quickloader_statusbar_date_overlay(uint64_t clockView, double fontSi
              converted ? 1 : 0, convertedRect.x, convertedRect.y,
              convertedRect.width, convertedRect.height,
              topArea, fontSize, xOffset, yOffset, colorMode,
+             backdropOK ? 1 : 0, blendApplied ? 1 : 0,
              todayText.UTF8String ?: "");
     r_msg2(textObj, "release", 0, 0, 0, 0);
     if (!ok) return false;
@@ -1229,7 +1342,7 @@ bool quickloader_run_js_string(NSString *jsCode) {
             if (!(fontSize >= 8.0) || fontSize > 14.0) fontSize = 11.0;
             if (!(xOffset >= -80.0) || xOffset > 80.0) xOffset = 0.0;
             if (!(yOffset >= -40.0) || yOffset > 40.0) yOffset = 0.0;
-            if (colorMode < 0 || colorMode > 4) colorMode = 0;
+            if (colorMode < 0 || colorMode > 5) colorMode = 0;
             log_user("[SBSeconds] clock requested seconds=%d date=%d font=%.1f off=%.1f,%.1f color=%d native=%d\n",
                      showSeconds ? 1 : 0, withDate ? 1 : 0, fontSize,
                      xOffset, yOffset, colorMode, nativeDateMode ? 1 : 0);

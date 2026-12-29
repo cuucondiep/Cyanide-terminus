@@ -58,7 +58,13 @@ def main():
     assert "baseRect = clockPlausible ? clockFrame" in helper
     assert "xOffset" in helper and "yOffset" in helper
     assert "colorMode == 1" in helper and "colorMode == 2" in helper
-    assert "differenceBlendMode" not in helper
+    assert "colorMode == 5" in helper and "colorMode > 5" in helper
+    assert "differenceBlendMode" in helper
+    assert "quickloader_set_date_blend" in helper
+    assert "kQuickLoaderDateEffectTag = 99427" in helper
+    assert '"UIVisualEffectView"' in helper and '"_UICustomBlurEffect"' in helper
+    assert "quickloader_apply_date_backdrop" in helper
+    assert '"setBlurRadius:"' in helper and '"setColorTintAlpha:"' in helper
     assert "quickloader_clear_date_effects(overlayWin)" in helper
     assert "quickloader_clear_date_effects(label)" in helper
     assert "float opacity = 0.0f" in helper
@@ -69,6 +75,7 @@ def main():
     assert "viewWithTag:" in helper
     assert '"addSubview:"' in helper
     assert "date overlay %s" in helper
+    assert "backdrop=%d/%d" in helper
     assert 'r_invoke_after_delay(label, "setText:"' in helper
     assert "date overlay daily updates scheduled=%d" in helper
     assert "date overlay=%s" in helper
