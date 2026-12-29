@@ -505,7 +505,7 @@ static bool quickloader_statusbar_clock_enable(bool showSeconds, bool withDate, 
                     QLRemoteRect parentFrame = {0};
                     bool hasParentFrame = r_msg2_main_struct_ret(
                         ancestor, "frame", &parentFrame, sizeof(parentFrame),
-                        NULL, 0, NULL, 0, NULL, 0);
+                        NULL, 0, NULL, 0, NULL, 0, NULL, 0);
                     bool clips = r_msg2_main(ancestor, "clipsToBounds", 0, 0, 0, 0) & 0xff;
                     log_user("[SBSeconds] native parent depth=%d frame=%.1f,%.1f %.1fx%.1f clips=%d frame_ok=%d\n",
                              depth, parentFrame.x, parentFrame.y, parentFrame.width,
