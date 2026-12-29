@@ -21,6 +21,18 @@
 
 extern uint64_t r_nsstr_retained(const char *str);
 
+// iOS 27 safety: QuickLoader scripts run once and release the SpringBoard
+// session after Run. Timers would keep the Duo/Keep Alive session pinned,
+// which caused memory pressure and battery drain in live-tweak testing.
+static bool quickloader_ios27_safe_mode(void) {
+    static bool safe;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        safe = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27;
+    });
+    return safe;
+}
+
 static NSString * const kQuickLoaderHideHomeBarMaterialKitAssets =
     @"/System/Library/PrivateFrameworks/MaterialKit.framework/Assets.car";
 
@@ -469,6 +481,10 @@ bool quickloader_apply_in_session() {
     BOOL hasRepoPackage = activeRepoURL.length > 0 && activeTweakID.length > 0;
 
     if (hasRepoPackage) {
+        if (quickloader_ios27_safe_mode()) {
+            log_user("[QuickLoader] iOS 27 safe mode only runs a local .js file; repo tweaks stay disabled.\n");
+            return false;
+        }
         log_user("[QuickLoader] Active session detected. Checking selected repo package: %s...\n",
                  (activeName.length ? activeName : activeTweakID).UTF8String);
         if (!quickloader_refresh_active_repo_tweak()) {
@@ -523,7 +539,12 @@ bool quickloader_apply_in_session() {
         } else {
             log_user("[QuickLoader] Executing user-provided JS file...\n");
         }
-        return quickloader_run_js_string(savedJS);
+        bool runOK = quickloader_run_js_string(savedJS);
+        if (runOK && quickloader_ios27_safe_mode()) {
+            log_user("[QuickLoader] iOS 27 safe mode: one-shot script finished; releasing JS context.\n");
+            quickloader_stop_in_session();
+        }
+        return runOK;
     } else {
         log_user("[QuickLoader] No JS file loaded.\n");
     }
@@ -563,6 +584,14 @@ bool quickloader_run_js_string(NSString *jsCode) {
         // RemoteCall state is single-session by design.
         context[@"setInterval"] = ^JSValue*(JSValue *func, JSValue *delay) {
             if (!quickloader_generation_is_active(runGeneration)) return [JSValue valueWithInt32:0 inContext:[JSContext currentContext]];
+            if (quickloader_ios27_safe_mode()) {
+                static BOOL loggedInterval;
+                if (!loggedInterval) {
+                    loggedInterval = YES;
+                    log_user("[QuickLoader] Timers are disabled in iOS 27 safe mode (one-shot scripts only).\n");
+                }
+                return [JSValue valueWithInt32:0 inContext:[JSContext currentContext]];
+            }
             int tId = quickloader_next_timer_id(runGeneration);
             if (tId == 0) return [JSValue valueWithInt32:0 inContext:[JSContext currentContext]];
             uint64_t ms = [delay toUInt32];
@@ -595,6 +624,14 @@ bool quickloader_run_js_string(NSString *jsCode) {
 
         context[@"setTimeout"] = ^JSValue*(JSValue *func, JSValue *delay) {
             if (!quickloader_generation_is_active(runGeneration)) return [JSValue valueWithInt32:0 inContext:[JSContext currentContext]];
+            if (quickloader_ios27_safe_mode()) {
+                static BOOL loggedTimeout;
+                if (!loggedTimeout) {
+                    loggedTimeout = YES;
+                    log_user("[QuickLoader] Timers are disabled in iOS 27 safe mode (one-shot scripts only).\n");
+                }
+                return [JSValue valueWithInt32:0 inContext:[JSContext currentContext]];
+            }
             int tId = quickloader_next_timer_id(runGeneration);
             if (tId == 0) return [JSValue valueWithInt32:0 inContext:[JSContext currentContext]];
             uint64_t ms = [delay toUInt32];

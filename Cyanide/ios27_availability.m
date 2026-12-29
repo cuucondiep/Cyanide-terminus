@@ -42,7 +42,8 @@ NSString *ios27_unavailable_key(NSString *enabledKey)
             kSettingsLiveWPEnabled:          kLive,
             kSettingsStageStripEnabled:      kLive,
             kSettingsFastLockXLiteEnabled:   kLive,
-            kSettingsQuickLoaderEnabled:     kLive,
+            // QuickLoader runs local one-shot JS in iOS 27 safe mode: timers
+            // stay disabled and the SpringBoard session closes after Run.
             kSettingsRepoTweaksEnabled:      kLive,
             kSettingsPowercuffEnabled:          kProcess,   // thermalmonitord
             kSettingsCarPlayWithoutSiriEnabled: kProcess,   // CarPlay

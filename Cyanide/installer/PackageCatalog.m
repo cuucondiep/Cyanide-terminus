@@ -94,6 +94,7 @@ static NSString *catalog_ios27_reason(Package *pkg)
             if (tweakAuthor.length > 0) pkg.author = tweakAuthor;
             NSString *rawScript = [d stringForKey:repotweaks_script_defaults_key(url, tweakID)];
             NSString *unsupportedReason = repotweaks_unsupported_reason(tweak) ?:
+                ios27_unavailable_key(kSettingsRepoTweaksEnabled) ?:
                 ios27_unavailable_key(pkg.repoNativeEnabledKey ?: kSettingsQuickLoaderEnabled);
             if (unsupportedReason.length > 0) {
                 pkg.installDisabledReason = unsupportedReason;
