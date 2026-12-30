@@ -11,6 +11,7 @@
 #import <CoreLocation/CoreLocation.h>
 #import <math.h>
 #import "LogTextView.h"
+#import "Localization/CyanideLanguage.h"
 
 typedef NS_ENUM(NSInteger, CyanideNiceBarTrafficRange) {
     CyanideNiceBarTrafficRangeWeek = 0,
@@ -150,7 +151,7 @@ typedef NS_ENUM(NSInteger, CyanideNiceBarTrafficRange) {
                      items:(NSArray<CyanideNiceBarTrafficItem *> *)items
 {
     self.summaryLabel.text = title;
-    self.detailLabelView.text = [NSString stringWithFormat:@"Total %@", nicebarlite_format_traffic_bytes(total)];
+    self.detailLabelView.text = [NSString stringWithFormat:CyanideLocalized(@"Total %@"), nicebarlite_format_traffic_bytes(total)];
     self.chartView.items = items;
 }
 
@@ -282,7 +283,7 @@ typedef NS_ENUM(NSInteger, CyanideNiceBarTrafficRange) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
 {
-    if (section == 2) return self.selectedRange == CyanideNiceBarTrafficRangeYear ? @"Monthly Details" : @"Daily Details";
+    if (section == 2) return CyanideLocalized(self.selectedRange == CyanideNiceBarTrafficRangeYear ? @"Monthly Details" : @"Daily Details");
     return nil;
 }
 
@@ -516,7 +517,7 @@ static NSArray<NSDictionary<NSString *, NSString *> *> *CyanideNiceBarTimePreset
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
 {
-    return self.sectionTitles[(NSUInteger)section];
+    return CyanideLocalized(self.sectionTitles[(NSUInteger)section]);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
@@ -581,7 +582,7 @@ static NSArray<NSDictionary<NSString *, NSString *> *> *CyanideNiceBarTimePreset
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
 {
-    return section == 0 ? @"System Item" : @"Thermal State Language";
+    return CyanideLocalized(section == 0 ? @"System Item" : @"Thermal State Language");
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath

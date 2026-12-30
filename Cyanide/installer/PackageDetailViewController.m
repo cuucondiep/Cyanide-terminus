@@ -674,7 +674,7 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
 {
     NSString *msg = [NSString stringWithFormat:
         @"%@ has configurable options. Set them up first so the tweak applies with your preferences on the first activation.",
-        self.package.name];
+        CyanideLocalized(self.package.name)];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Customize Before Activating?"
                                                                    message:msg
                                                             preferredStyle:UIAlertControllerStyleAlert];
@@ -885,12 +885,12 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section
 {
     if ([self sectionAtIndex:section] == PackageDetailSectionAction) {
-        return @"Settings can be changed before or after activation.";
+        return CyanideLocalized(@"Settings can be changed before or after activation.");
     }
     if ([self sectionAtIndex:section] == PackageDetailSectionRepoOptions) {
-        return self.package.repoTweakUsesQuickLoader
+        return CyanideLocalized(self.package.repoTweakUsesQuickLoader
             ? @"Saved here before install; QuickLoader applies these values when the queued package runs."
-            : @"Saved here before install; Cyanide applies these values through the native package backend.";
+            : @"Saved here before install; Cyanide applies these values through the native package backend.");
     }
     return nil;
 }
@@ -1116,8 +1116,8 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
                                               reuseIdentifier:@"ActionCell"];
             }
             cell.textLabel.text = [self isDirectToolPackage]
-                ? [NSString stringWithFormat:@"Open %@", self.package.name]
-                : [NSString stringWithFormat:@"Customize %@", self.package.name];
+                ? [NSString stringWithFormat:CyanideLocalized(@"Open %@"), CyanideLocalized(self.package.name)]
+                : [NSString stringWithFormat:CyanideLocalized(@"Customize %@"), CyanideLocalized(self.package.name)];
             cell.textLabel.textColor = self.view.tintColor;
             cell.textLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightSemibold];
             cell.detailTextLabel.text = [self isDirectToolPackage]
