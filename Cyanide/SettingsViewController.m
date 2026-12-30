@@ -1902,6 +1902,7 @@ static void settings_notify_remote_call_state_changed(void);
 static void settings_notify_remote_call_state_changed_preserving_applied(BOOL preserveApplied);
 static void settings_request_all_live_loops_stop(const char *reason);
 static void settings_clear_hide_home_bar_respring_pending(void);
+static void settings_terminus_close_for_background(void);
 
 static BOOL settings_should_log_statbar_tick(NSUInteger tick) {
     // One-shot: log the very first tick so the user can see the loop took
@@ -2124,6 +2125,16 @@ static BOOL settings_refresh_screen_lock_state(const char *reason)
     return old != newValue;
 }
 
+// True while iOS may suspend us: backgrounded, screen blanked, or a
+// background/screen-lock close was explicitly requested (the app delegate's
+// background callback can fire before g_app_in_background is raised).
+static volatile int g_terminus_close_requested = 0;
+static BOOL settings_terminus_suspend_close_needed(void)
+{
+    return g_terminus_close_requested || g_app_in_background ||
+           !settings_screen_awake_cached();
+}
+
 // Detach the KRW sockets to launchd when the screen sleeps and re-make them on
 // wake. This is the real sleep/wake signal for Cyanide (keep-alive keeps the app
 // running through a screen lock, so applicationDidEnterBackground does NOT fire).
@@ -2144,6 +2155,14 @@ static void settings_krw_follow_screen_transition(void)
     if (prev == now) return;   // no transition
 
     if (now == 0) {
+        // iOS 27 Terminus: screen lock is a suspend boundary even when Keep
+        // Alive means didEnterBackground never fires. Stop live tweaks, close
+        // the Duo session and release the carrier under a background-task
+        // assertion before iOS can suspend us.
+        if (terminus_backend_is_active() && !terminus_backend_is_helper_client()) {
+            settings_detach_krw_for_background();
+            return;
+        }
         // Screen asleep: hand the primitive to launchd BEFORE the app suspends,
         // so it survives screen-off. Do it even on the FIRST observation
         // (prev < 0): a suspended app holding live socket fds loses the primitive
@@ -2184,10 +2203,11 @@ static void settings_krw_follow_screen_transition(void)
                 settings_detach_krw_for_background();
             });
         }
-    } else if (prev == 0) {
-        // Screen awake after a sleep we saw. (A no-op today; the next kernel
-        // access re-makes the fds. Skipped on first observation.)
-
+    } else {
+        // Screen awake after a sleep (or first observation): nothing to close.
+        // The next kernel access re-makes the fds. The close request stays
+        // until Cyanide actually becomes active again: the screen can wake on
+        // the lock screen while the app is still suspended-eligible.
     }
 }
 
@@ -4199,7 +4219,20 @@ static void settings_install_terminus_helper_for_background(void)
 // Drain app-owned remote calls, then arrange Terminus helper recovery.
 void settings_detach_krw_for_background(void)
 {
-    if (!g_kexploit_done) return;
+    if (!g_kexploit_done && !terminus_backend_is_active()) return;
+
+    // iOS 27 Terminus: a suspended app is killed without teardown, and an open
+    // carrier socket queue panics the kernel in sbflush. Stop live tweaks, close
+    // the Duo SpringBoard session and shut the kernel session down before iOS
+    // can suspend us. The close worker owns the fastkill teardown, the session
+    // stop and the carrier release under one background-task assertion. The
+    // helper path is left alone so a persistent session is never torn down
+    // from under its owner.
+    if (terminus_backend_is_active() && !terminus_backend_is_helper_client()) {
+        settings_terminus_close_for_background();
+        return;
+    }
+
     excport_teardown_bypass_begin("background-detach");
     if (kFastKillTeardownOnBackground)
         pm_teardown_fastkill_session_for_terminate("backgrounding/screen-blank");
@@ -7503,52 +7536,162 @@ static void settings_keepalive_idle_watch(uint64_t generation, NSUInteger idleCh
 
 // iOS 27: kernel access changes a socket queue of this process, and only
 // krw_deinit puts it back. iOS ends a suspended app without telling it; the
-// kernel then closes that socket and panics (sbflush, uipc_socket2.c). So give
-// kernel access up before Cyanide is suspended, once nothing uses it.
-static const int64_t kTerminusBackgroundGraceSeconds = 10;   // short app switches keep it
-static _Atomic uint64_t g_terminus_background_generation = 0;
+// kernel then closes that socket and panics (sbflush, uipc_socket2.c). So stop
+// live tweaks, close the Duo SpringBoard session (preserving one-shot static
+// tweaks) and shut kernel access down before Cyanide is suspended, on both
+// backgrounding and screen lock.
+static volatile int g_terminus_close_worker_active = 0;
+
+// Caller holds the action slot (g_settings_actions_running == kSettingsLockAction)
+// so no run/action can use the session while it is torn down.
+static BOOL settings_terminus_close_carrier_with_action_slot(const char *reason)
+{
+    if (!terminus_backend_is_active() || terminus_backend_is_helper_client()) return YES;
+    const char *why = reason ?: "background/screen-lock";
+
+    // Stop every live tweak loop first; nothing may issue new RemoteCalls
+    // while the Duo session and the carrier are torn down.
+    settings_request_all_live_loops_stop(why);
+    settings_end_statbar_background_task_async(why);
+    settings_wait_live_loops_stopped_for_switch(why);
+    if (settings_any_registered_live_loop_running()) {
+        printf("[SETTINGS] %s: live loops still stopping; carrier kept for retry\n", why);
+        return NO;
+    }
+    remote_call_request_stop(why);
+    if (!remote_call_detach_gate_acquire(4000, why)) {
+        printf("[SETTINGS] %s: RemoteCall still in flight; carrier kept for retry\n", why);
+        return NO;
+    }
+
+    BOOL closed = NO;
+    @try {
+        if (remote_call_helper_unaccounted_count() != 0) {
+            printf("[SETTINGS] %s: helper still in kernel; carrier kept for retry\n", why);
+            return NO;
+        }
+        excport_teardown_bypass_begin("background carrier close");
+        @try {
+            if (kFastKillTeardownOnBackground)
+                pm_teardown_fastkill_session_for_terminate(why);
+            @synchronized (settings_rc_lock()) {
+                if (g_springboard_rc_ready) {
+                    // Preserve one-shot static tweaks: they live in SpringBoard
+                    // and do not need our session or carrier to stay applied.
+                    settings_destroy_springboard_remote_call_locked_internal_ex(why, NO, YES);
+                }
+                // Drop cached SpringBoard remote pointers from the session
+                // even though the applied markers stay for static tweaks.
+                settings_forget_springboard_tweak_state_locked();
+            }
+            closed = kernel_session_shutdown();
+            g_kexploit_done = NO;
+            g_springboard_rc_ready = 0;
+            g_springboard_sandbox_escaped = 0;
+            kutils_reset_self_cache();
+            settings_notify_remote_call_state_changed_preserving_applied(YES);
+            printf("[SETTINGS] %s: carrier closed=%d (SpringBoard session stopped, static tweaks kept)\n",
+                   why, closed);
+        } @finally {
+            excport_teardown_bypass_end("background carrier close");
+        }
+    } @finally {
+        remote_call_detach_gate_release(why);
+    }
+    // A failed krw_deinit still clears the backend (cleanup-incomplete /
+    // needs-restart), and retrying deinit after a partial restore is not safe.
+    // The close attempt is therefore final; the worker only retries the
+    // earlier steps while the carrier is still live.
+    return YES;
+}
 
 static BOOL settings_terminus_close_if_idle(void)
 {
+    if (!terminus_backend_is_active() || terminus_backend_is_helper_client()) return YES;
     if (settings_try_claim_action_slot() != kSettingsLockFree) return NO;
     BOOL closed = NO;
     @try {
-        if (g_app_in_background && !g_springboard_rc_ready && !settings_cleanup_in_progress() &&
-            !settings_any_registered_live_loop_running() &&
-            remote_call_inflight_count() == 0 && remote_call_helper_unaccounted_count() == 0) {
-            closed = kernel_session_shutdown();
-            g_kexploit_done = NO;
-            kutils_reset_self_cache();
-            settings_notify_remote_call_state_changed_preserving_applied(YES);
-            printf("[SETTINGS] background: kernel access closed=%d\n", closed);
+        if (!settings_cleanup_in_progress() &&
+            settings_terminus_suspend_close_needed()) {
+            closed = settings_terminus_close_carrier_with_action_slot("background/screen-lock");
         }
     } @finally {
         settings_release_actions_lock();
+    }
+    if (closed) {
+        // Planned stop: end the live-call window and stop keeping the app
+        // alive now that there is no session or carrier left to protect.
+        __sync_add_and_fetch(&g_background_live_generation, 1);
+        excport_gate_set_background_live(false);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (settings_terminus_suspend_close_needed())
+                ds_keepalive_release_idle();
+        });
     }
     return closed;
 }
 
 static void settings_terminus_close_for_background(void)
 {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            settings_terminus_close_for_background();
+        });
+        return;
+    }
     if (!terminus_backend_is_active() || terminus_backend_is_helper_client()) return;
-    uint64_t generation = ++g_terminus_background_generation;
+    g_terminus_close_requested = 1;
+    // AppDelegate and the scene callback both report one backgrounding; keep a
+    // single worker (with one background-task assertion) for them.
+    if (__sync_lock_test_and_set(&g_terminus_close_worker_active, 1)) return;
     __block UIBackgroundTaskIdentifier task = UIBackgroundTaskInvalid;
     void (^endTask)(void) = ^{   // main queue only
         if (task == UIBackgroundTaskInvalid) return;
-        [UIApplication.sharedApplication endBackgroundTask:task];
+        UIBackgroundTaskIdentifier ending = task;
         task = UIBackgroundTaskInvalid;
+        [UIApplication.sharedApplication endBackgroundTask:ending];
     };
     task = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"Close kernel access"
                                                       expirationHandler:^{
-        (void)settings_terminus_close_if_idle();
+        if (settings_terminus_suspend_close_needed())
+            (void)settings_terminus_close_if_idle();
         endTask();
     }];
+    if (task == UIBackgroundTaskInvalid) {
+        printf("[SETTINGS] background close: no background task; closing synchronously\n");
+        (void)settings_terminus_close_if_idle();
+        __sync_lock_release(&g_terminus_close_worker_active);
+        return;
+    }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        sleep((unsigned)kTerminusBackgroundGraceSeconds);
-        // A run can outlast the grace time: wait for it, however long.
-        while (generation == g_terminus_background_generation && g_app_in_background &&
-               terminus_backend_is_active() && !settings_terminus_close_if_idle())
-            usleep(500000);
+        BOOL closed = NO;
+        for (;;) {
+            // Retry while the app is backgrounded or the screen is off: a run
+            // can still be finishing. Leaving that state stops the wait so a
+            // foreground return keeps its session; the next backgrounding
+            // closes it then.
+            while (settings_terminus_suspend_close_needed() &&
+                   terminus_backend_is_active() &&
+                   !terminus_backend_is_helper_client()) {
+                if (settings_terminus_close_if_idle()) {
+                    closed = YES;
+                    break;
+                }
+                usleep(500000);
+            }
+            if (!terminus_backend_is_active() || terminus_backend_is_helper_client())
+                closed = YES;
+            __sync_lock_release(&g_terminus_close_worker_active);
+            if (!settings_terminus_suspend_close_needed() ||
+                !terminus_backend_is_active() || terminus_backend_is_helper_client())
+                break;
+            // A new suspend boundary arrived as this worker was leaving; take
+            // the slot again, or let the worker that already took it finish.
+            if (__sync_lock_test_and_set(&g_terminus_close_worker_active, 1))
+                break;
+        }
+        printf("[SETTINGS] background close: %s\n",
+               closed ? "carrier released" : "carrier kept (left background or still in use)");
         dispatch_async(dispatch_get_main_queue(), endTask);
     });
 }
@@ -7659,8 +7802,6 @@ void settings_application_did_enter_background(void)
 
     if (settings_cleanup_in_progress()) return;
 
-    settings_arm_terminus_live_duo_session();
-
     // Round 6: tear down the warm fastkill session on EVERY backgrounding —
     // even when a live tweak keeps KRW in-process and the detach below is
     // skipped. A suspended app is SIGKILLed without applicationWillTerminate
@@ -7689,13 +7830,21 @@ void settings_application_did_enter_background(void)
     // KRW background survival: hand the socket fds to launchd so the primitive
     // survives device sleep (a suspended app holding live fds loses the socket).
     // Only when no live tweak needs the session in-process.
-    if (settings_krw_idle_detach_allowed()) {
+    const BOOL terminusLocal =
+        terminus_backend_is_active() && !terminus_backend_is_helper_client();
+    if (terminusLocal || settings_krw_idle_detach_allowed()) {
         settings_detach_krw_for_background();
     }
 
     // Hold the window until Cyanide's in-flight RemoteCall ops have drained,
     // then release it (background queue; passive poll — no shared-state touch).
     settings_safe_detach_drain_and_end(safeDetach, "backgrounding");
+
+    if (terminusLocal) {
+        (void)settings_refresh_screen_awake_state("entered background");
+        (void)settings_refresh_screen_lock_state("entered background");
+        return;
+    }
     settings_terminus_close_for_background();
 
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
@@ -7758,6 +7907,7 @@ void settings_application_will_enter_foreground(void)
     // gate is a lifecycle fact, not a foreground-work item: open it (and
     // clear the background flag) unconditionally, then gate the rest.
     g_app_in_background = 0;
+    g_terminus_close_requested = 0;
     settings_terminus_live_pump_refresh();
     // Round 35: open the activation settle window — a fresh SpringBoard hijack
     // defers until it elapses (runningboardd task_policy_set ABBA avoidance).
@@ -9201,6 +9351,7 @@ void settings_application_did_become_active(void)
     // Round 31: same reorder as will_enter_foreground — the gate re-open must
     // not depend on the UIApplicationState early return.
     g_app_in_background = 0;
+    g_terminus_close_requested = 0;
     g_terminus_app_inactive = 0;
     settings_terminus_live_pump_refresh();
     // Round 35: refresh the activation settle window (covers launch, where
@@ -12137,7 +12288,12 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             log_session_run_finished();
             __sync_lock_release(&g_settings_actions_running);
             settings_reconcile_applied_from_defaults();
-            if (g_app_in_background)
+            const BOOL terminusLocal =
+                terminus_backend_is_active() && !terminus_backend_is_helper_client();
+            const BOOL suspendClose = settings_terminus_suspend_close_needed();
+            if (suspendClose && terminusLocal)
+                settings_terminus_close_for_background();
+            else if (g_app_in_background)
                 settings_arm_terminus_live_duo_session();
             else
                 settings_terminus_live_pump_refresh();
@@ -12146,11 +12302,14 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             // until it lands or the attempt cap is hit. No completion posts
             // meanwhile, so the progress screen simply keeps spinning. Never
             // retries a wedged injection (re-running there hangs again) and
-            // never swallows a queued follow-up run.
+            // never swallows a queued follow-up run. At a suspend boundary the
+            // close worker is about to tear the session down, so no new run
+            // may start and reacquire KRW in the background.
             NSUserDefaults *retryDefaults = [NSUserDefaults standardUserDefaults];
             NSInteger maxRetryAttempts = [retryDefaults integerForKey:kSettingsRunAutoRetryMaxAttempts];
             if (maxRetryAttempts < 1) maxRetryAttempts = 1;
-            if (!runSucceeded &&
+            if (!suspendClose &&
+                !runSucceeded &&
                 [runCompletionMessage isEqualToString:kSettingsRunKRWFailedMessage] &&
                 [retryDefaults boolForKey:kSettingsRunAutoRetry] &&
                 !remote_call_init_wedged() &&
@@ -12169,9 +12328,13 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                 BOOL nextPendingOnly = pendingOnly;
                 NSSet<NSString *> *nextKeys = onlyKeys;
                 (void)settings_take_rerun_request(&nextPendingOnly, &nextKeys);
-                log_user("[RUN] Applying queued follow-up run.\n");
-                settings_run_actions_internal(nextPendingOnly, nextKeys, YES);
-                return;
+                if (suspendClose) {
+                    log_user("[RUN] Queued follow-up skipped: Cyanide is not active or the screen is locked.\n");
+                } else {
+                    log_user("[RUN] Applying queued follow-up run.\n");
+                    settings_run_actions_internal(nextPendingOnly, nextKeys, YES);
+                    return;
+                }
             }
             // An installer preflight failure (e.g. a repo tweak whose script
             // download failed) rides along into this completion, so the

@@ -17,7 +17,8 @@ CY = ROOT / "Cyanide"
 
 
 def body(text, signature):
-    start = text.index("\n" + signature)
+    # rindex: pick the definition, not an earlier forward declaration.
+    start = text.rindex("\n" + signature)
     return text[start:text.index("\n}\n", start) + len("\n}\n")]
 
 
@@ -90,11 +91,23 @@ class LiveSessionPumpTests(unittest.TestCase):
         self.assertIn("kSettingsKeepAlive", arm)
         self.assertIn("ds_keepalive_apply_enabled(YES)", arm)
         self.assertIn("settings_terminus_live_pump_refresh();", arm)
-        bg = self.settings[self.settings.index("void settings_application_did_enter_background(void)"):]
-        self.assertIn("settings_arm_terminus_live_duo_session();", bg)
-        # Backgrounding and a run that finishes while already minimized.
-        self.assertGreaterEqual(
-            self.settings.count("settings_arm_terminus_live_duo_session();"), 2)
+        bg = body(self.settings, "void settings_application_did_enter_background(void)")
+        # Backgrounding must not arm Keep Alive for live loops anymore: the
+        # loops stop, the Duo session closes and the carrier shuts down.
+        self.assertNotIn("settings_arm_terminus_live_duo_session();", bg)
+        self.assertIn("settings_detach_krw_for_background();", bg)
+        close = body(self.settings, "static void settings_terminus_close_for_background(void)")
+        self.assertIn("expirationHandler", close)
+        self.assertIn("settings_terminus_close_if_idle()", close)
+        # The arm helper survives only as the non-Terminus background fallback
+        # when a run finishes while the app is already minimized.
+        run = body(self.settings, "static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *requestedKeys, BOOL freshRequest)")
+        tail = run[run.index("@finally {"):]
+        self.assertIn("else if (g_app_in_background)", tail)
+        self.assertLess(
+            tail.index("terminus_backend_is_active() && !terminus_backend_is_helper_client()"),
+            tail.index("settings_arm_terminus_live_duo_session();"))
+        self.assertIn("settings_terminus_close_for_background();", tail)
 
     def test_lifecycle_refreshes_the_pump_and_never_forces_it_off(self):
         self.assertIn("void settings_application_will_resign_active(void);", self.settings_h)
