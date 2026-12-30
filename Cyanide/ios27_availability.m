@@ -115,10 +115,9 @@ NSString *ios27_unavailable_tool(NSString *tool)
             // MobileGestalt, Daemon Manager, System Cleanup and 3-App Limit
             // use Terminus root tokens / APFS inode writes.
             @"homebar":       kFiles,
-            // Font Overwrite still rewrites system font pages. App Decrypt
-            // uses Terminus kernel reads and a SpringBoard session; it stays
-            // blocked only on devices that can't open that session.
-            lara(LaraToolFonts):       kFiles,
+            // Font Overwrite rewrites system font pages through the file
+            // cache (TaskRop VM mapping, the same technique lara-f2 uses), so
+            // it needs only kernel R/W and a SpringBoard session.
             lara(LaraToolSpringBoard): kAdapt,
         };
     });

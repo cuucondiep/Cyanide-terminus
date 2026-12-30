@@ -68,6 +68,7 @@ jobs:
           - Thiết bị ưu tiên: iPhone 15 Pro Max (iPhone16,2) chạy iOS 27.0.1. Đã giới hạn bộ nhớ cho KASLR và điều chỉnh cách tìm tiến trình SpringBoard khi PID cũ không còn đúng.
           - Lớp phủ cờ Việt Nam: QuickLoader ghi nhớ lựa chọn hiển thị cờ tròn 50 × 50. Cờ không cần bộ hẹn giờ hay Keep Alive và sẽ biến mất khi SpringBoard khởi động lại.
           - QuickLoader trên iOS 27: tập lệnh .js cục bộ và gói từ kho đều chạy một lần ở chế độ an toàn. Bộ hẹn giờ bị tắt và phiên kết thúc sau khi chạy.
+          - Ghi đè phông chữ (Font Overwrite): đã bật lại trên iOS 27. Thay phông hệ thống/thuần ảo bằng file .ttf/.otf/.ttc, xóa cache nhãn SpringBoard và khởi động lại fontd; respring để áp dụng, khởi động lại máy trả phông gốc.
           - Đồng hồ thử nghiệm: có thể hiện giây và ngày trên lớp phủ riêng như bản 22. Ở bản 24, ngày biến mất sau một giây khi dùng chung nhãn với đồng hồ. Chế độ màu 5 tự đổi độ tương phản chưa được kiểm chứng trên thiết bị thật.
 
           Tải tệp $(basename "$IPA") bên dưới. Đây là IPA chưa ký từ nhánh cuucondiep, không phải bản phát hành chính thức của dự án gốc. Hãy kiểm tra trên thiết bị trước khi dùng thường xuyên.

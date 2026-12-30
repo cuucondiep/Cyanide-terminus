@@ -16,8 +16,10 @@
 #import "../TaskRop/VM.h"
 #import "../kexploit/kutils.h"
 #import "../kexploit/kernel_session.h"
+#import "../kexploit/terminus_sbx.h"
 #import "../utils/process.h"
 #import <fcntl.h>
+#import <strings.h>
 #import <sys/mman.h>
 #import <sys/stat.h>
 #import <sys/sysctl.h>
@@ -261,11 +263,52 @@ static void fontow_restart_font_users(void)
     for (int i = 0; i < n; i++) {
         bool lockScreen = strcmp(entries[i].name, "PosterBoard") == 0 || strcmp(entries[i].name, "chronod") == 0 ||
                           strstr(entries[i].name, "Widget") != NULL;
-        if (!lockScreen) continue;
+        // Same font daemons lara-f2 flushes after a font overwrite: a
+        // replaced SFUI.ttf is only picked up by newly started readers.
+        bool fontDaemon = strcasecmp(entries[i].name, "fontd") == 0 ||
+                          strcasecmp(entries[i].name, "fontservicesd") == 0 ||
+                          strcasecmp(entries[i].name, "fontd2") == 0;
+        if (!lockScreen && !fontDaemon) continue;
         uint64_t rc = r_dlsym_call(R_TIMEOUT, "kill", (uint64_t)entries[i].pid, SIGKILL, 0, 0, 0, 0, 0, 0);
         printf("[FONTOW] restarted %s (pid %d): %s\n", entries[i].name, entries[i].pid,
                r_last_call_ok() && rc == 0 ? "ok" : "not allowed or failed");
     }
+}
+
+// SpringBoard caches the glyphs it draws for icon labels in MappedImageCache.
+// A respring alone can keep showing the old labels, so clear the same three
+// caches lara-f2 clears (its lara_flush_font_caches) before the respring.
+static void fontow_clear_springboard_label_caches(void)
+{
+    (void)terminus_sbx_escape(nil);   // read-write access to /private/var
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *cacheDir = @"/var/mobile/Library/Caches/MappedImageCache";
+    NSArray<NSString *> *prefixes = @[
+        @"com.apple.springboard-ContentCache_",
+        @"com.apple.springboard-LegibilityCache_",
+        @"PosterLegibilityKit-",
+    ];
+    NSArray<NSString *> *items = [fm contentsOfDirectoryAtPath:cacheDir error:nil];
+    if (!items) {
+        printf("[FONTOW] label cache folder not readable; skipping\n");
+        return;
+    }
+    int removed = 0;
+    for (NSString *item in items) {
+        for (NSString *prefix in prefixes) {
+            if ([item hasPrefix:prefix]) {
+                if ([fm removeItemAtPath:[cacheDir stringByAppendingPathComponent:item] error:nil]) removed++;
+                break;
+            }
+        }
+    }
+    printf("[FONTOW] SpringBoard label cache cleared=%d\n", removed);
+}
+
+static void fontow_flush_font_caches(void)
+{
+    fontow_clear_springboard_label_caches();
+    fontow_restart_font_users();
 }
 
 #pragma mark - Apply and restore
@@ -345,7 +388,7 @@ bool fontow_apply(FontOWTarget target, NSString *fontPath, NSString **result)
     bool ok = fontow_write_file_cache(path, font, &why, &stopped);
     if (ok) {
         fontow_set_replaced(target, true);
-        fontow_restart_font_users();
+        fontow_flush_font_caches();
     } else if (!fontow_is_replaced(target)) {
         // A failure part-way leaves the new font in the pages before it: put
         // the original back. The failed page and everything after it were
@@ -394,7 +437,7 @@ bool fontow_restore(FontOWTarget target, NSString **result)
     bool ok = fontow_write_file_cache(fontow_target_path(target), original, &why, NULL);
     if (ok) {
         fontow_set_replaced(target, false);
-        fontow_restart_font_users();
+        fontow_flush_font_caches();
     }
     *result = ok ? [NSString stringWithFormat:@"%@ restored. Respring to see it.", fontow_target_title(target)] : why;
     log_user("[FONTOW] %s\n", (*result).UTF8String);
