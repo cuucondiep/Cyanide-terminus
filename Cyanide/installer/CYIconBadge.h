@@ -30,12 +30,27 @@ UIButtonConfiguration *CYMainButtonConfiguration(NSString *_Nullable title, BOOL
 // as it does when a new screen gets its first layout inside an animation.
 void CYFadeToChanges(UIView *view, void (NS_NOESCAPE ^changes)(void), void (^_Nullable completion)(void));
 
+// Large title for the first screen of a tab, in the same row as its buttons
+// (iOS 17 and later). Below that row it leaves an empty one above it. Screens
+// pushed later have their back button there and keep the usual title.
+void CYUseTabTitle(UIViewController *screen);
+
+// What a screen scrolls: its own view, or the first scroll view in it.
+UIScrollView *_Nullable CYMainScrollView(UIViewController *_Nullable screen);
+
 // Navigation bar that widens the content inset on root (tab) screens so the
 // large title and the integrated search bar line up with the app's inset-grouped
 // cards, consistently across every tab. It uses ONLY the public
 // directionalLayoutMargins API (not the earlier private-view title hack), and
 // leaves pushed screens — the ones with a back button — at the standard inset.
 @interface CYNavigationBar : UINavigationBar
+@end
+
+// For every navigation bar in the app, tabs and sheets alike, so all of them
+// have the same margins and, on iOS 26 and later, the same soft blur that the
+// content fades into under the title. The title of a pushed screen is a small
+// one there; screens don't set largeTitleDisplayMode themselves.
+@interface CYNavigationController : UINavigationController
 @end
 
 NS_ASSUME_NONNULL_END

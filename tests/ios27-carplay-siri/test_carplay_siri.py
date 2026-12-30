@@ -134,9 +134,18 @@ class IOS27CarPlaySiriTests(unittest.TestCase):
         self.assertIn("if (oneConnection && needsSpringBoard && (runPowercuff || resetPowercuff))", run_fn)
         self.assertLess(run_fn.index("BOOL oneConnection"), run_fn.index("BOOL needsSpringBoardWork"))
 
-    def test_only_duo_devices_get_the_other_processes(self):
+    def test_a13_reaches_thermalmonitord_on_its_main_thread(self):
+        fn = body(self.a13, "bool TerminusA13LegacySessionStartForProcess(")
+        choice = fn[fn.index("uint64_t targetThread = threads[1];"):]
+        self.assertLess(choice.index('strcmp(wanted, "thermalmonitord") == 0'), choice.index("targetThread = threads[0];"))
+        init_fn = body(self.rc, "int init_remote_call(const char* process, bool useMigFilterBypass) {")
+        route = init_fn.index('strcmp(process, "thermalmonitord") == 0')
+        self.assertLess(route, init_fn.index("The engine below was written for iOS 26 and older"))
+        self.assertIn("BOOL oneConnection = TerminusDuoRemoteCallSupported() || TerminusA13LegacyDevice();", self.settings)
+
+    def test_only_devices_with_a_session_get_the_other_processes(self):
         key_fn = body(self.avail, "NSString *ios27_unavailable_key(NSString *enabledKey)")
-        self.assertIn("!TerminusDuoRemoteCallSupported()) return kProcessA13;", key_fn)
+        self.assertIn("!TerminusDuoRemoteCallSupported() && !TerminusA13LegacyDevice()) return kProcessA13;", key_fn)
 
     def test_old_engine_refuses_other_processes_on_terminus(self):
         init_fn = body(self.rc, "int init_remote_call(const char* process, bool useMigFilterBypass) {")

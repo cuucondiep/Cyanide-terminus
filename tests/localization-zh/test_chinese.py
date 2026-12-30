@@ -72,6 +72,8 @@ SHOWN = re.compile(
     r"|\.(?:title|prompt|placeholder|text)="
     r'|@"(?:title|subtitle|footer)":'
     r"|return CyanideLocalized\()$")
+# The reasons for unsupported tweaks are constants, shown by other files.
+REASON = re.compile(r"staticNSString\*constk\w+=$")
 COMPOSED = re.compile(r"\[NSStringstringWithFormat:$")
 
 
@@ -98,7 +100,8 @@ def shown_literals(path):
             before = COMPOSED.sub("", before)
         # A macro in the middle of a literal can't be resolved here.
         neighbour = tokens[index][0] if index < len(tokens) else ""
-        if SHOWN.search(before) and neighbour not in ("SUPERVISION_ORGANIZATION_NAME", "@"):
+        shown = SHOWN.search(before) or path.name == "ios27_availability.m" and REASON.search(before)
+        if shown and neighbour not in ("SUPERVISION_ORGANIZATION_NAME", "@"):
             yield value, composed, tokens[start][1]
 
 

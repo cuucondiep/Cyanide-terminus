@@ -747,21 +747,76 @@ UIColor *log_green_color(void) {
     return log_text_color([UIColor colorWithRed:0.40 green:0.82 blue:0.50 alpha:1.0]);
 }
 
-// Green while all is well; the rest stands out by how much it matters.
-static UIColor *log_level_color(LogLineLevel level) {
-    static NSArray<UIColor *> *colors;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSMutableArray *all = [NSMutableArray array];
-        all[LogLineInfo]    = log_green_color();
-        all[LogLineDetail]  = log_text_color([UIColor colorWithRed:0.36 green:0.58 blue:0.44 alpha:1.0]);
-        all[LogLineStep]    = log_text_color([UIColor colorWithRed:0.38 green:0.84 blue:0.95 alpha:1.0]);
-        all[LogLineOK]      = log_text_color([UIColor colorWithRed:0.62 green:1.00 blue:0.68 alpha:1.0]);
-        all[LogLineWarning] = log_text_color([UIColor colorWithRed:1.00 green:0.78 blue:0.30 alpha:1.0]);
-        all[LogLineError]   = log_text_color([UIColor colorWithRed:1.00 green:0.45 blue:0.40 alpha:1.0]);
-        colors = all;
-    });
-    return colors[level];
+// Each source has a color of its own, so the parts of a run can be told apart
+// at a glance. A source that isn't listed gets one from its name, always the
+// same. None is red or orange-yellow: those are for errors and warnings.
+static UIColor *log_source_color(const char *source) {
+    static const struct { const char *name; float r, g, b; } known[] = {
+        { "CYANIDE",    0.38, 0.90, 0.55 },
+        { "RUN",        0.98, 0.90, 0.45 },     // also "RUN 2/5"
+        { "PLAN",       0.65, 0.60, 0.95 },
+        { "BOOT",       0.55, 0.72, 0.92 },
+        { "SESSION",    0.38, 0.68, 0.98 },
+        { "CLEANUP",    0.82, 0.72, 0.56 },
+        { "LOG",        0.60, 0.62, 0.68 },
+        { "LAUNCH",     0.60, 0.62, 0.68 },
+        { "TIME",       0.60, 0.62, 0.68 },
+        { "BUILD",      0.55, 0.72, 0.92 },
+        { "SETTINGS",   0.72, 0.88, 1.00 },
+        { "APP",        0.90, 0.82, 0.52 },
+        { "INIT",       0.68, 0.52, 0.96 },
+        { "AXONLITE",   0.72, 0.98, 0.28 },
+        { "THEMER",     0.92, 0.45, 0.88 },
+        { "STAGE",      0.78, 0.55, 0.98 },
+        { "RSSI",       0.35, 0.66, 0.97 },
+        { "INSTALLER",  0.22, 0.78, 0.88 },
+        { "UPDATE",     0.28, 0.88, 0.70 },
+        { "NANO",       0.22, 0.90, 0.82 },
+        { "REMOTECALL", 0.30, 0.80, 1.00 },
+        { "RC",         0.30, 0.80, 1.00 },
+        { "R_OBJC",     0.30, 0.80, 1.00 },
+        { "SBX",        0.95, 0.52, 0.88 },
+        { "KUTILS",     0.80, 0.66, 0.54 },
+        { "KERNEL",     0.45, 0.82, 0.72 },
+        { "KRW",        0.70, 0.56, 1.00 },
+        { "TERMINUS",   0.70, 0.56, 1.00 },
+        { "SBC",        0.80, 0.58, 0.90 },
+        { "STATBAR",    0.56, 0.88, 0.64 },
+        { "POWERCUFF",  0.98, 0.62, 0.78 },
+        { "DST",        0.40, 0.90, 0.88 },     // also "DST:APPLIB"
+        { "OTA",        0.93, 0.93, 0.60 },
+        { "RESPRING",   0.96, 0.76, 0.62 },
+        { "GRAVITY",    0.60, 0.80, 1.00 },
+    };
+    static const float others[][3] = {
+        { 0.50, 0.95, 0.42 }, { 0.55, 0.80, 0.98 }, { 0.95, 0.70, 0.90 }, { 0.45, 0.92, 0.80 },
+        { 0.80, 0.74, 1.00 }, { 0.86, 0.92, 0.50 }, { 0.90, 0.80, 0.70 }, { 0.48, 0.86, 0.98 },
+    };
+    const float *rgb = NULL;
+    for (size_t i = 0; i < sizeof(known) / sizeof(known[0]) && !rgb; i++) {
+        size_t length = strlen(known[i].name);
+        if (strncmp(source, known[i].name, length) != 0) continue;
+        if (source[length] == '\0' || strchr(" :-", source[length])) rgb = &known[i].r;
+    }
+    if (!rgb) {
+        uint32_t hash = 2166136261u;
+        for (const char *c = source; *c; c++) hash = (hash ^ (uint8_t)*c) * 16777619u;
+        rgb = others[(hash >> 16) % (sizeof(others) / sizeof(others[0]))];
+    }
+    return [UIColor colorWithRed:rgb[0] green:rgb[1] blue:rgb[2] alpha:1.0];
+}
+
+// The color of the source, unless the line reports how something went.
+static UIColor *log_line_color(const LogLine *line) {
+    switch (line->level) {
+        case LogLineOK:      return log_text_color([UIColor colorWithRed:0.38 green:0.90 blue:0.55 alpha:1.0]);
+        case LogLineWarning: return log_text_color([UIColor colorWithRed:1.00 green:0.74 blue:0.22 alpha:1.0]);
+        case LogLineError:   return log_text_color([UIColor colorWithRed:1.00 green:0.42 blue:0.38 alpha:1.0]);
+        default: break;
+    }
+    if (line->heading) return log_text_color([UIColor colorWithRed:0.60 green:0.62 blue:0.68 alpha:1.0]);
+    if (!line->source[0]) return log_text_color([UIColor colorWithWhite:0.86 alpha:1.0]);
+    return log_text_color(log_source_color(line->source));
 }
 
 // ---------------------------------------------------------------------------
@@ -880,6 +935,7 @@ static UIColor *log_level_color(LogLineLevel level) {
         } else if (!line.heading && rest.length) {
             start = @"\t";
         }
+        NSRange sourceRange = NSMakeRange(0, line.source[0] ? start.length : 0);
         NSRange levelRange = NSMakeRange(start.length, 0);
         if (level && !line.heading) {
             NSString *word = [NSString stringWithFormat:@"[%s]", level];
@@ -890,9 +946,10 @@ static UIColor *log_level_color(LogLineLevel level) {
             initWithString:[NSString stringWithFormat:@"%@%@\n", start, rest]
                 attributes:@{
                     NSFontAttributeName:            font,
-                    NSForegroundColorAttributeName: log_level_color(line.level),
+                    NSForegroundColorAttributeName: log_line_color(&line),
                     NSParagraphStyleAttributeName:  line.heading ? headingPara : para,
                 }];
+        if (sourceRange.length) [shown addAttribute:NSFontAttributeName value:boldFont range:sourceRange];
         if (levelRange.length) [shown addAttribute:NSFontAttributeName value:boldFont range:levelRange];
         [attr appendAttributedString:shown];
     }

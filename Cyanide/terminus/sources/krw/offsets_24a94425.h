@@ -408,6 +408,34 @@ typedef enum {
     KRWDuoRemoteCallTarget24B156iPad16_1,
     KRWDuoRemoteCallTarget24B156iPad17_1,
     KRWDuoRemoteCallTarget24A446M1,
+    KRWDuoRemoteCallTarget24A446iPad12_1,
+    KRWDuoRemoteCallTarget24B156iPad12_1,
+    KRWDuoRemoteCallTarget24A437iPad13_1,
+    KRWDuoRemoteCallTarget24A446iPad13_18,
+    KRWDuoRemoteCallTarget24B156iPad13_18,
+    KRWDuoRemoteCallTarget24A446iPad13_4,
+    KRWDuoRemoteCallTarget24A437iPad13_5,
+    KRWDuoRemoteCallTarget24A446iPad13_6,
+    KRWDuoRemoteCallTarget24A446iPad13_8,
+    KRWDuoRemoteCallTarget24A446iPad14_1,
+    KRWDuoRemoteCallTarget24A437iPad14_3,
+    KRWDuoRemoteCallTarget24A435iPad14_8,
+    KRWDuoRemoteCallTarget24A446iPad14_8,
+    KRWDuoRemoteCallTarget24A437iPad15_3,
+    KRWDuoRemoteCallTarget24A446iPad15_7,
+    KRWDuoRemoteCallTarget24B119iPad15_7,
+    KRWDuoRemoteCallTarget24B156iPad15_7,
+    KRWDuoRemoteCallTarget24A437iPad16_1,
+    KRWDuoRemoteCallTarget24A446iPad16_3,
+    KRWDuoRemoteCallTarget24B156iPad16_3,
+    KRWDuoRemoteCallTarget24A437iPad16_5,
+    KRWDuoRemoteCallTarget24A446iPad16_6,
+    KRWDuoRemoteCallTarget24A437iPad17_1,
+    KRWDuoRemoteCallTarget24A446iPad17_1,
+    KRWDuoRemoteCallTarget24B115iPhone16_2,
+    KRWDuoRemoteCallTarget24B115iPhone17_2,
+    KRWDuoRemoteCallTarget24B91020,
+    KRWDuoRemoteCallTarget24B119iPad13_1,
 } KRWDuoRemoteCallTarget;
 
 /* These run the A13 Legacy path (terminus_a13_legacy.m). From PR #163. */
@@ -463,7 +491,97 @@ static inline KRWDuoRemoteCallTarget KRWDuoRemoteCallCurrentTarget(void)
     static dispatch_once_t once;
     static KRWDuoRemoteCallTarget target;
     dispatch_once(&once, ^{
-        if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,4") &&
+        if (KRWDuoSystemValueEquals("hw.machine", "iPad12,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad12_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad12,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B156")) {
+            target = KRWDuoRemoteCallTarget24B156iPad12_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad13_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,18") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad13_18;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,18") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B156")) {
+            target = KRWDuoRemoteCallTarget24B156iPad13_18;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,4") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad13_4;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,5") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad13_5;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,6") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad13_6;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,8") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad13_8;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad14_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,3") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad14_3;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,8") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A435")) {
+            target = KRWDuoRemoteCallTarget24A435iPad14_8;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,8") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad14_8;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad15,3") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad15_3;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad15,7") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad15_7;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad15,7") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B119")) {
+            target = KRWDuoRemoteCallTarget24B119iPad15_7;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad15,7") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B156")) {
+            target = KRWDuoRemoteCallTarget24B156iPad15_7;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad16,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad16_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad16,3") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad16_3;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad16,3") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B156")) {
+            target = KRWDuoRemoteCallTarget24B156iPad16_3;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad16,5") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad16_5;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad16,6") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad16_6;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad17,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A437")) {
+            target = KRWDuoRemoteCallTarget24A437iPad17_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad17,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad17_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone16,2") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B115")) {
+            target = KRWDuoRemoteCallTarget24B115iPhone16_2;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone17,2") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B115")) {
+            target = KRWDuoRemoteCallTarget24B115iPhone17_2;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,4") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B91020")) {
+            target = KRWDuoRemoteCallTarget24B91020;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad14,4") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446iPad14_5;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad17,4") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B156")) {
+            target = KRWDuoRemoteCallTarget24B156iPad17_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPad13,1") &&
+            KRWDuoSystemValueEquals("kern.osversion", "24B119")) {
+            target = KRWDuoRemoteCallTarget24B119iPad13_1;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,4") &&
             (KRWDuoSystemValueEquals("kern.osversion", "24A94425") ||
              KRWDuoSystemValueEquals("kern.osversion", "24A94232"))) {
             // The factory-preinstalled 24A94232 build shares the same
@@ -596,13 +714,14 @@ static inline KRWDuoRemoteCallTarget KRWDuoRemoteCallCurrentTarget(void)
                     KRWDuoSystemValueEquals("hw.machine", "iPhone12,5")) &&
                    KRWDuoOffsetsBuildEquals("24A446")) {
             target = KRWDuoRemoteCallTarget24A446A13Pro;
-        /* All iPhone 12 models on 24A446 share the byte-identical A14
-         * kernelcache (raw SHA-256 76e0da78...), so they use one row. */
+        /* All iPhone 12 models on 24A446 share the A14 kernelcache. Their
+         * 24A437 and 24A435 kernels carry byte-identical com.apple.kernel and
+         * ANE drivers and alias to 24A446 through KRWOffsetsBuild. */
         } else if ((KRWDuoSystemValueEquals("hw.machine", "iPhone13,1") ||
                     KRWDuoSystemValueEquals("hw.machine", "iPhone13,2") ||
                     KRWDuoSystemValueEquals("hw.machine", "iPhone13,3") ||
                     KRWDuoSystemValueEquals("hw.machine", "iPhone13,4")) &&
-                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+                   KRWDuoOffsetsBuildEquals("24A446")) {
             target = KRWDuoRemoteCallTarget24A446H13Phone13_3;
         /* iPhone 15 (iPhone15,4 / 24A446) — Terminus PR #51 by @MakrSas. */
         } else if ((KRWDuoSystemValueEquals("hw.machine", "iPhone15,4") ||
@@ -3099,6 +3218,2344 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
         if (TerminusResolvedThreadROTaskOffset) {
             offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
         }
+        return &offsets;
+    }
+    /* iPad (9th generation) (iPad12,1 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 b05907a11b64...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: mach_exc type/code normalized from os_reason 0x3a8 (rcfinder split-site vote).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad12_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00ac14140);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00ac52f88);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x768;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x5ec;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x540;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x3f8;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x108;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4d8;
+            offsets.thread_mach_exc_os_reason = 0x3a8;
+            offsets.thread_mach_exc_type = 0x3ac;
+            offsets.thread_mach_exc_code = 0x3b0;
+            offsets.thread_mach_exc_subcode = 0x3b8;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad (9th generation) (iPad12,1 / 24B156). Derived offline from the exact
+     * kernelcache (sha256 19a5fc8c7eed...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: proc_pid_hash_link filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: proc_uthlist filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: proc_sigacts filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: proc_sigmask filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: proc_sigignore filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: proc_sigcatch filled from same-model sibling 24A446 (rcfinder unresolved).
+     */
+    if (target == KRWDuoRemoteCallTarget24B156iPad12_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00ac58200);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00ac97058);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x768;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x5ec;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x618;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x3f8;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x108;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4d8;
+            offsets.thread_mach_exc_os_reason = 0x3a8;
+            offsets.thread_mach_exc_type = 0x3ac;
+            offsets.thread_mach_exc_code = 0x3b0;
+            offsets.thread_mach_exc_subcode = 0x3b8;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Air (4th generation) (iPad13,1 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 66379122d3dc...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad13_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00add4580);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00ae13288);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4c4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad (10th generation) (iPad13,18 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 03c2bad04ddb...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad13_18) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00aefc580);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00af3b288);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4c4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad (10th generation) (iPad13,18 / 24B156). Derived offline from the exact
+     * kernelcache (sha256 932bb799d9ac...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: vm_map_pmap filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: pmap_ttep filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: pmap_min filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: pmap_max filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: pmap_pt_attr filled from same-model sibling 24A446 (rcfinder unresolved).
+     * Note: cpu_active_thread filled from same-model sibling 24A446 (rcfinder unresolved).
+     */
+    if (target == KRWDuoRemoteCallTarget24B156iPad13_18) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00af38640);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00af78368);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4d4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (3rd generation) (iPad13,4 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 d6715b5884f8...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad13_4) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b66c540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b6ab288);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4c4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (3rd generation) (iPad13,5 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 d4833e163c66...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad13_5) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b66c540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b6ab288);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4c4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 12.9-inch (5th generation) (iPad13,6 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 d6715b5884f8...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad13_6) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b66c540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b6ab288);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4c4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 12.9-inch (5th generation) (iPad13,8 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 d6715b5884f8...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad13_8) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b66c540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b6ab288);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4c4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad mini (6th generation) (iPad14,1 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 c9e989168b75...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad14_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00b1e4580);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b2241f8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (4th generation) (iPad14,3 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 72894b150e2a...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     * Note: mach_exc type/code normalized from os_reason 0x3b0 (rcfinder split-site vote).
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad14_3) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b6bc540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b6fb1f8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Air 11-inch (M2) (iPad14,8 / 24A435). Derived offline from the exact
+     * kernelcache (sha256 65d4323660ed...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor live-resolved at runtime.
+     * Note: mach_exc type/code normalized from os_reason 0x3b0 (rcfinder split-site vote).
+     */
+    if (target == KRWDuoRemoteCallTarget24A435iPad14_8) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b7d8540);
+            offsets.pid_hash_descriptor = UINT64_C(0x0);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Air 11-inch (M2) (iPad14,8 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 cfedf8026e44...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     * Note: mach_exc type/code normalized from os_reason 0x3b0 (rcfinder split-site vote).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad14_8) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b7d8540);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b8171f8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Air 11-inch (M3) (iPad15,3 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 946ff385309a...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad15_3) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00b7cc580);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b80c208);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0xcb2;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad (A16) (iPad15,7 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 1a7a9f4be94c...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad15_7) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00ae44180);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00ae83108);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0xc6f;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad (A16) (iPad15,7 / 24B119). Derived offline from the exact
+     * kernelcache (sha256 0ed8204da41f...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24B119iPad15_7) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00ae80240);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00aebf1e8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x648;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad (A16) (iPad15,7 / 24B156). Derived offline from the exact
+     * kernelcache (sha256 348c924b83a0...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24B156iPad15_7) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00ae80240);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00aebf1e8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x648;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad mini (A17 Pro) (iPad16,1 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 a2c561009214...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad16_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00b440580);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b480208);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (M4) (iPad16,3 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 c4f690dc136e...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad16_3) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b984940);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000ba29408);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x9a8;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x408;
+            offsets.thread_t_tro = 0x418;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x450;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x440;
+            offsets.thread_ctid = 0x4f0;
+            offsets.thread_mach_exc_os_reason = 0x3b8;
+            offsets.thread_mach_exc_type = 0x3bc;
+            offsets.thread_mach_exc_code = 0x3c0;
+            offsets.thread_mach_exc_subcode = 0x3c8;
+            offsets.thread_ipc_active = 0x433;
+            offsets.thread_ast = 0x434;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (M4) (iPad16,3 / 24B156). Derived offline from the exact
+     * kernelcache (sha256 445772802ed3...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24B156iPad16_3) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b9cca40);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000ba715e8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x9a8;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x408;
+            offsets.thread_t_tro = 0x418;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x450;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x440;
+            offsets.thread_ctid = 0x4f0;
+            offsets.thread_mach_exc_os_reason = 0x3b8;
+            offsets.thread_mach_exc_type = 0x3bc;
+            offsets.thread_mach_exc_code = 0x3c0;
+            offsets.thread_mach_exc_subcode = 0x3c8;
+            offsets.thread_ipc_active = 0x433;
+            offsets.thread_ast = 0x434;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 13-inch (M4) (iPad16,5 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 e1518e1d91c6...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad16_5) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b984940);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000ba29408);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x9a8;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x408;
+            offsets.thread_t_tro = 0x418;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x450;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x440;
+            offsets.thread_ctid = 0x4f0;
+            offsets.thread_mach_exc_os_reason = 0x3b8;
+            offsets.thread_mach_exc_type = 0x3bc;
+            offsets.thread_mach_exc_code = 0x3c0;
+            offsets.thread_mach_exc_subcode = 0x3c8;
+            offsets.thread_ipc_active = 0x433;
+            offsets.thread_ast = 0x434;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 13-inch (M4) (iPad16,6 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 c4f690dc136e...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor from ios-offsets-db cross-check (live-resolved at runtime).
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad16_6) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b984940);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000ba29408);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x9a8;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x408;
+            offsets.thread_t_tro = 0x418;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x450;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x440;
+            offsets.thread_ctid = 0x4f0;
+            offsets.thread_mach_exc_os_reason = 0x3b8;
+            offsets.thread_mach_exc_type = 0x3bc;
+            offsets.thread_mach_exc_code = 0x3c0;
+            offsets.thread_mach_exc_subcode = 0x3c8;
+            offsets.thread_ipc_active = 0x433;
+            offsets.thread_ast = 0x434;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (M5) (iPad17,1 / 24A437). Derived offline from the exact
+     * kernelcache (sha256 65a477ef6fd8...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     */
+    if (target == KRWDuoRemoteCallTarget24A437iPad17_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b914f00);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b9cb718);
+            offsets.platform_task_policy = UINT64_C(0xfffffe0007eb17f0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x56d;
+            offsets.proc_task = 0x768;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x418;
+            offsets.thread_t_tro = 0x420;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x460;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1d0;
+            offsets.thread_jop_pid = 0x1d8;
+            offsets.thread_mutex_lck_mtx_data = 0x448;
+            offsets.thread_ctid = 0x4f8;
+            offsets.thread_mach_exc_os_reason = 0x3c8;
+            offsets.thread_mach_exc_type = 0x3cc;
+            offsets.thread_mach_exc_code = 0x3d0;
+            offsets.thread_mach_exc_subcode = 0x3d8;
+            offsets.thread_ipc_active = 0x43b;
+            offsets.thread_ast = 0x43c;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Pro 11-inch (M5) (iPad17,1 / 24A446). Derived offline from the exact
+     * kernelcache (sha256 38e6d9fa5f78...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     */
+    if (target == KRWDuoRemoteCallTarget24A446iPad17_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b914f00);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b9cb718);
+            offsets.platform_task_policy = UINT64_C(0xfffffe0007eb17f0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x56d;
+            offsets.proc_task = 0x768;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x418;
+            offsets.thread_t_tro = 0x420;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x460;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1d0;
+            offsets.thread_jop_pid = 0x1d8;
+            offsets.thread_mutex_lck_mtx_data = 0x448;
+            offsets.thread_ctid = 0x4f8;
+            offsets.thread_mach_exc_os_reason = 0x3c8;
+            offsets.thread_mach_exc_type = 0x3cc;
+            offsets.thread_mach_exc_code = 0x3d0;
+            offsets.thread_mach_exc_subcode = 0x3d8;
+            offsets.thread_ipc_active = 0x43b;
+            offsets.thread_ast = 0x43c;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPhone 15 Pro Max (iPhone16,2 / 24B115). Derived offline from the exact
+     * kernelcache (sha256 acc820aec59f...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     */
+    if (target == KRWDuoRemoteCallTarget24B115iPhone16_2) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00b3b0640);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b3f02e8);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x648;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPhone 16 Pro Max (iPhone17,2 / 24B115). Derived offline from the exact
+     * kernelcache (sha256 56789572f17f...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     * Note: pid_hash_descriptor live-resolved at runtime.
+     */
+    if (target == KRWDuoRemoteCallTarget24B115iPhone17_2) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00b7dc380);
+            offsets.pid_hash_descriptor = UINT64_C(0x0);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x768;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x408;
+            offsets.thread_t_tro = 0x418;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x450;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x440;
+            offsets.thread_ctid = 0x4f0;
+            offsets.thread_mach_exc_os_reason = 0x3b8;
+            offsets.thread_mach_exc_type = 0x3bc;
+            offsets.thread_mach_exc_code = 0x3c0;
+            offsets.thread_mach_exc_subcode = 0x3c8;
+            offsets.thread_ipc_active = 0x433;
+            offsets.thread_ast = 0x434;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPhone Duo (iPhone19,4 / 24B91020). Derived offline from the exact
+     * kernelcache (sha256 13f15d9569a8...) via OffsetFinder2, rcfinder and XPF allproc.
+     * Unverified on hardware; Experimental mode opt-in only. rc_layout.m overlays the
+     * live process/task/thread/IPC fields once the layout resolves.
+     */
+    if (target == KRWDuoRemoteCallTarget24B91020) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffe000b820940);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b8d7a28);
+            offsets.platform_task_policy = UINT64_C(0xfffffe0007ef0d88);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x56d;
+            offsets.proc_task = 0x768;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x640;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x418;
+            offsets.thread_t_tro = 0x428;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x460;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1d0;
+            offsets.thread_jop_pid = 0x1d8;
+            offsets.thread_mutex_lck_mtx_data = 0x450;
+            offsets.thread_ctid = 0x500;
+            offsets.thread_mach_exc_os_reason = 0x3c8;
+            offsets.thread_mach_exc_type = 0x3cc;
+            offsets.thread_mach_exc_code = 0x3d0;
+            offsets.thread_mach_exc_subcode = 0x3d8;
+            offsets.thread_ipc_active = 0x443;
+            offsets.thread_ast = 0x444;
+            offsets.thread_size = 0x5e8;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7e8;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
+        return &offsets;
+    }
+    /* iPad Air (4th generation) (iPad13,1 / 24B119). Derived offline from the exact
+     * kernelcache (sha256 926c7e8ee58f...) via rcfinder (ref 24B156A14) and XPF allproc
+     * (issue #316). Unverified on hardware; Experimental mode opt-in only. rc_layout.m
+     * overlays the live process/task/thread/IPC fields once the layout resolves.
+     * Note: vm_map_pmap seeded from same-model 24A437 sibling (unresolved on 24B119).
+     * Note: pmap_ttep seeded from same-model 24A437 sibling (unresolved on 24B119).
+     * Note: pmap_min seeded from same-model 24A437 sibling (unresolved on 24B119).
+     * Note: pmap_max seeded from same-model 24A437 sibling (unresolved on 24B119).
+     * Note: pmap_pt_attr seeded from same-model 24A437 sibling (unresolved on 24B119).
+     * Note: cpu_active_thread seeded from same-model 24A437 sibling (unresolved on 24B119).
+     * pid_hash_descriptor and platform_task_policy left 0; resolved live at runtime.
+     */
+    if (target == KRWDuoRemoteCallTarget24B119iPad13_1) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00ae10640);
+            offsets.pid_hash_descriptor = UINT64_C(0x0);
+            offsets.platform_task_policy = UINT64_C(0x0);
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_ro_ucred = 0x30;
+            offsets.proc_pid = 0x60;
+            offsets.proc_name = 0x55c;
+            offsets.proc_task = 0x0;
+            offsets.proc_pid_hash_link = 0xa0;
+            offsets.proc_uthlist = 0x90;
+            offsets.proc_sigacts = 0x190;
+            offsets.proc_sigmask = 0x548;
+            offsets.proc_sigignore = 0x54c;
+            offsets.proc_sigcatch = 0x550;
+            offsets.task_threads = 0x50;
+            offsets.task_map = 0x28;
+            offsets.task_itk_space = 0x310;
+            offsets.task_exc_guard = 0x614;
+            offsets.task_map_access_flags = 0x6c8;
+            offsets.task_shared_region_slide = 0x4d4;
+            offsets.vm_map_pmap = 0x58;
+            offsets.pmap_tte = 0x0;
+            offsets.pmap_ttep = 0x8;
+            offsets.pmap_min = 0x10;
+            offsets.pmap_max = 0x18;
+            offsets.pmap_pt_attr = 0x20;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x408;
+            offsets.thread_options = 0xc8;
+            offsets.thread_machine_flags = 0x100;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b0;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x430;
+            offsets.thread_ctid = 0x4e0;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x423;
+            offsets.thread_ast = 0x424;
+            offsets.thread_size = 0x5d0;
+            offsets.cpu_active_thread = 0x30;
+            offsets.cpu_pending_ast = 0x4c;
+            offsets.uthread_siglist = 0xf4;
+            offsets.uthread_sigmask = 0xfc;
+            offsets.uthread_list = 0x118;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.thread_ro_owner = 0x0;
+            offsets.thread_ro_task = 0x28;
+            offsets.thread_ro_exc_actions = 0x30;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_entry_size = 0x18;
+            offsets.ipc_port_kobject = 0x50;
+            if (TerminusResolvedAllproc) offsets.allproc = TerminusResolvedAllproc;
+            if (TerminusResolvedPidHashDescriptor) offsets.pid_hash_descriptor = TerminusResolvedPidHashDescriptor;
+            if (TerminusResolvedPlatformTaskPolicy) offsets.platform_task_policy = TerminusResolvedPlatformTaskPolicy;
+        });
+        if (TerminusResolvedTaskSharedSlideOffset) {
+            offsets.task_shared_region_slide = TerminusResolvedTaskSharedSlideOffset;
+        }
+        if (TerminusResolvedProcTaskOffset) offsets.proc_task = TerminusResolvedProcTaskOffset;
+        if (TerminusResolvedThreadTROOffset) offsets.thread_t_tro = TerminusResolvedThreadTROOffset;
+        if (TerminusResolvedThreadROTaskOffset) offsets.thread_ro_task = TerminusResolvedThreadROTaskOffset;
         return &offsets;
     }
     return NULL;

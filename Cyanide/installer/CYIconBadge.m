@@ -111,8 +111,8 @@ UIView *CYSectionHeaderView(NSString *title)
     [container addSubview:lbl];
 
     [NSLayoutConstraint activateConstraints:@[
-        [lbl.leadingAnchor  constraintEqualToAnchor:container.leadingAnchor constant:20.0],
-        [lbl.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-20.0],
+        [lbl.leadingAnchor  constraintEqualToAnchor:container.safeAreaLayoutGuide.leadingAnchor constant:20.0],
+        [lbl.trailingAnchor constraintLessThanOrEqualToAnchor:container.safeAreaLayoutGuide.trailingAnchor constant:-20.0],
         [lbl.topAnchor      constraintEqualToAnchor:container.topAnchor constant:16.0],
         [lbl.bottomAnchor   constraintEqualToAnchor:container.bottomAnchor constant:-6.0],
     ]];
@@ -160,6 +160,16 @@ void CYFadeToChanges(UIView *view, void (NS_NOESCAPE ^changes)(void), void (^com
     }];
 }
 
+void CYUseTabTitle(UIViewController *screen)
+{
+    screen.navigationController.navigationBar.prefersLargeTitles = YES;
+    if (@available(iOS 17.0, *)) {
+        screen.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeInline;
+    } else {
+        screen.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
+    }
+}
+
 @implementation CYNavigationBar {
     BOOL _cyCapturedDefaultMargins;
     NSDirectionalEdgeInsets _cyDefaultMargins;
@@ -192,6 +202,47 @@ static const CGFloat kCYRootLeading = 20.0;
     NSDirectionalEdgeInsets cur = self.directionalLayoutMargins;
     if (fabs(cur.leading - target.leading) > 0.5 || fabs(cur.trailing - target.trailing) > 0.5) {
         self.directionalLayoutMargins = target;
+    }
+}
+
+@end
+
+UIScrollView *CYMainScrollView(UIViewController *screen)
+{
+    UIView *content = [screen contentScrollViewForEdge:NSDirectionalRectEdgeTop] ?: screen.viewIfLoaded;
+    if (!content || [content isKindOfClass:UIScrollView.class]) return (UIScrollView *)content;
+    for (UIView *view in content.subviews)
+        if ([view isKindOfClass:UIScrollView.class]) return (UIScrollView *)view;
+    return nil;
+}
+
+@implementation CYNavigationController
+
+- (instancetype)init
+{
+    return [super initWithNavigationBarClass:CYNavigationBar.class toolbarClass:nil];
+}
+
+- (instancetype)initWithRootViewController:(UIViewController *)root
+{
+    if ((self = [super initWithNavigationBarClass:CYNavigationBar.class toolbarClass:nil])) {
+        self.viewControllers = @[root];
+    }
+    return self;
+}
+
+// The title of a pushed screen is in the row of its back button, on every one.
+- (void)pushViewController:(UIViewController *)screen animated:(BOOL)animated
+{
+    if (self.viewControllers.count > 0) screen.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+    [super pushViewController:screen animated:animated];
+}
+
+- (void)viewWillLayoutSubviews
+{
+    [super viewWillLayoutSubviews];
+    if (@available(iOS 26.0, *)) {
+        CYMainScrollView(self.topViewController).topEdgeEffect.style = UIScrollEdgeEffectStyle.softStyle;
     }
 }
 

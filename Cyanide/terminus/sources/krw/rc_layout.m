@@ -53,8 +53,12 @@ static BOOL RCFail(NSString **error, NSString *message)
  * pointer into a non-canonical address that cannot be read. */
 static BOOL RCKernelUsesMTE(void)
 {
-    return KRWDuoRemoteCallCurrentTarget() !=
-        KRWDuoRemoteCallTarget24A446M1;
+    KRWDuoRemoteCallTarget target = KRWDuoRemoteCallCurrentTarget();
+    return target != KRWDuoRemoteCallTarget24A446M1 &&
+        target != KRWDuoRemoteCallTarget24A446iPad13_4 &&
+        target != KRWDuoRemoteCallTarget24A437iPad13_5 &&
+        target != KRWDuoRemoteCallTarget24A446iPad13_6 &&
+        target != KRWDuoRemoteCallTarget24A446iPad13_8;
 }
 
 static BOOL RCRead(uint64_t address, void *output, size_t size)

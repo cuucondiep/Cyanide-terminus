@@ -1685,7 +1685,10 @@ bool TerminusA13LegacySessionStartForProcess(NSString *processName,
         return false;
     }
     uint64_t targetThread = threads[1];
-    if (!isSpringBoard && (count < 2 || !targetThread)) {
+    // thermalmonitord's main thread runs a loop with a 5 s timer, so the guard
+    // reaches it within the 10 s wait. Its other threads can sleep for longer.
+    if (strcmp(wanted, "thermalmonitord") == 0 ||
+        (!isSpringBoard && (count < 2 || !targetThread))) {
         targetThread = threads[0];
     }
     uint64_t targetTro = rc_tro_of(targetThread);

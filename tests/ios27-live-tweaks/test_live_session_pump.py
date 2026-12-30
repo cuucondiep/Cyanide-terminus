@@ -40,7 +40,7 @@ class LiveSessionPumpTests(unittest.TestCase):
 
     def test_live_keys_are_open_only_with_a_pumpable_local_session(self):
         fn = body(self.avail, "NSString *ios27_unavailable_key(NSString *enabledKey)")
-        self.assertIn("if (!TerminusDuoLiveSessionSupported())", fn)
+        self.assertIn("if (ios27_live_tweaks_removed() || !TerminusDuoLiveSessionSupported())", fn)
         for key in (
             "kSettingsStatBarEnabled",
             "kSettingsNSBarEnabled",
@@ -55,9 +55,24 @@ class LiveSessionPumpTests(unittest.TestCase):
             "kSettingsRepoTweaksEnabled",
         ):
             self.assertIn(key, fn)
-        self.assertLess(fn.index("if (!TerminusDuoLiveSessionSupported())"),
+        self.assertLess(fn.index("if (ios27_live_tweaks_removed() || !TerminusDuoLiveSessionSupported())"),
                         fn.index("map[key] = kLive"))
         self.assertIn("TerminusDuoLiveSessionSupported", self.avail)
+
+    def test_a13_devices_do_not_list_live_tweaks_or_sources(self):
+        fn = body(self.avail, "BOOL ios27_live_tweaks_removed(void)")
+        self.assertIn("ios27_applies()", fn)
+        self.assertIn("CPUFAMILY_ARM_LIGHTNING_THUNDER", fn)
+        # Only live tweaks: what is off for another reason stays listed.
+        for name in ("key(NSString *enabledKey)", "section(NSInteger settingsSection)"):
+            self.assertIn("isEqualToString:kLive]", body(self.avail, "BOOL ios27_removed_" + name))
+        catalog = body((CY / "installer/PackageCatalog.m").read_text(), "+ (NSArray<Package *> *)allPackages\n")
+        self.assertIn("ios27_removed_key(p.enabledKey) || ios27_removed_section(p.settingsSection)", catalog)
+        settings = (CY / "SettingsViewController.m").read_text()
+        self.assertIn("if (ios27_removed_section(sec)) continue;",
+                      body(settings, "- (NSArray<NSDictionary *> *)filterBundles:"))
+        self.assertIn("if (ios27_live_tweaks_removed()) return false;",
+                      body((CY / "tweaks/RepoTweaks.m").read_text(), "bool repotweaks_sources_enabled(void)"))
 
     def test_capability_requires_a_local_duo_session_that_can_pump(self):
         self.assertIn("BOOL TerminusDuoLiveSessionSupported(void);", self.selftest_h)

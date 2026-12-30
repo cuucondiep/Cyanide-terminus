@@ -29,8 +29,7 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
     [super viewDidLoad];
     self.title = @"Packages";
     self.navigationItem.title = @"Packages";
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
-    self.navigationController.navigationBar.prefersLargeTitles = YES;
+    CYUseTabTitle(self);
     self.searchText = @"";
 
     [self refreshCatalog];

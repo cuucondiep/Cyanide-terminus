@@ -1,15 +1,15 @@
 //
-//  AppDecryptProgressViewController.m
+//  ToolProgressViewController.m
 //  Cyanide
 //
 
-#import "AppDecryptProgressViewController.h"
+#import "ToolProgressViewController.h"
 #import "Localization/CyanideLanguage.h"
 
-enum { kStepCount = AppDecryptPhaseDisconnect + 1 };
-
-@interface AppDecryptProgressViewController ()
-@property (nonatomic, copy) NSString *appName;
+@interface ToolProgressViewController ()
+@property (nonatomic, copy) NSString *startTitle, *startDetail;
+@property (nonatomic, copy) NSArray<NSString *> *stepNames;
+@property (nonatomic) NSInteger measured;
 @property (nonatomic, strong) UIImage *icon;
 @property (nonatomic, strong) UILabel *titleLabel, *percentLabel, *detailLabel, *footerLabel;
 @property (nonatomic, strong) UIActivityIndicatorView *waiting;
@@ -19,22 +19,25 @@ enum { kStepCount = AppDecryptPhaseDisconnect + 1 };
 @property (nonatomic, strong) NSMutableArray<UIImageView *> *stepIcons;
 @property (nonatomic, strong) NSMutableArray<UIActivityIndicatorView *> *stepSpinners;
 @property (nonatomic, strong) NSMutableArray<UILabel *> *stepLabels;
-@property (nonatomic) AppDecryptPhase phase;
+@property (nonatomic) NSInteger step;
 @property (nonatomic) BOOL ended;
 @property (nonatomic, strong) NSDate *started;
 @property (nonatomic, strong) NSTimer *timer;
-@property (nonatomic, copy) void (^onShare)(UIViewController *, UIView *);
 @property (nonatomic) BOOL idleTimerWasDisabled;
 @property (nonatomic) CGFloat sizedForWidth;
 @end
 
-@implementation AppDecryptProgressViewController
+@implementation ToolProgressViewController
 
-- (instancetype)initWithAppName:(NSString *)name icon:(UIImage *)icon
+- (instancetype)initWithTitle:(NSString *)title icon:(UIImage *)icon steps:(NSArray<NSString *> *)steps
+                 measuredFrom:(NSInteger)measured detail:(NSString *)detail
 {
     self = [super initWithNibName:nil bundle:nil];
     if (self) {
-        _appName = [name copy];
+        _startTitle = [title copy];
+        _startDetail = [detail copy];
+        _stepNames = [steps copy];
+        _measured = measured;
         _icon = icon;
         _started = [NSDate date];
         self.modalPresentationStyle = UIModalPresentationPageSheet;
@@ -81,7 +84,7 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
     [iconView.heightAnchor constraintEqualToConstant:52].active = YES;
 
     self.titleLabel = adp_label(UIFontTextStyleHeadline, UIFontWeightSemibold, UIColor.labelColor);
-    self.titleLabel.text = [NSString stringWithFormat:@"Decrypting %@", self.appName];
+    self.titleLabel.text = self.startTitle;
     self.titleLabel.accessibilityTraits = UIAccessibilityTraitHeader;
 
     // One place for "waiting", the percentage and the result.
@@ -118,8 +121,7 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
     self.steps.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(14, 16, 14, 16);
     self.steps.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
     self.steps.layer.cornerRadius = 16;
-    NSArray<NSString *> *names = @[ @"Connect to the Home Screen", @"Start the app", @"Decrypt the code", @"Build the IPA", @"Disconnect from the Home Screen" ];
-    for (NSInteger i = 0; i < kStepCount; i++) {
+    for (NSInteger i = 0; i < (NSInteger)self.stepNames.count; i++) {
         UIImageView *mark = [[UIImageView alloc] init];
         mark.contentMode = UIViewContentModeCenter;
         UIActivityIndicatorView *spin = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
@@ -131,7 +133,7 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
         ]];
         UILabel *l = adp_label(UIFontTextStyleBody, UIFontWeightRegular, UIColor.labelColor);
         l.textAlignment = NSTextAlignmentNatural;
-        l.text = names[i];
+        l.text = self.stepNames[i];
         UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[ mark, l ]];
         row.spacing = 12;
         row.alignment = UIStackViewAlignmentCenter;
@@ -176,7 +178,7 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
 
     __weak typeof(self) weakSelf = self;
     self.timer = [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *t) { [weakSelf updateFooter]; }];
-    [self showPhase:self.phase detail:@"This takes about 10 seconds." fraction:0];
+    [self showStep:self.step detail:self.startDetail fraction:0];
     [self updateFooter];
 }
 
@@ -236,19 +238,19 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
     self.stepLabels[i].accessibilityLabel = [NSString stringWithFormat:@"%@, %@", self.stepLabels[i].text, state];
 }
 
-- (void)showPhase:(AppDecryptPhase)phase detail:(NSString *)detail fraction:(double)fraction
+- (void)showStep:(NSInteger)step detail:(NSString *)detail fraction:(double)fraction
 {
     if (self.ended) return;
-    BOOL changed = phase > self.phase;
-    if (changed) self.phase = phase;   // never backwards: a retry repeats a step
+    BOOL changed = step > self.step;
+    if (changed) self.step = step;   // never backwards: a retry repeats a step
     if (!self.isViewLoaded) return;
-    for (NSInteger i = 0; i < kStepCount; i++) {
-        if (i < self.phase) [self setStep:i symbol:@"checkmark.circle.fill" color:UIColor.systemGreenColor spinning:NO state:@"done"];
-        else if (i == self.phase) [self setStep:i symbol:nil color:nil spinning:YES state:@"in progress"];
+    for (NSInteger i = 0; i < (NSInteger)self.stepNames.count; i++) {
+        if (i < self.step) [self setStep:i symbol:@"checkmark.circle.fill" color:UIColor.systemGreenColor spinning:NO state:@"done"];
+        else if (i == self.step) [self setStep:i symbol:nil color:nil spinning:YES state:@"in progress"];
         else [self setStep:i symbol:@"circle" color:UIColor.tertiaryLabelColor spinning:NO state:@"not started"];
     }
-    // Connecting and starting the app have no measurable progress.
-    BOOL measurable = self.phase >= AppDecryptPhaseDecrypt;
+    // Connecting, for one, has no measurable progress.
+    BOOL measurable = self.step >= self.measured;
     if (measurable) {
         [self.waiting stopAnimating];
         if (fraction > self.bar.progress) [self.bar setProgress:(float)MIN(fraction, 1.0) animated:YES];
@@ -256,12 +258,13 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
     } else {
         [self.waiting startAnimating];
         self.percentLabel.text = nil;
+        if (self.measured == NSNotFound) [self.bar setProgress:(float)self.step / self.stepNames.count animated:YES];
     }
     self.percentLabel.hidden = !measurable;
     self.resultIcon.hidden = YES;
     self.detailLabel.text = detail;
     if (changed && UIAccessibilityIsVoiceOverRunning())
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, self.stepLabels[self.phase].text);
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, self.stepLabels[self.step].text);
 }
 
 - (void)endWithTitle:(NSString *)title message:(NSString *)message symbol:(NSString *)symbol color:(UIColor *)color
@@ -297,26 +300,25 @@ static UILabel *adp_label(UIFontTextStyle style, UIFontWeight weight, UIColor *c
     return b;
 }
 
-- (void)finishWithMessage:(NSString *)message onShare:(void (^)(UIViewController *, UIView *))onShare
+- (void)finishWithTitle:(NSString *)title message:(NSString *)message actionTitle:(NSString *)actionTitle
+             closeTitle:(NSString *)closeTitle action:(void (^)(UIViewController *, UIView *))action
 {
     if (self.ended) return;
-    [self endWithTitle:@"IPA Ready" message:message symbol:@"checkmark.circle.fill" color:UIColor.systemGreenColor];
-    self.onShare = onShare;
-    for (NSInteger i = 0; i < kStepCount; i++)
+    [self endWithTitle:title message:message symbol:@"checkmark.circle.fill" color:UIColor.systemGreenColor];
+    for (NSInteger i = 0; i < (NSInteger)self.stepNames.count; i++)
         [self setStep:i symbol:@"checkmark.circle.fill" color:UIColor.systemGreenColor spinning:NO state:@"done"];
     __weak typeof(self) weakSelf = self;
-    if (onShare) [self addButton:@"Share…" filled:YES action:^(UIButton *b) { if (weakSelf.onShare) weakSelf.onShare(weakSelf, b); }];
-    [self addButton:@"Done" filled:!onShare action:^(UIButton *b) { [weakSelf dismissViewControllerAnimated:YES completion:nil]; }];
+    if (actionTitle) [self addButton:actionTitle filled:YES action:^(UIButton *b) { if (weakSelf) action(weakSelf, b); }];
+    [self addButton:closeTitle filled:!actionTitle action:^(UIButton *b) { [weakSelf dismissViewControllerAnimated:YES completion:nil]; }];
     [self resizeSheet];
     [[UINotificationFeedbackGenerator new] notificationOccurred:UINotificationFeedbackTypeSuccess];
 }
 
-- (void)failWithMessage:(NSString *)message
+- (void)failWithTitle:(NSString *)title message:(NSString *)message
 {
     if (self.ended) return;
-    [self endWithTitle:[NSString stringWithFormat:CyanideLocalized(@"%@ Wasn't Decrypted"), self.appName] message:message
-                symbol:@"exclamationmark.triangle.fill" color:UIColor.systemOrangeColor];
-    [self setStep:self.phase symbol:@"xmark.circle.fill" color:UIColor.systemRedColor spinning:NO state:@"failed"];
+    [self endWithTitle:title message:message symbol:@"exclamationmark.triangle.fill" color:UIColor.systemOrangeColor];
+    [self setStep:self.step symbol:@"xmark.circle.fill" color:UIColor.systemRedColor spinning:NO state:@"failed"];
     __weak typeof(self) weakSelf = self;
     [self addButton:@"Close" filled:YES action:^(UIButton *b) { [weakSelf dismissViewControllerAnimated:YES completion:nil]; }];
     [self resizeSheet];

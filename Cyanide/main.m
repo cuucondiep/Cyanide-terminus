@@ -11,6 +11,7 @@
 #import "Localization/CyanideLanguage.h"
 #import "SettingsViewController.h"
 #import "utils/legacy_release.h"
+#import "installer/CYNotice.h"
 #import "kexploit/terminus_backend.h"
 #import "kexploit/os_version_gate.h"
 #import "kexploit/terminus_prober.h"
@@ -31,12 +32,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
-
-    UIImageView *icon = [[UIImageView alloc] initWithImage:
-        [UIImage systemImageNamed:@"exclamationmark.triangle.fill"
-                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:44]]];
-    icon.tintColor = UIColor.systemOrangeColor;
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
 
     // An untested profile exists: Experimental can be turned on right here.
     // Settings, where its switch lives, can't be reached from this screen.
@@ -60,20 +56,18 @@
     appVersion.adjustsFontForContentSizeCategory = YES;
     appVersion.textColor = UIColor.secondaryLabelColor;
 
-    UILabel *message = [UILabel new];
     NSString *outcome = settings_unsupported_may_change()
         ? @"\n\nCyanide can't run on this device yet."
         : @"\n\nCyanide can't run here. Please uninstall it.";
     if (legacy) outcome = @"\n\nInstalling it replaces this app.";   // same bundle identifier
-    message.text = [CyanideLocalized(settings_unsupported_message())
-        stringByAppendingString:experimental ? @"" : CyanideLocalized(outcome)];
-    message.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    message.adjustsFontForContentSizeCategory = YES;
-    message.textColor = UIColor.secondaryLabelColor;
-    message.textAlignment = NSTextAlignmentCenter;
-    message.numberOfLines = 0;
+    CYNoticeView *message = [[CYNoticeView alloc] initWithText:
+        [CyanideLocalized(settings_unsupported_message()) stringByAppendingString:
+            experimental ? @"" : CyanideLocalized(outcome)]];
+    message.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    message.layer.cornerCurve = kCACornerCurveContinuous;
+    message.layer.cornerRadius = 20;
 
-    NSMutableArray<UIView *> *views = [@[ icon, title, appVersion, message ] mutableCopy];
+    NSMutableArray<UIView *> *views = [@[ title, appVersion, message ] mutableCopy];
     if (experimental) {
         UIButton *enable = [UIButton buttonWithType:UIButtonTypeSystem];
         UIButtonConfiguration *cfg = [UIButtonConfiguration filledButtonConfiguration];
@@ -135,6 +129,7 @@
     [scroll addSubview:content];
     [content addSubview:stack];
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [message.widthAnchor constraintEqualToAnchor:stack.widthAnchor].active = YES;
     UILayoutGuide *g = self.view.readableContentGuide;
     [NSLayoutConstraint activateConstraints:@[
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],

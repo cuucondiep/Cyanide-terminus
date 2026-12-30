@@ -26,14 +26,18 @@
 static inline const char *KRWOffsetsBuild(const char *machine,
                                           const char *build) {
     static const char *const kPhones[] = {
+        // iPhone 12 (iPhone13,1-13,4): 24A435 and 24A437 com.apple.kernel and ANE
+        // drivers checked byte-identical to 24A446 via compare_kernelcaches.py
+        // (kernelcache.release.iPhone13,1; 2026-12-30).
+        "iPhone13,1", "iPhone13,2", "iPhone13,3", "iPhone13,4",
         "iPhone14,2", "iPhone14,3", "iPhone14,4", "iPhone14,5", "iPhone14,6",
         "iPhone14,7", "iPhone14,8", "iPhone15,2", "iPhone15,3", "iPhone15,4",
         "iPhone15,5", "iPhone16,1", "iPhone16,2", "iPhone17,1", "iPhone17,2",
         "iPhone17,3", "iPhone17,4", "iPhone17,5", "iPhone18,1", "iPhone18,2",
         "iPhone18,3", "iPhone18,4", "iPhone18,5",
     };
-    // Apple published no 24A435 firmware for these: the iPhone 18 Pro models
-    // and the A13 iPhones (iPhone 11 family and SE 2). Their 24A437
+    // Apple published no 24A435 firmware for the iPhone 18 Pro models or the
+    // iPhone 11 Pro / Pro Max / SE 2 (iPhone12,1 24A435 is handled above). Their 24A437
     // kernelcaches match the 24A446 kernel and ANE driver.
     static const char *const kDevices24A437Only[] = {
         "iPhone19,2", "iPhone19,3", "iPhone19,7",
@@ -47,6 +51,11 @@ static inline const char *KRWOffsetsBuild(const char *machine,
     if (!machine || !build) return build;
     if (strcmp(machine, "iPhone12,1") == 0 &&
         strcmp(build, "24B120") == 0) return "24B119";
+    // iPhone12,1 24A435 IPSW exists on Apple's CDN; its com.apple.kernel and
+    // ANE drivers are byte-identical to 24A446 (compare_kernelcaches.py, sha256
+    // fdaf5ccc... vs 813be26a...), bypassing the imported plan=2 row.
+    if (strcmp(machine, "iPhone12,1") == 0 &&
+        strcmp(build, "24A435") == 0) return "24A446";
     const int is437 = strcmp(build, "24A437") == 0;
     if (!is437 && strcmp(build, "24A435") != 0) return build;
     for (size_t i = 0; i < sizeof(kPhones) / sizeof(kPhones[0]); ++i) {

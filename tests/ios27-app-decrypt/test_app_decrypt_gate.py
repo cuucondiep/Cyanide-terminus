@@ -95,10 +95,10 @@ class AppDecryptGateTests(unittest.TestCase):
         # Kernel access is asked for before the sheet, and every end reaches it.
         self.assertLess(fn.index("askForAccess(); return;"), fn.index("[self presentViewController:sheet"))
         self.assertIn("[sheet dismissViewControllerAnimated:YES completion:askForAccess];", fn)
-        self.assertIn("[sheet failWithMessage:failure]", fn)
-        self.assertIn("[sheet finishWithMessage:summary", fn)
+        self.assertIn("message:failure];", fn)
+        self.assertIn('[sheet finishWithTitle:@"IPA Ready" message:summary', fn)
         self.assertIn("phase == lastPhase", fn)
-        sheet = (CY / "AppDecryptProgressViewController.m").read_text()
+        sheet = (CY / "ToolProgressViewController.m").read_text()
         self.assertIn("self.modalInPresentation = YES;", sheet)
         # The session is still being closed after the IPA is saved: that is
         # its own step, and 100% isn't shown before it.
@@ -106,7 +106,8 @@ class AppDecryptGateTests(unittest.TestCase):
         self.assertLess(make.index("moveItemAtPath:partial"), make.index("report(AppDecryptPhaseDisconnect"))
         self.assertIn("0.45 + 0.5 * MIN(1.0,", make)
         self.assertNotIn(", 1.0);", make)
-        self.assertIn("kStepCount = AppDecryptPhaseDisconnect + 1", sheet)
+        # A name for every phase, in order.
+        self.assertIn('@"Build the IPA", @"Disconnect from the Home Screen" ]\n         measuredFrom:AppDecryptPhaseDecrypt', fn)
         self.assertIn("self.modalInPresentation = NO;", body(sheet, "- (void)endWithTitle:"))
         self.assertIn("[self stopTimers];", body(sheet, "- (void)endWithTitle:"))
 

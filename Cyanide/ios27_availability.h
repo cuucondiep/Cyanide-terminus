@@ -24,6 +24,13 @@ NSString * _Nullable ios27_unavailable_key(NSString * _Nullable enabledKey);    
 NSString * _Nullable ios27_unavailable_section(NSInteger settingsSection);      // SettingsSection
 NSString * _Nullable ios27_unavailable_tool(NSString * _Nullable tool);         // "reboot", "procmgr", "lara.<LaraTool>", …
 
+// A13 devices (iPhone 11 models, SE 2, iPad 9) don't get live tweaks and scripts
+// at all: they, the Sources tab and the repo packages aren't even listed there.
+// Everything that is applied once stays.
+BOOL ios27_live_tweaks_removed(void);
+BOOL ios27_removed_key(NSString * _Nullable enabledKey);
+BOOL ios27_removed_section(NSInteger settingsSection);
+
 NS_ASSUME_NONNULL_END
 
 #endif /* ios27_availability_h */

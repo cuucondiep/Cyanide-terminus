@@ -962,6 +962,28 @@ static bool rc_read_icon_info(uint64_t cfg, RC_SBIconImageInfo *out)
            rc_info_plausible(out);
 }
 
+// A negative extra moves icons outward. How far depends on the stock margin,
+// which differs per device: 8 pt stay free at the sides, the top row stays
+// below the status bar (it ends at about 2/3 of the stock margin) and the
+// bottom row's labels above the search button. Pages that already end above
+// the dock have next to no bottom margin; nothing to gain there.
+static double rc_outward_limited(double native, double extra, double floor)
+{
+    if (extra >= 0.0) return native + extra;
+    return fmax(native + extra, fmin(native, floor));
+}
+
+static RC_UIEdgeInsets rc_insets_with_extra(const RC_UIEdgeInsets *native, const RC_UIEdgeInsets *extra)
+{
+    return (RC_UIEdgeInsets){
+        .top    = rc_outward_limited(native->top, extra->top, native->top * 0.72),
+        .left   = rc_outward_limited(native->left, extra->left, 8.0),
+        .bottom = rc_outward_limited(native->bottom, extra->bottom,
+                                     native->bottom >= 100.0 ? native->bottom - 36.0 : native->bottom),
+        .right  = rc_outward_limited(native->right, extra->right, 8.0),
+    };
+}
+
 // Stock insets + extra. As for the icon size, the stock value is remembered
 // next to the one we set, so a second run doesn't add the padding twice.
 static RC_UIEdgeInsets rc_padded_insets(const RC_UIEdgeInsets *cur, const RC_UIEdgeInsets *extra,
@@ -979,12 +1001,14 @@ static RC_UIEdgeInsets rc_padded_insets(const RC_UIEdgeInsets *cur, const RC_UIE
         native = *cur;
         rc_insets_to_defaults(nativeKey, &native);
     }
-    RC_UIEdgeInsets out = {
-        .top    = native.top + extra->top,
-        .left   = native.left + extra->left,
-        .bottom = native.bottom + extra->bottom,
-        .right  = native.right + extra->right,
-    };
+    RC_UIEdgeInsets out = rc_insets_with_extra(&native, extra);
+    RC_UIEdgeInsets asked = { native.top + extra->top, native.left + extra->left,
+                              native.bottom + extra->bottom, native.right + extra->right };
+    if (!rc_insets_equal(&asked, &out)) {
+        printf("[LAYOUT26] %s: moved outward as far as the screen allows (T%.1f/L%.1f/B%.1f/R%.1f)\n",
+               where.UTF8String, out.top - native.top, out.left - native.left,
+               out.bottom - native.bottom, out.right - native.right);
+    }
     if (haveApplied && !rc_insets_equal(&applied, &out)) rc_insets_to_defaults(prevKey, &applied);
     rc_insets_to_defaults(appliedKey, &out);
     return out;
@@ -1183,6 +1207,11 @@ static bool darksword_layout_apply_in_session_ios26(double exL, double exR, doub
                                              homeScale, dockScale, &unavailable);
     if (!unavailable) return sharedOK;
     printf("[LAYOUT26] falling back to per-page adjustments; new pages stay stock\n");
+    // The stock margins aren't known here, so there is no safe limit outward.
+    if (exL < 0.0 || exR < 0.0 || exT < 0.0 || exB < 0.0) {
+        printf("[LAYOUT26] icons can't be moved outward this way; using 0 instead\n");
+        exL = fmax(exL, 0.0); exR = fmax(exR, 0.0); exT = fmax(exT, 0.0); exB = fmax(exB, 0.0);
+    }
 
     enum { LV_CAP = 64 };
     uint64_t lvs[LV_CAP];

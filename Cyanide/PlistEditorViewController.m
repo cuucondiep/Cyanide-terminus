@@ -286,7 +286,6 @@ static const NSUInteger kPLMaxDataEditBytes = 64 * 1024;
 {
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.systemBackgroundColor;
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     PLType t = pl_type_of(self.value);
     UILayoutGuide *g = self.view.safeAreaLayoutGuide;
     // Large Data: show (and allow editing of) at most 64 KB as hex. Building
@@ -329,7 +328,7 @@ static const NSUInteger kPLMaxDataEditBytes = 64 * 1024;
         self.textView.translatesAutoresizingMaskIntoConstraints = NO;
         [self.view addSubview:self.textView];
         [NSLayoutConstraint activateConstraints:@[
-            [self.textView.topAnchor constraintEqualToAnchor:g.topAnchor],
+            [self.textView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
             [self.textView.bottomAnchor constraintEqualToAnchor:self.view.keyboardLayoutGuide.topAnchor],
             [self.textView.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:8],
             [self.textView.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-8],
@@ -444,7 +443,6 @@ static const NSUInteger kPLMaxDataEditBytes = 64 * 1024;
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     if (self.isRoot) {
         NSString *fmt = self.doc.format == NSPropertyListBinaryFormat_v1_0 ? @"binary"
                       : self.doc.format == NSPropertyListXMLFormat_v1_0 ? @"XML" : @"OpenStep";

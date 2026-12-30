@@ -30,17 +30,23 @@ def main():
         "com.apple.springboard-LegibilityCache_",
         "PosterLegibilityKit-",
         "terminus_sbx_escape",
-        "task_self();",
-        "task_get_vm_map(task)",
         "proc_listpids(kFontOWProcAllPIDs",
         'strcasecmp(name, "fontd") == 0',
         'strcasecmp(name, "fontservicesd") == 0',
         'strcasecmp(name, "fontd2") == 0',
         "fontow_flush_font_caches();",
+        "system_file_cache_write(",
     ):
         assert needle in font, f"missing in font_overwrite.m: {needle}"
-    own_map_fn = between(font, "static uint64_t fontow_own_vm_map(void)", "static bool fontow_entry_for(")
-    assert "procmgr_identity_for_pid(" not in own_map_fn
+    # The file-cache writer moved to utils/system_file_cache.m and keeps the
+    # fork's task_self() fix (no procmgr_identity_for_pid / KSAFE snapshot).
+    cache = (SRC / "utils/system_file_cache.m").read_text(encoding="utf-8")
+    for needle in (
+        "task_self();",
+        "task_get_vm_map(task)",
+    ):
+        assert needle in cache, f"missing in system_file_cache.m: {needle}"
+    assert "procmgr_identity_for_pid(" not in cache
     restart_fn = between(font, "static void fontow_restart_font_users(void)", "static void fontow_clear_springboard_label_caches(")
     assert "procmgr_list(" not in restart_fn
     apply_fn = between(font, "bool fontow_apply(", "bool fontow_restore(")

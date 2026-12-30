@@ -12,6 +12,7 @@
 #import "installer/MainTabBarController.h"
 #import "installer/CYFillBar.h"
 #import "installer/CYIconBadge.h"
+#import "installer/CYNotice.h"
 #import "kexploit/terminus_sbx.h"
 #import "kexploit/vnode.h"
 #import "utils/file_access.h"
@@ -899,7 +900,6 @@ static BOOL cleaner_intro_accepted(void)
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     self.tableView.estimatedRowHeight = 64.0;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.sort = (CYCleanerSort)[NSUserDefaults.standardUserDefaults integerForKey:kCleanerSortKey];
@@ -2352,6 +2352,7 @@ static unsigned long long cleaner_clear_crash_logs_terminus(NSUInteger *removed,
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
     if (indexPath.section == CYCleanerSectionSummary) {
+        if (!self.loading && !self.accessReady && self.accessMessage) return CYNoticeCell(CyanideLocalized(self.accessMessage));
         CYCleanerSummaryCell *cell = [tableView dequeueReusableCellWithIdentifier:@"cleaner-summary"];
         if (!cell) cell = [[CYCleanerSummaryCell alloc] initWithStyle:UITableViewCellStyleDefault
                                                       reuseIdentifier:@"cleaner-summary"];

@@ -4,8 +4,10 @@
 //
 
 #import "FileBrowserViewController.h"
+#import "installer/CYIconBadge.h"
 #import "SettingsViewController.h"
 #import "kexploit/kernel_session.h"
+#import "installer/CYNotice.h"
 #import "kexploit/terminus_sbx.h"
 #import "PlistEditorViewController.h"
 #import "FBAppContainers.h"
@@ -1261,7 +1263,6 @@ static const NSUInteger kFBMaxHexBytes = 64 * 1024;
 {
     [super viewDidLoad];
     CyanideDisplayVerbatim(^{ self.title = self.entry.name; });
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.view.backgroundColor = UIColor.systemBackgroundColor;
 
     self.modeControl = [[UISegmentedControl alloc] initWithItems:@[ @"Text", @"Image", @"Hex", @"Info" ]];
@@ -1283,9 +1284,10 @@ static const NSUInteger kFBMaxHexBytes = 64 * 1024;
 
     UILayoutGuide *g = self.view.safeAreaLayoutGuide;
     for (UIView *v in @[ self.textView, self.imageView ]) {
+        BOOL scrolls = v == self.textView;   // and goes on under the bars
         [NSLayoutConstraint activateConstraints:@[
-            [v.topAnchor constraintEqualToAnchor:g.topAnchor],
-            [v.bottomAnchor constraintEqualToAnchor:g.bottomAnchor],
+            [v.topAnchor constraintEqualToAnchor:scrolls ? self.view.topAnchor : g.topAnchor],
+            [v.bottomAnchor constraintEqualToAnchor:scrolls ? self.view.bottomAnchor : g.bottomAnchor],
             [v.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:8],
             [v.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-8],
         ]];
@@ -2162,7 +2164,6 @@ static const NSUInteger kFBMaxImageBytes = 64 * 1024 * 1024;
 {
     [super viewDidLoad];
     CyanideDisplayVerbatim(^{ self.title = _path.lastPathComponent; });
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.view.backgroundColor = UIColor.systemBackgroundColor;
     _scroll = [[UIScrollView alloc] initWithFrame:self.view.bounds];
     _scroll.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -2303,6 +2304,7 @@ static NSString *fb_place_title(NSString *path)
 @property (nonatomic, strong) NSArray<FBEntry *> *shown;
 @property (nonatomic, copy) NSString *filter;
 @property (nonatomic, copy) NSString *status;         // shown instead of rows when set
+@property (nonatomic) BOOL statusIsProblem;           // an error, not progress or an empty folder
 @property (nonatomic, assign) BOOL unlocking;
 @property (nonatomic, strong) UISearchController *searchCtrl;
 @property (nonatomic, assign) NSUInteger loadedOptionsGeneration;
@@ -2411,7 +2413,7 @@ static void fb_show_folder_size(UIViewController *host, NSString *path)
                 if (h.navigationController) {
                     [h.navigationController pushViewController:result animated:YES];
                 } else {
-                    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:result];
+                    UINavigationController *nav = [[CYNavigationController alloc] initWithRootViewController:result];
                     [h presentViewController:nav animated:YES completion:nil];
                 }
             };
@@ -2459,7 +2461,6 @@ static const NSUInteger kFBSizeShownItems = 100;
     [super viewDidLoad];
     CyanideDisplayVerbatim(^{ self.title = _path.lastPathComponent.length ? _path.lastPathComponent : _path; });
     self.navigationItem.prompt = _path;
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.navigationItem.rightBarButtonItem =
         [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"doc.on.doc"]
                                          style:UIBarButtonItemStylePlain target:self action:@selector(copyResult)];
@@ -2695,7 +2696,6 @@ static const NSUInteger kFBSizeShownItems = 100;
     if ([self.path isEqualToString:@"/"]) self.title = @"File Browser";
     else CyanideDisplayVerbatim(^{ self.title = self.path.lastPathComponent; });
     self.navigationItem.prompt = self.path;
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
 
     self.searchCtrl = [[UISearchController alloc] initWithSearchResultsController:nil];
     self.searchCtrl.searchResultsUpdater = self;
@@ -3305,8 +3305,8 @@ static const NSUInteger kFBSizeShownItems = 100;
     BOOL showInaccessible = [d boolForKey:kSettingsFileBrowserShowInaccessible];
     BOOL rootOn = fb_root_access_on();
     __weak typeof(self) weakSelf = self;
-    void (^publish)(NSArray<FBEntry *> *, NSString *, BOOL, BOOL) =
-        ^(NSArray<FBEntry *> *entries, NSString *status, BOOL viaRoot, BOOL incomplete) {
+    void (^publish)(NSArray<FBEntry *> *, NSString *, BOOL, BOOL, BOOL) =
+        ^(NSArray<FBEntry *> *entries, NSString *status, BOOL problem, BOOL viaRoot, BOOL incomplete) {
         dispatch_async(dispatch_get_main_queue(), ^{
             typeof(self) me = weakSelf;
             if (!me || request != me.reloadRequest) return;   // superseded
@@ -3330,6 +3330,7 @@ static const NSUInteger kFBSizeShownItems = 100;
             me.navigationItem.prompt = viaRoot ? [me.path stringByAppendingString:CyanideLocalized(@" · read as root")] : me.path;
             me.entries = entries;
             me.status = status;
+            me.statusIsProblem = problem;
             me.listingIncomplete = incomplete;
             [me refreshSearch];
             [me updateBarButtons];
@@ -3365,7 +3366,7 @@ static const NSUInteger kFBSizeShownItems = 100;
                 if (!rootEntries.count) rstatus = incomplete ? @"The folder could not be read completely." : @"Empty folder.";
                 else if (!entries.count) rstatus = [NSString stringWithFormat:@"%lu hidden item%@ (root). The ⋯ menu can show them.",
                                                     (unsigned long)filteredOut, filteredOut == 1 ? @"" : @"s"];
-                publish(entries, rstatus, YES, incomplete);
+                publish(entries, rstatus, incomplete && !rootEntries.count, YES, incomplete);
                 return;
             }
             status = rootErr ?: @"This folder is not readable, even as root.";
@@ -3423,7 +3424,7 @@ static const NSUInteger kFBSizeShownItems = 100;
             status = [NSString stringWithFormat:@"Listing incomplete: the first %lu entries are shown.",
                       (unsigned long)kFBMaxOrdinaryEntries];
         }
-        publish(entries, status, NO, ordinaryIncomplete);
+        publish(entries, status, !names, NO, ordinaryIncomplete);
     });
 }
 
@@ -3440,6 +3441,7 @@ static const NSUInteger kFBSizeShownItems = 100;
     [self.refreshControl endRefreshing];
     if (self.unlocking) return;
     self.unlocking = YES;
+    self.statusIsProblem = NO;
     self.status = fb_ios27_or_later() ? @"Getting root access…"
         : @"Lifting the filesystem sandbox through SpringBoard… (one time per app launch)";
     [self applyFilter];
@@ -3455,6 +3457,7 @@ static const NSUInteger kFBSizeShownItems = 100;
         BOOL needsRun = [message isEqualToString:kSettingsFullExploitRequiredMessage];
         s.searching = NO;
         s.searchTruncated = YES;
+        s.statusIsProblem = YES;
         s.status = needsRun ? kSettingsNoKernelAccessHint : (message ?: @"Filesystem access is not available.");
         [s applyFilter];
         if (needsRun) {
@@ -3489,22 +3492,38 @@ static const NSUInteger kFBSizeShownItems = 100;
     }];
 }
 
+- (UIView *)footerWithText:(NSString *)text color:(UIColor *)color height:(CGFloat)height
+{
+    UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, height)];
+    UILabel *note = [UILabel new];
+    note.translatesAutoresizingMaskIntoConstraints = NO;
+    note.text = text;
+    note.font = [UIFont systemFontOfSize:13];
+    note.textColor = color;
+    note.numberOfLines = 0;
+    note.textAlignment = NSTextAlignmentCenter;
+    [footer addSubview:note];
+    NSLayoutConstraint *trailing = [note.trailingAnchor constraintEqualToAnchor:footer.safeAreaLayoutGuide.trailingAnchor constant:-16];
+    trailing.priority = UILayoutPriorityRequired - 1;   // before the table has its width
+    [NSLayoutConstraint activateConstraints:@[
+        [note.leadingAnchor constraintEqualToAnchor:footer.safeAreaLayoutGuide.leadingAnchor constant:16], trailing,
+        [note.topAnchor constraintEqualToAnchor:footer.topAnchor],
+        [note.bottomAnchor constraintEqualToAnchor:footer.bottomAnchor],
+    ]];
+    return footer;
+}
+
 - (void)applyFilter
 {
     NSString *q = [self.filter stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
     if ([self searchingSubfolders]) {
         self.shown = [self sorted:self.searchResults ?: @[]];
-        UILabel *note = nil;
+        UIView *note = nil;
         if (self.searchTruncated && self.shown.count) {
-            note = [UILabel new];
-            note.text = [NSString stringWithFormat:CyanideLocalized(@"Incomplete search. Showing %lu matches. Some folders were unreadable or a limit was reached (%lu results, %lu entries or %.0f s)."),
-                         (unsigned long)self.shown.count, (unsigned long)kFBSearchMaxResults,
-                         (unsigned long)kFBSearchMaxVisited, kFBSearchMaxSeconds];
-            note.font = [UIFont systemFontOfSize:13];
-            note.textColor = UIColor.secondaryLabelColor;
-            note.numberOfLines = 0;
-            note.textAlignment = NSTextAlignmentCenter;
-            note.frame = CGRectMake(0, 0, self.tableView.bounds.size.width, 64);
+            note = [self footerWithText:[NSString stringWithFormat:CyanideLocalized(@"Incomplete search. Showing %lu matches. Some folders were unreadable or a limit was reached (%lu results, %lu entries or %.0f s)."),
+                                         (unsigned long)self.shown.count, (unsigned long)kFBSearchMaxResults,
+                                         (unsigned long)kFBSearchMaxVisited, kFBSearchMaxSeconds]
+                                  color:UIColor.secondaryLabelColor height:64];
         }
         self.tableView.tableFooterView = note;
         [self.tableView reloadData];
@@ -3524,15 +3543,10 @@ static const NSUInteger kFBSizeShownItems = 100;
     }
     // A cut-short listing is a prefix of the folder, not all of it.
     if (self.listingIncomplete && self.entries.count) {
-        UILabel *note = [UILabel new];
-        note.text = [NSString stringWithFormat:@"Listing incomplete: only %lu entries are shown; reload or narrow the folder.",
-                     (unsigned long)self.entries.count];
-        note.font = [UIFont systemFontOfSize:13];
-        note.textColor = UIColor.systemOrangeColor;
-        note.numberOfLines = 0;
-        note.textAlignment = NSTextAlignmentCenter;
-        note.frame = CGRectMake(0, 0, self.tableView.bounds.size.width, 52);
-        self.tableView.tableFooterView = note;
+        self.tableView.tableFooterView =
+            [self footerWithText:[NSString stringWithFormat:@"Listing incomplete: only %lu entries are shown; reload or narrow the folder.",
+                                  (unsigned long)self.entries.count]
+                           color:UIColor.systemOrangeColor height:52];
     } else {
         self.tableView.tableFooterView = nil;
     }
@@ -3679,6 +3693,8 @@ static const NSUInteger kFBSizeShownItems = 100;
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
+    if (!self.shown.count && self.status && self.statusIsProblem && ![self searchingSubfolders])
+        return CYNoticeCell(CyanideLocalized(self.status));
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"fb"];
     if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"fb"];
     cell.textLabel.font = [UIFont systemFontOfSize:16];

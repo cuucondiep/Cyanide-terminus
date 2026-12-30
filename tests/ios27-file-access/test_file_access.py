@@ -20,7 +20,7 @@ for sig in ("NSArray<NSDictionary *> *settings_root_list_directory(", "NSData *s
 assert "file_access_applies" not in body(settings, "static BOOL pm_with_launchd_session(")
 # Tools that still need more than Terminus root tokens stay off.
 gates = (ROOT / "ios27_availability.m").read_text()
-for tool in ("homebar", "kernelprocmgr"):
+for tool in ("kernelprocmgr",):
     assert f'@"{tool}":' in gates, tool
 # Data-volume file tools using Terminus root tokens (terminus_sbx.m) are on.
 for tool in ("callrecording", "mobilegestalt", "filebrowser", "tendies", "sysinfo", "reboot", "cleaner", "daemons"):

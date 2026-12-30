@@ -8,7 +8,7 @@
 #import "remote_objc.h"
 #import "../TaskRop/RemoteCall.h"
 #import "../LogTextView.h"
-#import "../utils/file.h"
+#import "../ios27_availability.h"
 #import "../SettingsViewController.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <math.h>
@@ -35,8 +35,6 @@ void repotweaks_note_source_removed_by_user(NSString *repoURL) {
     if (![repoURL isEqualToString:kRepoTweaksDefaultRepoURL]) return;
     [[NSUserDefaults standardUserDefaults] setObject:repoURL forKey:kRepoTweaksDefaultRepoRemovedURLKey];
 }
-static NSString * const kRepoTweaksHideHomeBarMaterialKitAssets =
-    @"/System/Library/PrivateFrameworks/MaterialKit.framework/Assets.car";
 
 static NSMutableDictionary<NSString *, JSContext *> *g_repo_contexts = nil;
 static NSMutableDictionary<NSString *, NSMutableDictionary<NSNumber *, id> *> *g_repo_timers_registry = nil;
@@ -850,33 +848,10 @@ bool repotweaks_run_isolated_js(NSString *tweakID, NSString *tweakName, NSString
                 log_user("[RepoTweaks][%s] dz_zero_system_file_page missing path.\n", safeName.UTF8String);
                 return @(NO);
             }
-            // Only the Hide Home Bar asset: this zeroes a page of a system
-            // file in the page cache, so a script must not aim it elsewhere.
-            if (![path isEqualToString:kRepoTweaksHideHomeBarMaterialKitAssets]) {
-                log_user("[RepoTweaks][%s] dz_zero_system_file_page refused for %s (not allowlisted).\n",
-                         safeName.UTF8String, path.UTF8String);
-                return @(NO);
-            }
-            uint64_t offset = offsetValue ? repo_js_to_uint64(offsetValue) : 0;
-            // And only the page Hide Home Bar zeroes (hide_home_bar_apply uses
-            // offset 0). The path check alone let a script zero any other page
-            // of this system file through the same kernel-backed call.
-            if (offset != 0) {
-                log_user("[RepoTweaks][%s] dz_zero_system_file_page refused: only offset 0 is allowed.\n",
-                         safeName.UTF8String);
-                return @(NO);
-            }
-            log_user("[RepoTweaks][%s] Stable page-zero request: %s offset=%llu\n",
-                     safeName.UTF8String,
-                     path.UTF8String,
-                     (unsigned long long)offset);
-            int rc = zero_system_file_page(path.UTF8String, (off_t)offset);
-            if (rc == 0 &&
-                offset == 0 &&
-                [path isEqualToString:kRepoTweaksHideHomeBarMaterialKitAssets]) {
-                settings_note_hide_home_bar_respring_pending();
-            }
-            return @(rc == 0);
+            // iOS 27 only tints the home bar with the one file scripts could
+            // blank here, and the page writer for older versions is gone.
+            log_user("[RepoTweaks] dz_zero_system_file_page isn't available on iOS 27: use Hide Home Bar in Settings.\n");
+            return @(NO);
         };
 
         context[@"r_pref_num"] = ^NSNumber*(NSString *key) {
@@ -1580,6 +1555,7 @@ NSString * const kRepoSourcesEnabledKey = @"RepoSourcesEnabled";
 NSString * const RepoSourcesEnabledDidChangeNotification = @"RepoSourcesEnabledDidChangeNotification";
 
 bool repotweaks_sources_enabled(void) {
+    if (ios27_live_tweaks_removed()) return false;
     // Unset (fresh install, or before settings_register_defaults ran) is On.
     id value = [[NSUserDefaults standardUserDefaults] objectForKey:kRepoSourcesEnabledKey];
     return value ? [value boolValue] : true;

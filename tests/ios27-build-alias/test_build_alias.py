@@ -3,9 +3,9 @@
 import pathlib, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 KRW = HERE.parent.parent / "Cyanide" / "terminus" / "sources" / "krw"
-BOTH = [f"iPhone{a},{b}" for a, n in ((14, range(2, 9)), (15, range(2, 6)), (16, (1, 2)), (17, range(1, 6)), (18, range(1, 6))) for b in n]
+BOTH = [f"iPhone{a},{b}" for a, n in ((13, range(1, 5)), (14, range(2, 9)), (15, range(2, 6)), (16, (1, 2)), (17, range(1, 6)), (18, range(1, 6))) for b in n]
 RELEASE_ONLY = ["iPhone19,2", "iPhone19,3", "iPhone19,7"] + [f"iPhone12,{n}" for n in (1, 3, 5, 8)] + ["iPad13,16", "iPad13,17"]
-OTHERS = [f"iPhone13,{n}" for n in (1, 2, 3, 4)] + ["iPhone19,4"]
+OTHERS = ["iPhone19,4"]
 bad = 0
 with tempfile.TemporaryDirectory() as tmp:
     exe = f"{tmp}/alias"
@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for m in BOTH + RELEASE_ONLY + OTHERS:
         base = look(m, "24A446")
         for b in ("24A435", "24A437"):
-            shared = m in BOTH or (m in RELEASE_ONLY and b == "24A437")
+            shared = m in BOTH or (m in RELEASE_ONLY and b == "24A437") or (m == "iPhone12,1" and b == "24A435")
             got = look(m, b)
             if shared:
                 ok = got == base and not base.endswith(" 0")

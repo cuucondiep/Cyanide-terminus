@@ -8,6 +8,7 @@
 #import "utils/file_access.h"
 #import "kexploit/terminus_backend.h"
 #import "installer/MainTabBarController.h"
+#import "installer/CYNotice.h"
 #import "Localization/CyanideLanguage.h"
 #import <fts.h>
 #import <sys/mount.h>
@@ -203,6 +204,7 @@ static NSArray<SIApp *> *si_scan_apps(void)
 @property (nonatomic) BOOL terminusSwitchShown;   // manifest profile outside the allowlist
 @property (nonatomic, copy) NSArray<NSArray<NSString *> *> *batteryRows;
 @property (nonatomic, copy) NSString *batteryStatus;
+@property (nonatomic) BOOL batteryFailed;   // batteryStatus says why there are no values
 @property (nonatomic, copy) NSArray<NSArray<NSString *> *> *storageRows;
 @property (nonatomic, copy) NSArray<SIApp *> *apps;
 @property (nonatomic, copy) NSString *appsStatus;
@@ -249,7 +251,6 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
 {
     [super viewDidLoad];
     self.title = @"System Info";
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     self.refreshControl = [UIRefreshControl new];
     [self.refreshControl addTarget:self action:@selector(pullToRefresh) forControlEvents:UIControlEventValueChanged];
     self.appsStatus = @"Tap to calculate";
@@ -399,6 +400,7 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
     if (charging != nil || external != nil)
         [rows addObject:@[ @"Power", charging.boolValue ? @"Charging" : external.boolValue ? @"Connected, not charging" : @"On battery" ]];
     self.batteryRows = rows;
+    self.batteryFailed = !rows.count;
     self.batteryStatus = [source isEqualToString:kSettingsBatterySourceLog]
         ? @"Charge and power are current. The other values are the latest entry in iOS's battery log."
         : rows.count ? [NSString stringWithFormat:@"Read from AppleSmartBattery in %@.", source]
@@ -409,6 +411,7 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
 {
     if (self.readingBattery) return;
     self.readingBattery = YES;
+    self.batteryFailed = NO;
     if (!self.batteryRows.count) self.batteryStatus = @"Reading…";
     [self.tableView reloadData];
     __weak typeof(self) weakSelf = self;
@@ -419,6 +422,7 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
         if (battery) {
             [me applyBattery:battery source:source];
         } else {
+            me.batteryFailed = YES;
             me.batteryRows = nil;   // never show an old reading as current
             BOOL needsRun = [message isEqualToString:kSettingsFullExploitRequiredMessage];
             me.batteryStatus = needsRun
@@ -523,7 +527,7 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
             : @"Experimental mode runs Cyanide with an untested kernel profile for this device and build. "
                "It may fail or restart the phone. Please send the log either way.");
     }
-    if (section == SISectionBattery) return CyanideLocalized(self.batteryStatus);
+    if (section == SISectionBattery && !self.batteryFailed) return CyanideLocalized(self.batteryStatus);
     if (section == SISectionApps)
         return CyanideLocalized(@"Installed apps only, app bundle plus data container. Shared App Group data and system apps are not "
                @"included, so iOS Settings can show larger numbers. “≥” marks an app whose folders couldn't all be read. "
@@ -537,7 +541,7 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
         case SISectionDevice:  return (NSInteger)self.deviceRows.count;
         case SISectionTerminus: return (NSInteger)self.terminusRows.count + (self.terminusSwitchShown ? 1 : 0);
         case SISectionKernel:  return (NSInteger)self.kernelRows.count;
-        case SISectionBattery: return (NSInteger)self.batteryRows.count + (self.batteryRows.count ? 0 : 1);
+        case SISectionBattery: return (NSInteger)self.batteryRows.count + (self.batteryRows.count ? 0 : self.batteryFailed ? 2 : 1);
         case SISectionStorage: return (NSInteger)self.storageRows.count;
         case SISectionApps:    return (NSInteger)self.apps.count + (self.appsStatus ? 1 : 0);
         default: return 0;
@@ -647,8 +651,10 @@ static NSString * const kSIAppSortKey = @"SystemInfoAppSort";
         case SISectionStorage: return [self valueCell:self.storageRows[row]];
         case SISectionBattery:
             if (self.batteryRows.count) return [self valueCell:self.batteryRows[row]];
+            if (row == 1) return CYNoticeCell(CyanideLocalized(self.batteryStatus));
             return [self actionCell:self.readingBattery ? @"Reading battery…" : @"Read Battery Info" busy:self.readingBattery];
         case SISectionApps: {
+            if (self.appsStatus && row == 0 && !self.scanningApps) return CYNoticeCell(CyanideLocalized(self.appsStatus));
             if (self.appsStatus && row == 0) return [self actionCell:self.appsStatus busy:self.scanningApps];
             SIApp *app = self.apps[row - (self.appsStatus ? 1 : 0)];
             UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"app"];

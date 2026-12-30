@@ -135,8 +135,8 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
 
     [NSLayoutConstraint activateConstraints:@[
         [self.confirmButton.topAnchor      constraintEqualToAnchor:container.topAnchor constant:8.0],
-        [self.confirmButton.leadingAnchor  constraintEqualToAnchor:container.leadingAnchor constant:16.0],
-        [self.confirmButton.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16.0],
+        [self.confirmButton.leadingAnchor  constraintEqualToAnchor:container.safeAreaLayoutGuide.leadingAnchor constant:16.0],
+        [self.confirmButton.trailingAnchor constraintEqualToAnchor:container.safeAreaLayoutGuide.trailingAnchor constant:-16.0],
         [self.confirmButton.heightAnchor   constraintEqualToConstant:kCYMainButtonHeight],
 
         [self.clearButton.topAnchor        constraintEqualToAnchor:self.confirmButton.bottomAnchor constant:2.0],
@@ -213,11 +213,14 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
     body.numberOfLines = 0;
     [card addSubview:body];
 
+    NSLayoutConstraint *cardTrailing = [card.trailingAnchor constraintEqualToAnchor:container.safeAreaLayoutGuide.trailingAnchor constant:-16.0];
+    NSLayoutConstraint *cardBottom = [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8.0];
+    cardTrailing.priority = cardBottom.priority = UILayoutPriorityRequired - 1;   // while the frame follows the table
     [NSLayoutConstraint activateConstraints:@[
         [card.topAnchor constraintEqualToAnchor:container.topAnchor constant:12.0],
-        [card.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16.0],
-        [card.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16.0],
-        [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8.0],
+        [card.leadingAnchor constraintEqualToAnchor:container.safeAreaLayoutGuide.leadingAnchor constant:16.0],
+        cardTrailing,
+        cardBottom,
 
         [icon.topAnchor constraintEqualToAnchor:card.topAnchor constant:14.0],
         [icon.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14.0],
@@ -234,11 +237,21 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
         [body.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12.0],
     ]];
 
-    CGSize size = [container systemLayoutSizeFittingSize:CGSizeMake(width, 0.0)
-                           withHorizontalFittingPriority:UILayoutPriorityRequired
-                                 verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
-    container.frame = CGRectMake(0.0, 0.0, width, ceil(size.height));
     return container;
+}
+
+- (void)viewDidLayoutSubviews
+{
+    [super viewDidLayoutSubviews];
+    UIView *header = self.tableView.tableHeaderView;
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (!header || width <= 0.0) return;
+    CGFloat height = ceil([header systemLayoutSizeFittingSize:CGSizeMake(width, 0.0)
+                                withHorizontalFittingPriority:UILayoutPriorityRequired
+                                      verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height);
+    if (fabs(CGRectGetHeight(header.frame) - height) < 0.5 && fabs(CGRectGetWidth(header.frame) - width) < 0.5) return;
+    header.frame = CGRectMake(0.0, 0.0, width, height);
+    self.tableView.tableHeaderView = header;
 }
 
 - (void)updateHomeBarWarningHeader
@@ -248,6 +261,7 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
         return;
     }
     self.tableView.tableHeaderView = [self homeBarWarningHeaderView];
+    [self.view setNeedsLayout];
 }
 
 - (void)queueChanged:(NSNotification *)note

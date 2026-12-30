@@ -35,7 +35,6 @@ typedef NS_ENUM(NSInteger, CYPickerSection) {
 @property (nonatomic, copy) NSArray<CYPickerApp *> *apps;            // all, sorted
 @property (nonatomic, copy) NSArray<NSArray<CYPickerApp *> *> *rows; // per section, filtered
 @property (nonatomic, strong) UISearchController *search;
-@property (nonatomic, copy, nullable) NSString *status;              // loading / access message
 @property (nonatomic) BOOL loading;
 @end
 
@@ -97,8 +96,8 @@ typedef NS_ENUM(NSInteger, CYPickerSection) {
             return;
         }
         BOOL needsFullRun = [message isEqualToString:kSettingsFullExploitRequiredMessage];
-        me.status = needsFullRun ? kSettingsNoKernelAccessHint
-                                 : (message ?: @"The app list isn't available.");
+        me.problem = needsFullRun ? kSettingsNoKernelAccessHint
+                                  : (message ?: @"The app list isn't available.");
         [me.tableView reloadData];
         if (needsFullRun) {
             settings_tool_needs_exploit(me, me.tableView, @"App Picker", ^{
@@ -207,7 +206,7 @@ typedef NS_ENUM(NSInteger, CYPickerSection) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section
 {
-    // Status first (loading / no access), else the caller's note, at the end.
+    // Status first (loading), else the caller's note, at the end.
     if (section != CYPickerSectionCount - 1) return nil;
     if (self.status.length) return CyanideLocalized(self.status);
     NSUInteger count = self.selected.count;

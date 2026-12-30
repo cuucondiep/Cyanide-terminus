@@ -250,9 +250,8 @@ class ForceEnabledUITests(unittest.TestCase):
                                   "- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath",
                                   open_char="{")
         self.assertIn("[me setLabels:toggle.isOn ? allLabels : offered disabled:!toggle.isOn from:me];", root_cell)
-        footer = function_body(self.daemons, "- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section",
-                               open_char="{")
-        self.assertIn("This iOS version force-enables %@", footer)
+        warning = function_body(self.daemons, "- (NSString *)warning", open_char="{")
+        self.assertIn("This iOS version force-enables %@", warning)
 
     def test_status_and_group_row_explain_force_enabled(self):
         wrapper = function_body(self.daemons, "- (NSString *)runningStatusForLabel:(NSString *)label warning:(BOOL *)warning",

@@ -2,9 +2,7 @@
 //  font_overwrite.m
 //  Cyanide
 //
-//  See font_overwrite.h. The write test (a byte flipped and restored on a
-//  CoreAddition font) passed on A18: a page written through the second
-//  mapping is what every new reader of the file gets.
+//  See font_overwrite.h; the writing itself is in utils/system_file_cache.m.
 //
 
 #import "font_overwrite.h"
@@ -13,13 +11,10 @@
 #import <signal.h>
 #import "../LogTextView.h"
 #import "../TaskRop/RemoteCall.h"
-#import "../TaskRop/VM.h"
-#import "../kexploit/kutils.h"
 #import "../kexploit/kernel_session.h"
 #import "../kexploit/terminus_sbx.h"
-#import <fcntl.h>
+#import "../utils/system_file_cache.h"
 #import <strings.h>
-#import <sys/mman.h>
 #import <sys/stat.h>
 #import <sys/sysctl.h>
 #import <unistd.h>
@@ -132,124 +127,35 @@ static void fontow_set_replaced(FontOWTarget target, bool replaced)
 
 #pragma mark - Writing into the file cache
 
-static uint64_t fontow_own_vm_map(void)
-{
-    // task_self() goes through kutils' cached self-proc lookup. The old
-    // procmgr_identity_for_pid route needed the KSAFE kernel_map snapshot,
-    // which fails on iOS 27.0.1 ("implausible nentries") and made every
-    // Font Overwrite fail before the font file was touched.
-    uint64_t task = task_self();
-    uint64_t vmMap = task ? task_get_vm_map(task) : 0;
-    if (!vmMap)
-        printf("[FONTOW] cannot resolve Cyanide's task vm_map (task=0x%llx)\n",
-               (unsigned long long)task);
-    return vmMap;
-}
-
-static bool fontow_entry_for(uint64_t map, uint64_t address, struct VMEntryInfo *out)
-{
-    __block bool found = false;
-    vm_map_iterate_entries(map, ^(uint64_t start, uint64_t end, uint64_t entry, BOOL *stop) {
-        if (address < start || address >= end) return;
-        found = vm_map_entry_info(entry, out);
-        *stop = YES;
-    });
-    return found;
-}
-
-// Replaces the contents of `path` in the file cache with `data` (zero-filled
-// to the file's size). The file is mapped read-only (which also faults its
-// pages in) and its VM object mapped a second time, writable, chunk by chunk.
-// *stoppedAt: on a failure, the offset of the first byte not written.
 static bool fontow_write_file_cache(NSString *path, NSData *data, NSString **why, size_t *stoppedAt)
 {
-    size_t stoppedDummy = 0;
-    if (!stoppedAt) stoppedAt = &stoppedDummy;
-    *stoppedAt = 0;
-    const char *cpath = path.fileSystemRepresentation;
-    int fd = open(cpath, O_RDONLY | O_CLOEXEC);
-    struct stat st;
-    if (fd < 0 || fstat(fd, &st) != 0 || st.st_size < 1) {
-        if (fd >= 0) close(fd);
-        *why = [NSString stringWithFormat:@"%@ can't be read.", path.lastPathComponent];
-        return false;
-    }
-    size_t size = (size_t)st.st_size;
-    if (data.length > size) {
-        close(fd);
-        *why = [NSString stringWithFormat:@"The font is %@, larger than the system's %@: it has to fit.",
-                [NSByteCountFormatter stringFromByteCount:(long long)data.length countStyle:NSByteCountFormatterCountStyleFile],
-                [NSByteCountFormatter stringFromByteCount:(long long)size countStyle:NSByteCountFormatterCountStyleFile]];
-        return false;
-    }
-    uint8_t *map = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
-    close(fd);
-    if (map == MAP_FAILED) { *why = @"The system font couldn't be mapped."; return false; }
-    size_t page = (size_t)getpagesize();
-    volatile uint8_t sink = 0;
-    for (size_t off = 0; off < size; off += page) sink ^= map[off];   // fault every page in
-    (void)sink;
-
-    uint64_t vmMap = fontow_own_vm_map();
-    struct VMEntryInfo e;
-    bool ok = vmMap && fontow_entry_for(vmMap, (uint64_t)(uintptr_t)map, &e) && e.object &&
-              e.end - e.start >= ((size + page - 1) & ~(page - 1));
-    if (!ok) *why = @"The font file's object wasn't found in Cyanide's memory map.";
-    else printf("[FONTOW] %s: %zu bytes, entry 0x%llx-0x%llx object=0x%llx offset=0x%llx\n",
-                cpath, size, e.start, e.end, e.object, e.offset);
-    const uint8_t *src = data.bytes;
-    const size_t chunk = 1u << 20;
-    for (size_t off = 0; ok && off < size; off += chunk) {
-        size_t len = MIN(chunk, ((size - off) + page - 1) & ~(page - 1));
-        uint64_t addr = (uint64_t)(uintptr_t)(map + off);
-        size_t valid = MIN(len, size - off);                       // bytes of the file in this chunk
-        size_t fromData = off < data.length ? MIN(valid, data.length - off) : 0;
-        struct VMShmem w = vm_map_file_object_range(e.object, e.offset + (addr - e.start), len);
-        if (w.used) {
-            uint8_t *dst = (uint8_t *)(uintptr_t)w.localAddress;
-            if (fromData) memcpy(dst, src + off, fromData);
-            if (valid > fromData) memset(dst + fromData, 0, valid - fromData);
-            vm_shmem_release(&w, len);
-            continue;
+    switch (system_file_cache_write(path, data, stoppedAt)) {
+        case SystemFileCacheOK: return true;
+        case SystemFileCacheUnreadable:
+            *why = [NSString stringWithFormat:@"%@ can't be read.", path.lastPathComponent];
+            break;
+        case SystemFileCacheTooLarge: {
+            struct stat st = {0};
+            stat(path.fileSystemRepresentation, &st);
+            *why = [NSString stringWithFormat:@"The font is %@, larger than the system's %@: it has to fit.",
+                    [NSByteCountFormatter stringFromByteCount:(long long)data.length countStyle:NSByteCountFormatterCountStyleFile],
+                    [NSByteCountFormatter stringFromByteCount:(long long)st.st_size countStyle:NSByteCountFormatterCountStyleFile]];
+            break;
         }
-        // A whole chunk wouldn't map (the object can report a smaller size
-        // than the file): page by page, as the write test did.
-        printf("[FONTOW] chunk at 0x%zx (0x%zx bytes) didn't map; page by page\n", off, len);
-        for (size_t p = 0; p < valid; p += page) {
-            struct VMShmem pw = vm_map_file_object_range(e.object, e.offset + (addr - e.start) + p, page);
-            if (!pw.used) {
-                printf("[FONTOW] page at 0x%zx didn't map either\n", off + p);
-                *stoppedAt = off + p;
-                *why = @"A page of the font couldn't be mapped writable.";
-                ok = false;
-                break;
-            }
-            uint8_t *dst = (uint8_t *)(uintptr_t)pw.localAddress;
-            size_t n = MIN(page, valid - p);
-            size_t fromHere = p < fromData ? MIN(n, fromData - p) : 0;
-            if (fromHere) memcpy(dst, src + off + p, fromHere);
-            if (n > fromHere) memset(dst + fromHere, 0, n - fromHere);
-            vm_shmem_release(&pw, page);
-        }
+        case SystemFileCacheNotMapped:
+            *why = @"The system font couldn't be mapped.";
+            break;
+        case SystemFileCacheNoObject:
+            *why = @"The font file's object wasn't found in Cyanide's memory map.";
+            break;
+        case SystemFileCachePageNotWritable:
+            *why = @"A page of the font couldn't be mapped writable.";
+            break;
+        case SystemFileCacheNotSeen:
+            *why = @"The font was written, but a new reader doesn't see it. Restart the device to be safe.";
+            break;
     }
-    munmap(map, size);
-    if (!ok) return false;
-
-    // What a new reader of the file gets now: the start and the last bytes.
-    fd = open(cpath, O_RDONLY | O_CLOEXEC);
-    uint8_t head[256] = {0}, tail = 0xAA;
-    size_t headLen = MIN(sizeof(head), size);
-    bool readOK = fd >= 0 && pread(fd, head, headLen, 0) == (ssize_t)headLen && pread(fd, &tail, 1, (off_t)size - 1) == 1;
-    if (fd >= 0) close(fd);
-    uint8_t expectTail = size <= data.length ? src[size - 1] : 0;
-    bool headOK = readOK && memcmp(head, src, MIN(headLen, data.length)) == 0;
-    printf("[FONTOW] %s: wrote %zu of %zu bytes, read back head=%d tail=%d\n", cpath, data.length, size, headOK,
-           readOK && tail == expectTail);
-    if (!headOK || tail != expectTail) {
-        *why = @"The font was written, but a new reader doesn't see it. Restart the device to be safe.";
-        return false;
-    }
-    return true;
+    return false;
 }
 
 #pragma mark - Processes holding the old font
@@ -345,11 +251,12 @@ static bool fontow_is_apple_font(NSData *font, NSString *family)
     return apple && !fontpatch_is_adapted(font);
 }
 
-bool fontow_apply(FontOWTarget target, NSString *fontPath, NSString **result)
+bool fontow_apply(FontOWTarget target, NSString *fontPath, FontOWProgress progress, NSString **result)
 {
     __autoreleasing NSString *dummy = nil;
     if (!result) result = &dummy;
     if (!kernel_session_ready()) { *result = @"Kernel access isn't active."; return false; }
+    if (progress) progress(FontOWPhasePrepare, @"Backing up the original and adapting the new font.");
     NSString *path = fontow_target_path(target);
     NSData *font = [NSData dataWithContentsOfFile:fontPath options:NSDataReadingMappedIfSafe error:nil];
     if (!path || !font.length) { *result = @"The font couldn't be read."; return false; }
@@ -407,9 +314,12 @@ bool fontow_apply(FontOWTarget target, NSString *fontPath, NSString **result)
 
     NSString *why = nil;
     size_t stopped = 0;
+    if (progress) progress(FontOWPhaseWrite, path.lastPathComponent);
     bool ok = fontow_write_file_cache(path, font, &why, &stopped);
     if (ok) {
         fontow_set_replaced(target, true);
+        if (progress) progress(FontOWPhaseDisconnect, target == FontOWTargetMono ? @"This takes a few seconds."
+                                                                                : @"Restarting the Lock Screen and widgets first.");
         fontow_flush_font_caches();
     } else if (!fontow_is_replaced(target)) {
         // A failure part-way leaves the new font in the pages before it: put
@@ -434,12 +344,13 @@ bool fontow_apply(FontOWTarget target, NSString *fontPath, NSString **result)
     return ok;
 }
 
-bool fontow_restore(FontOWTarget target, NSString **result)
+bool fontow_restore(FontOWTarget target, FontOWProgress progress, NSString **result)
 {
     __autoreleasing NSString *dummy = nil;
     if (!result) result = &dummy;
     if (!fontow_is_replaced(target)) { *result = @"It's the original already."; return true; }
     if (!kernel_session_ready()) { *result = @"Kernel access isn't active."; return false; }
+    if (progress) progress(FontOWPhasePrepare, fontow_target_path(target).lastPathComponent);
     NSData *original = [NSData dataWithContentsOfFile:fontow_backup_path(target) options:NSDataReadingMappedIfSafe error:nil];
     NSString *backupFamily = fontpatch_family_name(original);
     NSString *currentFamily = fontpatch_family_name([NSData dataWithContentsOfFile:fontow_target_path(target)
@@ -456,9 +367,12 @@ bool fontow_restore(FontOWTarget target, NSString **result)
         return false;
     }
     NSString *why = nil;
+    if (progress) progress(FontOWPhaseWrite, fontow_target_path(target).lastPathComponent);
     bool ok = fontow_write_file_cache(fontow_target_path(target), original, &why, NULL);
     if (ok) {
         fontow_set_replaced(target, false);
+        if (progress) progress(FontOWPhaseDisconnect, target == FontOWTargetMono ? @"This takes a few seconds."
+                                                                                : @"Restarting the Lock Screen and widgets first.");
         fontow_flush_font_caches();
     }
     *result = ok ? [NSString stringWithFormat:@"%@ restored. Respring to see it.", fontow_target_title(target)] : why;

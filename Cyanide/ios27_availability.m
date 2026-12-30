@@ -9,9 +9,10 @@
 #import "kexploit/offsets.h"
 #import "kexploit/terminus_duo_selftest.h"
 #import "kexploit/terminus_a13_legacy.h"
+#import "kexploit/machine_info.h"
+#import <sys/sysctl.h>
 
 static NSString * const kLive    = @"Live tweaks aren't available on this device yet.";
-static NSString * const kFiles   = @"Needs file access, which isn't available on iOS 27 yet.";
 static NSString * const kProcess = @"Needs access to another system process, which isn't available on iOS 27 yet.";
 static NSString * const kProcessA13 = @"Not tested on this device with iOS 27 yet.";
 static NSString * const kAdapt   = @"Not adapted to iOS 27 yet.";
@@ -24,6 +25,31 @@ static BOOL ios27_applies(void)
         applies = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27;
     });
     return applies;
+}
+
+BOOL ios27_live_tweaks_removed(void)
+{
+    static BOOL removed;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        uint32_t family = 0;
+        size_t size = sizeof(family);
+        removed = ios27_applies() &&
+                  sysctlbyname("hw.cpufamily", &family, &size, NULL, 0) == 0 &&
+                  family == CPUFAMILY_ARM_LIGHTNING_THUNDER;
+    });
+    return removed;
+}
+
+// kLive marks the live tweaks; anything else that is off stays listed.
+BOOL ios27_removed_key(NSString *enabledKey)
+{
+    return ios27_live_tweaks_removed() && [ios27_unavailable_key(enabledKey) isEqualToString:kLive];
+}
+
+BOOL ios27_removed_section(NSInteger settingsSection)
+{
+    return ios27_live_tweaks_removed() && [ios27_unavailable_section(settingsSection) isEqualToString:kLive];
 }
 
 NSString *ios27_unavailable_key(NSString *enabledKey)
@@ -43,7 +69,7 @@ NSString *ios27_unavailable_key(NSString *enabledKey)
         // file-tools-only beta builds, a helper-hosted session and the A15
         // target where a nested run loop doesn't refresh the watchdog keep the
         // old gate.
-        if (!TerminusDuoLiveSessionSupported()) {
+        if (ios27_live_tweaks_removed() || !TerminusDuoLiveSessionSupported()) {
             for (NSString *key in @[
                 kSettingsStatBarEnabled,
                 kSettingsNSBarEnabled,
@@ -61,11 +87,10 @@ NSString *ios27_unavailable_key(NSString *enabledKey)
         map[kSettingsSBToolsWithTweaks] = kAdapt;
         blocked = [map copy];
     });
-    // These connect to a process of their own (thermalmonitord, CarPlay). Only
-    // the Duo engine has done that on a device; the A13 one hasn't.
+    // These connect to a process of their own (thermalmonitord, CarPlay).
     if (([enabledKey isEqualToString:kSettingsPowercuffEnabled] ||
          [enabledKey isEqualToString:kSettingsCarPlayWithoutSiriEnabled]) &&
-        !TerminusDuoRemoteCallSupported()) return kProcessA13;
+        !TerminusDuoRemoteCallSupported() && !TerminusA13LegacyDevice()) return kProcessA13;
     return blocked[enabledKey];
 }
 
@@ -111,17 +136,23 @@ NSString *ios27_unavailable_tool(NSString *tool)
         blocked = @{
             // The Process Viewer reads no kernel memory; Force Quit's does.
             @"kernelprocmgr": kProcess,
-            // Still needs rootfs page-cache writes. Call Recording Sound,
-            // MobileGestalt, Daemon Manager, System Cleanup and 3-App Limit
-            // use Terminus root tokens / APFS inode writes.
-            @"homebar":       kFiles,
+            // Call Recording Sound, MobileGestalt, Daemon Manager, System
+            // Cleanup and 3-App Limit use Terminus root tokens / APFS inode
+            // writes.
+            // App Decrypt uses Terminus kernel reads and a SpringBoard session;
+            // it stays blocked only on devices that can't open that session.
             // Font Overwrite rewrites system font pages through the file
             // cache (TaskRop VM mapping, the same technique lara-f2 uses), so
             // it needs only kernel R/W and a SpringBoard session.
             lara(LaraToolSpringBoard): kAdapt,
         };
     });
-    if ([tool isEqualToString:[NSString stringWithFormat:@"lara.%ld", (long)LaraToolDecrypt]] &&
+    // Hide Home Bar and App Decrypt need a SpringBoard session. Font Overwrite
+    // maps the font's file object writable, as App Decrypt maps an app's to read
+    // it, so it runs on the same devices.
+    if (([tool isEqualToString:@"homebar"] ||
+         [tool isEqualToString:[NSString stringWithFormat:@"lara.%ld", (long)LaraToolFonts]] ||
+         [tool isEqualToString:[NSString stringWithFormat:@"lara.%ld", (long)LaraToolDecrypt]]) &&
         !TerminusDuoRemoteCallSupported() && !TerminusA13LegacyDevice()) return kProcessA13;
     return blocked[tool];
 }

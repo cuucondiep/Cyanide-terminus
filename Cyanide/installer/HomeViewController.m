@@ -4,6 +4,7 @@
 //
 
 #import "HomeViewController.h"
+#import "CYIconBadge.h"
 #import "../Localization/CyanideLanguage.h"
 #import "SourcesViewController.h"
 #import "WhatsNewViewController.h"
@@ -56,8 +57,7 @@ static const BOOL kHomeToolsAvailable = NO;
     [super viewDidLoad];
     self.title = @"Home";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
-    self.navigationController.navigationBar.prefersLargeTitles = YES;
+    CYUseTabTitle(self);
     self.navigationItem.title = @"Cyanide";
 
     self.scrollView = [[UIScrollView alloc] init];

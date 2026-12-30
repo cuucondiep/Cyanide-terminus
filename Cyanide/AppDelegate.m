@@ -230,11 +230,12 @@ static dispatch_source_t g_sigterm_source;
 }
 
 - (void)installBarAppearances {
-    // Use the system's default glass material for ALL appearance states so the
-    // bar never crossfades between transparent and blurred when content
-    // scrolls past the edge. This is what UIKit's own apps do post-iOS 15.
+    // One look for ALL appearance states, so the bar never crossfades between
+    // transparent and blurred when content scrolls past the edge.
     UINavigationBarAppearance *nav = [[UINavigationBarAppearance alloc] init];
     [nav configureWithDefaultBackground];
+    // On iOS 26 and later, CYNavigationController gives the content a soft edge instead.
+    if (@available(iOS 26.0, *)) [nav configureWithTransparentBackground];
     UINavigationBar.appearance.standardAppearance = nav;
     UINavigationBar.appearance.scrollEdgeAppearance = nav;
     UINavigationBar.appearance.compactAppearance = nav;

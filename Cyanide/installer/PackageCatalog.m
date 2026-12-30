@@ -148,6 +148,7 @@ static const NSInteger kSecCylinder         = SectionCylinder;
     for (Package *p in full) {
         if (p.creatorOnly) continue;
         if (p.experimental && !experimentalOn) continue;
+        if (ios27_removed_key(p.enabledKey) || ios27_removed_section(p.settingsSection)) continue;
         [out addObject:p];
     }
     return out;
@@ -254,7 +255,7 @@ static const NSInteger kSecCylinder         = SectionCylinder;
                                            kind:PackageInstallKindToggle
                                      enabledKey:kSettingsAxonLiteEnabled
                                           isNew:NO];
-        axon.unstableWarning = @"⚠️ Experimental: work-in-progress. Expect SpringBoard crashes, dropped notifications, layout glitches, and breakage between Cyanide builds. Don't rely on it for anything important.";
+        axon.unstableWarning = @"Experimental: work-in-progress. Expect SpringBoard crashes, dropped notifications, layout glitches, and breakage between Cyanide builds. Don't rely on it for anything important.";
 
 #if CYANIDE_EXPERIMENTAL_TWEAKS_AVAILABLE
 

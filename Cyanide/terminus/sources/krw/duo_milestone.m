@@ -149,7 +149,21 @@ static BOOL RCIsOldKernelVALayout(void) {
         target == KRWDuoRemoteCallTarget24A446Phone14Pro ||
         target == KRWDuoRemoteCallTarget24B156A17 ||
         target == KRWDuoRemoteCallTarget24B5089gA18Pro ||
-        target == KRWDuoRemoteCallTarget24B156A13;
+        target == KRWDuoRemoteCallTarget24B156A13 ||
+        target == KRWDuoRemoteCallTarget24A446iPad12_1 ||
+        target == KRWDuoRemoteCallTarget24B156iPad12_1 ||
+        target == KRWDuoRemoteCallTarget24A437iPad13_1 ||
+        target == KRWDuoRemoteCallTarget24A446iPad13_18 ||
+        target == KRWDuoRemoteCallTarget24B156iPad13_18 ||
+        target == KRWDuoRemoteCallTarget24A446iPad14_1 ||
+        target == KRWDuoRemoteCallTarget24A437iPad15_3 ||
+        target == KRWDuoRemoteCallTarget24A446iPad15_7 ||
+        target == KRWDuoRemoteCallTarget24B119iPad15_7 ||
+        target == KRWDuoRemoteCallTarget24B156iPad15_7 ||
+        target == KRWDuoRemoteCallTarget24A437iPad16_1 ||
+        target == KRWDuoRemoteCallTarget24B115iPhone16_2 ||
+        target == KRWDuoRemoteCallTarget24B115iPhone17_2 ||
+        target == KRWDuoRemoteCallTarget24B119iPad13_1;
 }
 // Upstream derives the VA width from the live kernel base. Prefer that
 // resolved answer; the static target check above remains a fallback for probes
@@ -924,7 +938,25 @@ static void RCDeriveProcTaskOffset(uint64_t proc) {
          target != KRWDuoRemoteCallTarget24A446H18Phone14 &&
          target != KRWDuoRemoteCallTarget24A446Phone15 &&
          target != KRWDuoRemoteCallTarget24A446Phone14Pro &&
-         target != KRWDuoRemoteCallTarget24A446H13Phone13_3) ||
+         target != KRWDuoRemoteCallTarget24A446H13Phone13_3 &&
+         target != KRWDuoRemoteCallTarget24A437iPad13_1 &&
+         target != KRWDuoRemoteCallTarget24A446iPad13_18 &&
+         target != KRWDuoRemoteCallTarget24B156iPad13_18 &&
+         target != KRWDuoRemoteCallTarget24A446iPad13_4 &&
+         target != KRWDuoRemoteCallTarget24A437iPad13_5 &&
+         target != KRWDuoRemoteCallTarget24A446iPad13_6 &&
+         target != KRWDuoRemoteCallTarget24A446iPad13_8 &&
+         target != KRWDuoRemoteCallTarget24A446iPad14_1 &&
+         target != KRWDuoRemoteCallTarget24A437iPad14_3 &&
+         target != KRWDuoRemoteCallTarget24A435iPad14_8 &&
+         target != KRWDuoRemoteCallTarget24A446iPad14_8 &&
+         target != KRWDuoRemoteCallTarget24A437iPad15_3 &&
+         target != KRWDuoRemoteCallTarget24A446iPad15_7 &&
+         target != KRWDuoRemoteCallTarget24B119iPad15_7 &&
+         target != KRWDuoRemoteCallTarget24B156iPad15_7 &&
+         target != KRWDuoRemoteCallTarget24A437iPad16_1 &&
+         target != KRWDuoRemoteCallTarget24B115iPhone16_2 &&
+         target != KRWDuoRemoteCallTarget24B119iPad13_1) ||
         TerminusResolvedProcTaskOffset != 0 || !RCIsKernelPointer(proc)) {
         return;
     }

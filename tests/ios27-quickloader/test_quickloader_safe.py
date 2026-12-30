@@ -20,7 +20,7 @@ def main():
     avail = (SRC / "ios27_availability.m").read_text(encoding="utf-8")
     gate = between(avail, "NSString *ios27_unavailable_key(NSString *enabledKey)",
                    "NSString *ios27_unavailable_section")
-    unsupported = between(gate, "if (!TerminusDuoLiveSessionSupported()) {",
+    unsupported = between(gate, "if (ios27_live_tweaks_removed() || !TerminusDuoLiveSessionSupported()) {",
                           "map[kSettingsSBToolsWithTweaks]")
     assert "kSettingsQuickLoaderEnabled" in unsupported
     assert "kSettingsRepoTweaksEnabled" in unsupported

@@ -19,11 +19,17 @@
 //
 //    tick    every frame of a swipe, from a UIUpdateLink, after the scroll view
 //            moved and before the frame is committed, so it is never late
-//    wake    a swipe begins: gives icons that are new or have moved their
-//            animation, stops the page layers, turns the link on
-//    settle  a scroll ends on a page: lets the page layers run again and turns
-//            the link off. Their clock is moved far past every baked animation,
-//            so those do nothing at rest, whatever the uptime is.
+//    wake    a swipe begins: gives icons near the screen that are new or have
+//            moved their animation, stops the page layers, turns the link on
+//    settle  a scroll ends: once the run loop is out of its tracking mode, and
+//            if a page is in place then, lets the page layers run again and
+//            turns the link off. Their clock is moved far past every baked
+//            animation, so those do nothing at rest, whatever the uptime is.
+//            Not at once: a quick flick begins and ends its drag in one event,
+//            with the page still in place, and only then starts to move.
+//    tidy    a moment after that, if no swipe has begun: looks at the icons of
+//            every page, so a swipe has only its neighbours to look at. This
+//            took most of a 120 Hz frame on a home screen with many pages.
 //
 //  Each of these is an NSArray of NSInvocations run with
 //  -makeObjectsPerformSelector:@selector(invoke). They pass values through a
@@ -61,16 +67,23 @@
 // built. The default, 1, only builds the columns that are on screen.
 #define CYL_ALL_PAGES_VISIBLE 2
 #define CYL_CHUNK 16384
+// Seconds from the end of a swipe to `tidy`.
+#define CYL_TIDY_DELAY 0.3
+// Seconds from the end of a scroll to a look whether it is over.
+#define CYL_SETTLE_DELAY 0.1
+// How many layers deep an icon's edges are smoothed.
+#define CYL_SMOOTH_DEPTH 6
 
 // Animation key, and the keys on the scroll view's layer and icon layers.
 #define CYL_ANIM   "cyanideCylinder"
 #define CYL_STATE  "cylState"
 #define CYL_KEY    "cylKey"      // on a bound layer: which animation it has
+#define CYL_SMOOTH "cylSmooth"   // on an icon that was looked at: 1; on a layer that was changed: 2
 
 // Cell numbers.
-enum { C_RUN, C_PAGES, C_X, C_ENUM, C_LAYER, C_KEY, C_ANIM, C_TODO, C_COUNT };
+enum { C_RUN, C_PAGES, C_X, C_ENUM, C_LAYER, C_KEY, C_ANIM, C_TODO, C_LEVEL, C_ROUGH, C_COUNT };
 // Places in the state array.
-enum { S_KEEP, S_WAKE, S_START, S_SETTLE, S_LINK, S_HANDLING, S_COUNT };
+enum { S_KEEP, S_WAKE, S_START, S_SETTLE, S_LINK, S_HANDLING, S_TIDY, S_FINISH, S_COUNT };
 
 // The effects in a setting, one per line, without any that don't exist.
 static NSArray<NSString *> *cyl_chosen(NSString *setting)
@@ -164,7 +177,7 @@ static double cyl_key_of(NSValue *icon, long page)
 // that are added later.
 static NSDictionary<NSNumber *, CAAnimation *> *cyl_bake(NSArray<NSString *> *effects, CylLayout layout,
                                                          NSDictionary<NSNumber *, NSArray<NSValue *> *> *pages,
-                                                         bool *perIcon, NSString **problem)
+                                                         bool *perIcon, bool *tilts, NSString **problem)
 {
     const double w = layout.geometry.page.width;
     // The places of plain icons: those of the most common size.
@@ -183,6 +196,7 @@ static NSDictionary<NSNumber *, CAAnimation *> *cyl_bake(NSArray<NSString *> *ef
     CylRecording *whole = cyl_record(effects, layout.geometry, full, NO, problem);
     if (!whole) return nil;
     *perIcon = whole.icons != nil;
+    *tilts = whole.tilts;
 
     NSMutableDictionary<NSNumber *, CAAnimation *> *table = [NSMutableDictionary dictionary];
     if (!*perIcon) {
@@ -275,16 +289,24 @@ static uint64_t cyl_number(double value)
 
 typedef struct {
     uint64_t folderView, scrollView, layer;
+    double screenHeight;
 } CylHome;
 
-static bool cyl_find_home(CylHome *home)
+static double cyl_scene_screen_height(uint64_t scene)
+{
+    if (!r_is_objc_ptr(scene) || !r_responds(scene, "screen")) return 0;
+    uint64_t screen = cyl_main(scene, "screen", 0, 0);
+    if (!r_is_objc_ptr(screen)) return 0;
+    CGRect bounds = CGRectZero;
+    if (!r_msg2_main_struct_ret(screen, "bounds", &bounds, sizeof(bounds),
+                                NULL, 0, NULL, 0, NULL, 0, NULL, 0)) return 0;
+    return bounds.size.height;
+}
+
+static bool cyl_home_from_folder_view(uint64_t folderView, double screenHeight, CylHome *home)
 {
     memset(home, 0, sizeof(*home));
-    uint64_t controller = cyl_main(r_class("SBIconController"), "sharedInstance", 0, 0);
-    uint64_t manager = r_responds(controller, "iconManager") ? cyl_main(controller, "iconManager", 0, 0) : 0;
-    uint64_t root = r_responds(manager, "rootFolderController") ? cyl_main(manager, "rootFolderController", 0, 0) : 0;
-    if (!r_responds(root, "folderView")) return false;
-    uint64_t folderView = cyl_main(root, "folderView", 0, 0);
+    if (!r_is_objc_ptr(folderView)) return false;
     static const char *const needed[] = {
         "scrollView", "iconListViews", "iconVisibilityHandling", "setIconVisibilityHandling:",
     };
@@ -293,7 +315,87 @@ static bool cyl_find_home(CylHome *home)
     home->folderView = folderView;
     home->scrollView = cyl_main(folderView, "scrollView", 0, 0);
     home->layer = cyl_main(home->scrollView, "layer", 0, 0);
+    home->screenHeight = screenHeight;
     return r_is_objc_ptr(home->scrollView) && r_is_objc_ptr(home->layer);
+}
+
+static bool cyl_home_from_manager(uint64_t manager, double screenHeight, CylHome *home)
+{
+    if (!r_is_objc_ptr(manager)) return false;
+    uint64_t root = r_responds(manager, "rootFolderController")
+        ? cyl_main(manager, "rootFolderController", 0, 0) : 0;
+    if (!r_is_objc_ptr(root) && r_responds(manager, "_rootFolderController"))
+        root = cyl_main(manager, "_rootFolderController", 0, 0);
+    if (!r_is_objc_ptr(root) || !r_responds(root, "folderView")) return false;
+    return cyl_home_from_folder_view(cyl_main(root, "folderView", 0, 0),
+                                     screenHeight, home);
+}
+
+static bool cyl_home_from_controller(uint64_t controller, uint64_t scene, CylHome *home)
+{
+    if (!r_is_objc_ptr(controller)) return false;
+    double screenHeight = cyl_scene_screen_height(scene);
+    uint64_t manager = r_responds(controller, "iconManager")
+        ? cyl_main(controller, "iconManager", 0, 0) : 0;
+    if (cyl_home_from_manager(manager, screenHeight, home)) return true;
+
+    if (r_responds(controller, "rootFolderController")) {
+        uint64_t root = cyl_main(controller, "rootFolderController", 0, 0);
+        if (r_is_objc_ptr(root) && r_responds(root, "folderView") &&
+            cyl_home_from_folder_view(cyl_main(root, "folderView", 0, 0),
+                                      screenHeight, home)) return true;
+    }
+    if (r_responds(controller, "folderView")) {
+        return cyl_home_from_folder_view(cyl_main(controller, "folderView", 0, 0),
+                                         screenHeight, home);
+    }
+    return false;
+}
+
+// iPhone Duo has one home screen per display scene. The old sharedInstance
+// path only found the main display's controller. Keep that path for every
+// device, then add each connected scene's homeScreenController and de-duplicate.
+static int cyl_find_homes(CylHome *homes, int cap)
+{
+    if (!homes || cap <= 0) return 0;
+    int count = 0;
+    CylHome home;
+
+    uint64_t controller = cyl_main(r_class("SBIconController"), "sharedInstance", 0, 0);
+    uint64_t manager = r_responds(controller, "iconManager")
+        ? cyl_main(controller, "iconManager", 0, 0) : 0;
+    if (cyl_home_from_manager(manager, 0, &home)) homes[count++] = home;
+
+    uint64_t appClass = r_class("UIApplication");
+    uint64_t app = r_is_objc_ptr(appClass)
+        ? cyl_main(appClass, "sharedApplication", 0, 0) : 0;
+    if (r_is_objc_ptr(app) && r_responds(app, "connectedScenes")) {
+        uint64_t set = r_msg2_main_retained(app, "connectedScenes");
+        uint64_t scenes = r_is_objc_ptr(set) && r_responds(set, "allObjects")
+            ? r_msg2_main_retained(set, "allObjects") : 0;
+        if (r_is_objc_ptr(scenes)) {
+            uint64_t sceneCount = cyl_send(scenes, "count", 0, 0);
+            for (uint64_t i = 0; i < sceneCount && i < 16 && count < cap; i++) {
+                uint64_t scene = cyl_send(scenes, "objectAtIndex:", i, 0);
+                if (!r_is_objc_ptr(scene) || !r_responds(scene, "homeScreenController"))
+                    continue;
+                uint64_t sceneHome = cyl_main(scene, "homeScreenController", 0, 0);
+                if (!cyl_home_from_controller(sceneHome, scene, &home)) continue;
+                bool seen = false;
+                for (int j = 0; j < count; j++) {
+                    if (homes[j].folderView == home.folderView ||
+                        homes[j].scrollView == home.scrollView) {
+                        seen = true;
+                        break;
+                    }
+                }
+                if (!seen) homes[count++] = home;
+            }
+            r_release(scenes);
+        }
+        if (r_is_objc_ptr(set)) r_release(set);
+    }
+    return count;
 }
 
 // SpringBoard archives what is asked for, so nothing has to be read one by one.
@@ -318,6 +420,36 @@ static long cyl_grid_value(uint64_t list, const char *sel)
     if (!r_responds(list, sel)) return 0;
     uint64_t value = cyl_main(list, sel, 0, 0);
     return r_last_main_ok() && value > 0 && value <= 1024 ? (long)value : 0;
+}
+
+// Where SpringBoard puts the first cell of a page's grid, and the next ones. The
+// two numbers of a coordinate have changed places between iOS versions, so this
+// looks at which way each one goes. A widget can cover the cells asked for on one
+// page, so others are tried.
+static void cyl_read_grid(uint64_t lists, NSUInteger count, CylGeometry *g, NSArray<NSArray<NSValue *> *> *pages)
+{
+    static const uint64_t cells[3][2] = { { 1, 1 }, { 2, 1 }, { 1, 2 } };
+    for (NSUInteger p = 0; p < count && p < 4; p++) {
+        uint64_t list = cyl_main(lists, "objectAtIndex:", p, 0);
+        if (!r_responds(list, "originForIconAtCoordinate:")) return;
+        CGPoint at[3] = {{0}};
+        for (int i = 0; i < 3; i++)
+            if (!r_msg2_main_struct_ret(list, "originForIconAtCoordinate:", &at[i], sizeof(at[i]),
+                                        cells[i], sizeof(cells[i]), NULL, 0, NULL, 0, NULL, 0)) return;
+        const bool columnFirst = fabs(at[1].x - at[0].x) > fabs(at[1].y - at[0].y);
+        const CGPoint column = at[columnFirst ? 1 : 2], row = at[columnFirst ? 2 : 1];
+        const CGSize pitch = CGSizeMake(column.x - at[0].x, row.y - at[0].y);
+        if (!(fabs(pitch.width) > 20 && fabs(pitch.width) < 1000 && pitch.height > 20 && pitch.height < 1000)) continue;
+        // The icons that are there have to agree.
+        for (NSArray<NSValue *> *icons in pages)
+            for (NSValue *icon in icons) {
+                const double x = (icon.CGRectValue.origin.x - at[0].x) / pitch.width, y = (icon.CGRectValue.origin.y - at[0].y) / pitch.height;
+                if (fabs(x - round(x)) > 0.25 || fabs(y - round(y)) > 0.25) return;
+            }
+        g->firstCell = at[0];
+        g->cellPitch = pitch;
+        return;
+    }
 }
 
 // Where the pages are, and the frames of the icons on each, in reading order.
@@ -373,10 +505,13 @@ static bool cyl_read_layout(const CylHome *home, CylLayout *layout, NSMutableDic
     uint64_t first = cyl_main(lists, "firstObject", 0, 0);
     CylGeometry *g = &layout->geometry;
     g->page = CGSizeMake(width, height);
-    g->screen = CGSizeMake(width, fmax(UIScreen.mainScreen.bounds.size.height, height));
+    double screenHeight = home->screenHeight > 0 ? home->screenHeight
+                                                 : UIScreen.mainScreen.bounds.size.height;
+    g->screen = CGSizeMake(width, fmax(screenHeight, height));
     g->columns = cyl_grid_value(first, "iconColumnsForCurrentOrientation") ?: MAX(1, (long)columns.count);
     g->rows = cyl_grid_value(first, "iconRowsForCurrentOrientation") ?: MAX(1, (long)rows.count);
     g->maxIcons = cyl_grid_value(first, "maximumIconCount") ?: g->columns * g->rows;
+    cyl_read_grid(lists, read[0].count, g, pages.allValues);
     return layout->lastPage - layout->firstPage < 64;
 }
 
@@ -484,6 +619,32 @@ static void cyl_add_if(CylBuild *b, uint64_t list, uint64_t layer, NSString *con
     cyl_add(b, list, run);
 }
 
+// Smooths the edges of icons that weren't looked at yet: Core Animation draws a
+// tilted layer's edges as steps unless the layer allows better, and an icon's
+// picture is some layers down. Marks what it changes, for cyl_roughen.
+static void cyl_add_smooth(CylBuild *b, uint64_t list, uint64_t layer)
+{
+    uint64_t key = cyl_string(b, CYL_SMOOTH), one = cyl_keep(b, cyl_number(1)), two = cyl_keep(b, cyl_number(2));
+    uint64_t allows = cyl_string(b, "allowsEdgeAntialiasing");
+    cyl_add_result(b, list, cyl_eval(b, [NSString stringWithFormat:
+        @"SUBQUERY(SUBQUERY(cylPages, $p, $p.sublayers != nil).@unionOfArrays.sublayers, $l, $l.%s == nil)", CYL_SMOOTH], layer), C_LEVEL);
+    uint64_t seen = cyl_inv(b, 0, "setValue:forKey:", "v@:@@", one, key);
+    cyl_add_load(b, list, seen, 0, C_LEVEL);
+    cyl_add(b, list, seen);
+    for (int depth = 0; depth < CYL_SMOOTH_DEPTH && !b->failed; depth++) {
+        uint64_t rough = cyl_eval(b, @"SUBQUERY(SELF, $l, $l.allowsEdgeAntialiasing == 0)", 0);
+        cyl_add_load(b, list, rough, 2, C_LEVEL);
+        cyl_add_result(b, list, rough, C_ROUGH);
+        const uint64_t set[2] = { cyl_inv(b, 0, "setValue:forKey:", "v@:@@", one, allows),
+                                  cyl_inv(b, 0, "setValue:forKey:", "v@:@@", two, key) };
+        for (int i = 0; i < 2; i++) { cyl_add_load(b, list, set[i], 0, C_ROUGH); cyl_add(b, list, set[i]); }
+        if (depth == CYL_SMOOTH_DEPTH - 1) break;
+        uint64_t deeper = cyl_eval(b, @"SUBQUERY(SELF, $l, $l.sublayers != nil).@unionOfArrays.sublayers", 0);
+        cyl_add_load(b, list, deeper, 2, C_LEVEL);
+        cyl_add_result(b, list, deeper, C_LEVEL);
+    }
+}
+
 // The baked table, read by SpringBoard from one archive.
 static uint64_t cyl_send_table(CylBuild *b, NSDictionary *table)
 {
@@ -510,12 +671,39 @@ static uint64_t cyl_send_table(CylBuild *b, NSDictionary *table)
 
 #pragma mark - Install / remove
 
+static uint64_t cyl_filtered(uint64_t array, const char *condition)
+{
+    uint64_t format = r_nsstr_retained(condition);
+    uint64_t predicate = r_is_objc_ptr(format) ? cyl_send(r_class("NSPredicate"), "predicateWithFormat:argumentArray:", format, 0) : 0;
+    uint64_t found = r_is_objc_ptr(predicate) ? cyl_main(array, "filteredArrayUsingPredicate:", predicate, 0) : 0;
+    if (r_is_objc_ptr(format)) r_release(format);
+    return found;
+}
+
+// Undoes cyl_add_smooth. An icon that has left its page since keeps its smooth
+// edges, which don't show.
+static void cyl_roughen(uint64_t icons)
+{
+    uint64_t path = r_nsstr_retained("@unionOfArrays.sublayers"), zero = cyl_number(0);
+    for (int depth = 0; depth < CYL_SMOOTH_DEPTH && r_is_objc_ptr(icons) && r_is_objc_ptr(path); depth++) {
+        uint64_t changed = cyl_filtered(icons, CYL_SMOOTH " == 2");
+        if (r_is_objc_ptr(changed)) cyl_set(changed, "allowsEdgeAntialiasing", zero);
+        cyl_set(icons, CYL_SMOOTH, 0);
+        uint64_t parents = cyl_filtered(icons, "sublayers != nil");
+        icons = r_is_objc_ptr(parents) ? cyl_main(parents, "valueForKeyPath:", path, 0) : 0;
+    }
+    if (r_is_objc_ptr(path)) r_release(path);
+}
+
 static bool cyl_remove(const CylHome *home)
 {
     uint64_t state = cyl_get(home->layer, CYL_STATE);
     if (!state) return true;
     uint64_t item[S_COUNT];
-    for (int i = 0; i < S_COUNT; i++) item[i] = cyl_send(state, "objectAtIndex:", (uint64_t)i, 0);
+    // One that Cyanide 2.0.10 installed has fewer things in it.
+    const uint64_t items = cyl_send(state, "count", 0, 0);
+    if (!r_last_call_ok() || items <= S_HANDLING) return false;
+    for (int i = 0; i < S_COUNT; i++) item[i] = (uint64_t)i < items ? cyl_send(state, "objectAtIndex:", (uint64_t)i, 0) : 0;
 
     // First stop everything that could still run.
     uint64_t center = cyl_send(r_class("NSNotificationCenter"), "defaultCenter", 0, 0);
@@ -526,6 +714,13 @@ static bool cyl_remove(const CylHome *home)
     }
     cyl_main(item[S_LINK], "setEnabled:", 0, 0);
     ok = ok && r_last_main_ok();
+    // Waiting for the end of a swipe first: it would order the tidying.
+    const uint64_t waiting[] = { item[S_FINISH], item[S_TIDY] };
+    for (int i = 0; i < 2; i++) {
+        if (!waiting[i]) continue;
+        cyl_main(r_class("NSObject"), "cancelPreviousPerformRequestsWithTarget:", waiting[i], 0);
+        ok = ok && r_last_main_ok();
+    }
     if (!ok) return false;
 
     uint64_t name = r_nsstr_retained(CYL_ANIM);
@@ -541,20 +736,38 @@ static bool cyl_remove(const CylHome *home)
         if (r_is_objc_ptr(icons)) {
             cyl_main(icons, "makeObjectsPerformSelector:withObject:", remove, name);
             cyl_set(icons, CYL_KEY, 0);
+            if (item[S_TIDY]) cyl_roughen(icons);
         }
         if (r_is_objc_ptr(path)) r_release(path);
     }
     if (r_is_objc_ptr(name)) r_release(name);
     cyl_main(home->folderView, "setIconVisibilityHandling:", cyl_send(item[S_HANDLING], "integerValue", 0, 0), 0);
 
-    static const char *const keys[] = { "cylTable", "cylPages", "cylTodo", "cylLoop", "cylStart", "cylStop", "cylNone", CYL_STATE };
+    static const char *const keys[] = { "cylTable", "cylPages", "cylTodo", "cylLoop", "cylStart", "cylStop", "cylNone", "cylOn", CYL_STATE };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) ok = cyl_set(home->layer, keys[i], 0) && ok;
     return ok;
 }
 
-// The invocation lists. Fills wake, start and settle.
+// Runs `inv` after `delay`, in the run loop's default mode: never while a finger
+// is down or a page still moves after a swipe.
+static uint64_t cyl_later(CylBuild *b, uint64_t inv, double delay)
+{
+    uint64_t later = cyl_inv(b, inv, "performSelector:withObject:afterDelay:", "v@::@d", b->invoke, 0);
+    uint64_t bits;
+    memcpy(&bits, &delay, sizeof(bits));
+    cyl_argument(b, later, 4, bits);
+    return later;
+}
+
+static uint64_t cyl_not_yet(CylBuild *b, uint64_t inv)
+{
+    return cyl_inv(b, r_class("NSObject"), "cancelPreviousPerformRequestsWithTarget:", "v@:@", inv, 0);
+}
+
+// The invocation lists. Fills wake, start and settle, bind, tidy and finish.
 static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, uint64_t link, uint64_t tick,
-                            uint64_t tickSet, double width, bool perIcon, uint64_t out[3], uint64_t *bind)
+                            uint64_t tickSet, double width, bool perIcon, bool tilts, uint64_t out[3],
+                            uint64_t *bind, uint64_t *tidy, uint64_t *finish)
 {
     const uint64_t layer = home->layer;
     uint64_t valueForKeyPath = 0;
@@ -592,19 +805,35 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
     cyl_add(b, loop, cyl_run(b, many));
 
     // --- bind: which layers are new or have moved; usually none ---
-    uint64_t bindList = cyl_list(b);
+    // The first list looks at every page, the second only at those a swipe can
+    // reach from here: this one and its neighbours.
+    uint64_t binds[2];
     NSString *k = cyl_key_format(@"$l.", width, perIcon);
-    NSString *all = perIcon ? @"SUBQUERY(cylPages, $p, $p.sublayers != nil).@unionOfArrays.sublayers" : @"cylPages";
-    uint64_t find = cyl_eval(b, [NSString stringWithFormat:
-        @"SUBQUERY(%@, $l, ($l.%s != %@ OR FUNCTION($l, 'animationForKey:', '%s') == nil) AND FUNCTION(cylTable, 'objectForKey:', %@) != nil)",
-        all, CYL_KEY, k, CYL_ANIM, k], layer);
-    cyl_add_result(b, bindList, find, C_TODO);
+    NSString *near = [NSString stringWithFormat:
+        @" AND $p.position.x > bounds.origin.x - %.6f AND $p.position.x < bounds.origin.x + %.6f", 1.1 * width, 2.1 * width];
     uint64_t keepTodo = cyl_inv(b, layer, "setValue:forKey:", "v@:@@", 0, todoKey);
-    cyl_add_load(b, bindList, keepTodo, 2, C_TODO);
-    cyl_add(b, bindList, keepTodo);
-    // Not @count: inside an expression it doesn't evaluate on an array.
-    cyl_add_if(b, bindList, layer, @"cylTodo != cylNone", "cylLoop");
-    *bind = cyl_run(b, bindList);
+    for (int i = 0; i < 2; i++) {
+        uint64_t bindList = cyl_list(b);
+        NSString *all = !perIcon ? @"cylPages" : [NSString stringWithFormat:
+            @"SUBQUERY(cylPages, $p, $p.sublayers != nil%@).@unionOfArrays.sublayers", i ? near : @""];
+        uint64_t find = cyl_eval(b, [NSString stringWithFormat:
+            @"SUBQUERY(%@, $l, ($l.%s != %@ OR FUNCTION($l, 'animationForKey:', '%s') == nil) AND FUNCTION(cylTable, 'objectForKey:', %@) != nil)",
+            all, CYL_KEY, k, CYL_ANIM, k], layer);
+        cyl_add_result(b, bindList, find, C_TODO);
+        cyl_add_load(b, bindList, keepTodo, 2, C_TODO);
+        cyl_add(b, bindList, keepTodo);
+        // Not @count: inside an expression it doesn't evaluate on an array.
+        cyl_add_if(b, bindList, layer, @"cylTodo != cylNone", "cylLoop");
+        binds[i] = cyl_run(b, bindList);
+    }
+    *bind = binds[0];
+
+    // --- tidy ---
+    uint64_t tidyList = cyl_list(b);
+    cyl_add(b, tidyList, binds[0]);
+    if (tilts) cyl_add_smooth(b, tidyList, layer);
+    *tidy = cyl_run(b, tidyList);
+    uint64_t later = cyl_later(b, *tidy, CYL_TIDY_DELAY), notYet = cyl_not_yet(b, *tidy);
 
     // --- start ---
     uint64_t start = cyl_list(b);
@@ -625,28 +854,39 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
     cyl_add_load(b, start, freeze, 0, C_PAGES);
     cyl_add_load(b, start, past, 0, C_PAGES);
     cyl_add_load(b, start, go, 0, C_PAGES);
-    cyl_add(b, start, *bind);
+    cyl_add(b, start, notYet);
+    cyl_add(b, start, binds[1]);
     cyl_add(b, start, tick);
     cyl_add(b, start, freeze);
     cyl_add(b, start, cyl_inv(b, link, "setEnabled:", "v@:B", 1, 0));
+    uint64_t onKey = cyl_string(b, "cylOn");
+    cyl_add(b, start, cyl_inv(b, layer, "setValue:forKey:", "v@:@@", cyl_keep(b, cyl_number(1)), onKey));
 
     // --- stop ---
     uint64_t stop = cyl_list(b);
     cyl_add(b, stop, past);
     cyl_add(b, stop, go);
     cyl_add(b, stop, cyl_inv(b, link, "setEnabled:", "v@:B", 0, 0));
+    cyl_add(b, stop, cyl_inv(b, layer, "setValue:forKey:", "v@:@@", cyl_keep(b, cyl_number(0)), onKey));
+    cyl_add(b, stop, later);
 
     // --- what the notifications run ---
     // Baked for this width; another one (a rotated screen) gets no effect.
     NSString *fits = [NSString stringWithFormat:@"bounds.#size.width > %.6f AND bounds.#size.width < %.6f", width - 0.5, width + 0.5];
-    uint64_t wake = cyl_list(b), settle = cyl_list(b);
+    // A swipe is announced twice when it starts and up to three times when it
+    // ends; only the first of each has work to do.
+    uint64_t wake = cyl_list(b), wakeOnce = cyl_list(b), settle = cyl_list(b), over = cyl_list(b);
     cyl_add_if(b, wake, layer, fits, "cylStart");
+    cyl_add_if(b, wakeOnce, layer, [fits stringByAppendingString:@" AND cylOn != 1"], "cylStart");
     NSString *onPage = [NSString stringWithFormat:
-        @"(bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) < 0.001 OR (bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) > 0.999",
+        @"cylOn == 1 AND ((bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) < 0.001 OR (bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) > 0.999)",
         width, width, width, width];
-    cyl_add_if(b, settle, layer, onPage, "cylStop");
+    cyl_add_if(b, over, layer, onPage, "cylStop");
+    *finish = cyl_run(b, over);
+    cyl_add(b, settle, cyl_not_yet(b, *finish));
+    cyl_add(b, settle, cyl_later(b, *finish, CYL_SETTLE_DELAY));
     out[0] = cyl_run(b, wake);
-    out[1] = cyl_run(b, wake);   // a second object, for notifications of any sender
+    out[1] = cyl_run(b, wakeOnce);   // for notifications of any sender
     out[2] = cyl_run(b, settle);
 
     const struct { const char *key; uint64_t value; } kept[] = {
@@ -662,7 +902,7 @@ static bool cyl_invoke(uint64_t inv)
     return r_last_main_ok();
 }
 
-static bool cyl_install(const CylHome *home, NSDictionary *table, double width, bool perIcon, uint64_t handling)
+static bool cyl_install(const CylHome *home, NSDictionary *table, double width, bool perIcon, bool tilts, uint64_t handling)
 {
     CylBuild build = {0}, *b = &build;
     uint64_t linkClass = r_class("UIUpdateLink"), phaseClass = r_class("UIUpdateActionPhase");
@@ -693,8 +933,8 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, double width, 
     // Only after it has an action, or UIKit raises.
     cyl_main(link, "setRequiresContinuousUpdates:", 1, 0);
 
-    uint64_t runs[3] = {0}, bind = 0;
-    cyl_build_lists(b, home, remoteTable, link, tick, tickSet, width, perIcon, runs, &bind);
+    uint64_t runs[3] = {0}, bind = 0, tidy = 0, finish = 0;
+    cyl_build_lists(b, home, remoteTable, link, tick, tickSet, width, perIcon, tilts, runs, &bind, &tidy, &finish);
 
     uint64_t state = b->failed ? 0 : cyl_send(r_class("NSMutableArray"), "new", 0, 0);
     if (!r_is_objc_ptr(state)) b->failed = true;
@@ -707,7 +947,8 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, double width, 
     }
     const uint64_t items[S_COUNT] = {
         [S_KEEP] = b->keep, [S_WAKE] = runs[0], [S_START] = runs[1], [S_SETTLE] = runs[2],
-        [S_LINK] = link, [S_HANDLING] = cyl_number((double)handling),
+        [S_LINK] = link, [S_HANDLING] = cyl_number((double)handling), [S_TIDY] = tidy,
+        [S_FINISH] = finish,
     };
     for (int i = 0; i < S_COUNT; i++) cyl_send(state, "addObject:", items[i], 0);
     bool ok = cyl_send(state, "count", 0, 0) == S_COUNT && cyl_set(home->layer, CYL_STATE, state);
@@ -717,12 +958,12 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, double width, 
 
     // Bind everything now, so the first swipe has nothing to do.
     ok = cyl_invoke(runs[0]);
-    for (int i = 0; ok && i < 8; i++) {
+    for (int i = 0; ok && i < 16; i++) {
+        ok = cyl_invoke(bind);
         uint64_t todo = cyl_get(home->layer, "cylTodo");
         if (cyl_send(todo, "count", 0, 0) == 0) break;
-        ok = cyl_invoke(bind);
     }
-    ok = ok && cyl_invoke(runs[2]);
+    ok = ok && cyl_invoke(tidy) && cyl_invoke(finish);
 
     const struct { const char *name; uint64_t run, object; } events[] = {
         { "_UIScrollViewWillBeginDraggingNotification",      runs[0], home->scrollView },
@@ -745,38 +986,35 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, double width, 
     return ok;
 }
 
-bool cylinder_apply_in_session(NSString *setting)
+static bool cyl_apply_home(NSArray<NSString *> *effects, const CylHome *home)
 {
-    NSArray<NSString *> *effects = cyl_chosen(setting);
-    CylHome home;
-    if (!cyl_find_home(&home)) {
-        log_user("[CYLINDER] The home screen could not be found on this iOS build. Nothing changed.\n");
-        return false;
-    }
-    if (!cyl_remove(&home)) {
+    if (!cyl_remove(home)) {
         log_user("[CYLINDER] The previous effect couldn't be removed. Respring, then run again.\n");
         return false;
     }
 
     // Build the icons of every page before their places are read.
-    uint64_t handling = cyl_main(home.folderView, "iconVisibilityHandling", 0, 0) & 0xff;
+    uint64_t handling = cyl_main(home->folderView, "iconVisibilityHandling", 0, 0) & 0xff;
     if (!r_last_main_ok()) return false;
     if (handling > CYL_ALL_PAGES_VISIBLE) handling = 1;
-    cyl_main(home.folderView, "setIconVisibilityHandling:", CYL_ALL_PAGES_VISIBLE, 0);
-    uint64_t lists = cyl_main(home.folderView, "iconListViews", 0, 0);
+    cyl_main(home->folderView, "setIconVisibilityHandling:", CYL_ALL_PAGES_VISIBLE, 0);
+    uint64_t lists = cyl_main(home->folderView, "iconListViews", 0, 0);
     cyl_main(lists, "makeObjectsPerformSelector:", r_sel("layoutIconsIfNeeded"), 0);
 
     CylLayout layout;
     NSMutableDictionary<NSNumber *, NSArray<NSValue *> *> *pages = [NSMutableDictionary dictionary];
-    bool ok = r_last_main_ok() && cyl_read_layout(&home, &layout, pages);
+    bool ok = r_last_main_ok() && cyl_read_layout(home, &layout, pages);
     if (!ok) log_user("[CYLINDER] The home screen's layout could not be read. Nothing changed.\n");
     if (ok) {
         const CylGeometry g = layout.geometry;
         printf("[CYLINDER] pages %ld-%ld, %.1f x %.1f, grid %ld x %ld\n", layout.firstPage, layout.lastPage,
                g.page.width, g.page.height, g.columns, g.rows);
-        bool perIcon = false;
+        if (g.cellPitch.height > 0)
+            printf("[CYLINDER] first cell at %.1f, %.1f, next ones %.1f and %.1f further\n", g.firstCell.x, g.firstCell.y,
+                   g.cellPitch.width, g.cellPitch.height);
+        bool perIcon = false, tilts = false;
         NSString *problem = nil;
-        NSDictionary *table = cyl_bake(effects, layout, pages, &perIcon, &problem);
+        NSDictionary *table = cyl_bake(effects, layout, pages, &perIcon, &tilts, &problem);
         if (table.count == 0 || table.count > CYL_MAX_ANIMATIONS) {
             if (problem) printf("[CYLINDER] %s\n", problem.UTF8String);
             log_user("[CYLINDER] %s\n", table.count ? "Too many icons for this effect; pick one that moves whole pages, like Cube."
@@ -784,12 +1022,33 @@ bool cylinder_apply_in_session(NSString *setting)
                                                : "This effect has nothing to move here; pick another one.");
             ok = false;
         } else {
-            ok = cyl_install(&home, table, g.page.width, perIcon, handling);
+            ok = cyl_install(home, table, g.page.width, perIcon, tilts, handling);
         }
     }
     if (!ok) {
-        cyl_main(home.folderView, "setIconVisibilityHandling:", handling, 0);
+        cyl_main(home->folderView, "setIconVisibilityHandling:", handling, 0);
         return false;
+    }
+    return true;
+}
+
+bool cylinder_apply_in_session(NSString *setting)
+{
+    NSArray<NSString *> *effects = cyl_chosen(setting);
+    CylHome homes[8];
+    int count = cyl_find_homes(homes, 8);
+    if (count == 0) {
+        log_user("[CYLINDER] The home screen could not be found on this iOS build. Nothing changed.\n");
+        return false;
+    }
+
+    int applied = 0;
+    for (int i = 0; i < count; i++) {
+        if (cyl_apply_home(effects, &homes[i])) applied++;
+    }
+    if (applied == 0) return false;
+    if (applied < count) {
+        log_user("[CYLINDER] The effect was not taken by every home screen. Try again, or respring first.\n");
     }
     log_user("[CYLINDER] %s is on. Swipe between home screen pages.\n", cylinder_effect_summary(setting).UTF8String);
     return true;
@@ -797,10 +1056,14 @@ bool cylinder_apply_in_session(NSString *setting)
 
 bool cylinder_stop_in_session(void)
 {
-    CylHome home;
-    if (!cyl_find_home(&home)) return false;
-    bool had = cyl_get(home.layer, CYL_STATE) != 0;
-    bool ok = cyl_remove(&home);
+    CylHome homes[8];
+    int count = cyl_find_homes(homes, 8);
+    if (count == 0) return false;
+    bool had = false, ok = true;
+    for (int i = 0; i < count; i++) {
+        had = had || cyl_get(homes[i].layer, CYL_STATE) != 0;
+        if (!cyl_remove(&homes[i])) ok = false;
+    }
     if (!ok) log_user("[CYLINDER] The effect couldn't be removed cleanly; a respring clears it.\n");
     else if (had) log_user("[CYLINDER] Pages scroll normally again.\n");
     return ok;

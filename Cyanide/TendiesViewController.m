@@ -25,7 +25,6 @@ typedef NS_ENUM(NSInteger, TDSection) {
 @interface TendiesViewController () <UIDocumentPickerDelegate>
 @property (nonatomic, copy) NSArray<NSDictionary *> *added;
 @property (nonatomic) BOOL busy;
-@property (nonatomic, copy) NSString *status;
 @end
 
 @implementation TendiesViewController
@@ -39,7 +38,6 @@ typedef NS_ENUM(NSInteger, TDSection) {
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.added = tendies_added();
 }
 
@@ -58,14 +56,15 @@ typedef NS_ENUM(NSInteger, TDSection) {
         me.busy = NO;
         me.added = tendies_added();
         if ([message isEqualToString:kSettingsFullExploitRequiredMessage]) {
-            me.status = kSettingsNoKernelAccessHint;
+            me.problem = kSettingsNoKernelAccessHint;
             [me.tableView reloadData];
             settings_tool_needs_exploit(me, me.tableView, @"Tendies Wallpapers", ^{
                 [weakSelf run:name work:work done:done];
             });
             return;
         }
-        me.status = ok ? message : (message ?: @"It didn't work. Check the log.");
+        if (ok) me.status = message;
+        else me.problem = message ?: @"It didn't work. Check the log.";
         if (done) done(ok, message);
         [me.tableView reloadData];
     });
