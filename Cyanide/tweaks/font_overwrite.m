@@ -17,7 +17,6 @@
 #import "../kexploit/kutils.h"
 #import "../kexploit/kernel_session.h"
 #import "../kexploit/terminus_sbx.h"
-#import "../utils/process.h"
 #import <fcntl.h>
 #import <strings.h>
 #import <sys/mman.h>
@@ -135,11 +134,16 @@ static void fontow_set_replaced(FontOWTarget target, bool replaced)
 
 static uint64_t fontow_own_vm_map(void)
 {
-    char comm[64] = {0};
-    uint64_t kproc = 0;
-    if (procmgr_identity_for_pid(getpid(), comm, sizeof(comm), &kproc) != 0 || !kproc) return 0;
-    uint64_t task = proc_task(kproc);
-    return task ? task_get_vm_map(task) : 0;
+    // task_self() goes through kutils' cached self-proc lookup. The old
+    // procmgr_identity_for_pid route needed the KSAFE kernel_map snapshot,
+    // which fails on iOS 27.0.1 ("implausible nentries") and made every
+    // Font Overwrite fail before the font file was touched.
+    uint64_t task = task_self();
+    uint64_t vmMap = task ? task_get_vm_map(task) : 0;
+    if (!vmMap)
+        printf("[FONTOW] cannot resolve Cyanide's task vm_map (task=0x%llx)\n",
+               (unsigned long long)task);
+    return vmMap;
 }
 
 static bool fontow_entry_for(uint64_t map, uint64_t address, struct VMEntryInfo *out)
@@ -256,21 +260,39 @@ static bool fontow_write_file_cache(NSString *path, NSData *data, NSString **why
 // they already loaded. Ended from inside SpringBoard (Cyanide may not signal
 // them; it runs in a SpringBoard session here), launchd and chronod start them
 // again and they load the font as it is now.
+extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
+extern int proc_name(int pid, void *buffer, uint32_t buffersize);
+
 static void fontow_restart_font_users(void)
 {
-    static procmgr_entry_t entries[2048];
-    int n = procmgr_list(entries, 2048);
-    for (int i = 0; i < n; i++) {
-        bool lockScreen = strcmp(entries[i].name, "PosterBoard") == 0 || strcmp(entries[i].name, "chronod") == 0 ||
-                          strstr(entries[i].name, "Widget") != NULL;
+    // proc_listpids + proc_name is the same process list lara-f2's font flush
+    // uses to find fontd/fontservicesd/fontd2; procmgr_list is unavailable
+    // when the KSAFE kernel_map snapshot cannot be built.
+    enum { kFontOWProcAllPIDs = 1 };
+    int bytes = proc_listpids(kFontOWProcAllPIDs, 0, NULL, 0);
+    NSMutableData *storage = bytes > 0 ? [NSMutableData dataWithLength:(NSUInteger)bytes] : nil;
+    if (storage) bytes = proc_listpids(kFontOWProcAllPIDs, 0, storage.mutableBytes, bytes);
+    if (!storage || bytes <= 0) {
+        printf("[FONTOW] process list unavailable; font daemons were not restarted\n");
+        return;
+    }
+    pid_t *pids = storage.mutableBytes;
+    int count = bytes / (int)sizeof(pid_t);
+    for (int i = 0; i < count; i++) {
+        pid_t pid = pids[i];
+        if (pid <= 1) continue;
+        char name[64] = {0};
+        if (proc_name(pid, name, sizeof(name)) <= 0) continue;
+        bool lockScreen = strcmp(name, "PosterBoard") == 0 || strcmp(name, "chronod") == 0 ||
+                          strstr(name, "Widget") != NULL;
         // Same font daemons lara-f2 flushes after a font overwrite: a
         // replaced SFUI.ttf is only picked up by newly started readers.
-        bool fontDaemon = strcasecmp(entries[i].name, "fontd") == 0 ||
-                          strcasecmp(entries[i].name, "fontservicesd") == 0 ||
-                          strcasecmp(entries[i].name, "fontd2") == 0;
+        bool fontDaemon = strcasecmp(name, "fontd") == 0 ||
+                          strcasecmp(name, "fontservicesd") == 0 ||
+                          strcasecmp(name, "fontd2") == 0;
         if (!lockScreen && !fontDaemon) continue;
-        uint64_t rc = r_dlsym_call(R_TIMEOUT, "kill", (uint64_t)entries[i].pid, SIGKILL, 0, 0, 0, 0, 0, 0);
-        printf("[FONTOW] restarted %s (pid %d): %s\n", entries[i].name, entries[i].pid,
+        uint64_t rc = r_dlsym_call(R_TIMEOUT, "kill", (uint64_t)pid, SIGKILL, 0, 0, 0, 0, 0, 0);
+        printf("[FONTOW] restarted %s (pid %d): %s\n", name, pid,
                r_last_call_ok() && rc == 0 ? "ok" : "not allowed or failed");
     }
 }

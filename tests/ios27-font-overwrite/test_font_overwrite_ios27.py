@@ -30,12 +30,19 @@ def main():
         "com.apple.springboard-LegibilityCache_",
         "PosterLegibilityKit-",
         "terminus_sbx_escape",
-        'strcasecmp(entries[i].name, "fontd") == 0',
-        'strcasecmp(entries[i].name, "fontservicesd") == 0',
-        'strcasecmp(entries[i].name, "fontd2") == 0',
+        "task_self();",
+        "task_get_vm_map(task)",
+        "proc_listpids(kFontOWProcAllPIDs",
+        'strcasecmp(name, "fontd") == 0',
+        'strcasecmp(name, "fontservicesd") == 0',
+        'strcasecmp(name, "fontd2") == 0',
         "fontow_flush_font_caches();",
     ):
         assert needle in font, f"missing in font_overwrite.m: {needle}"
+    own_map_fn = between(font, "static uint64_t fontow_own_vm_map(void)", "static bool fontow_entry_for(")
+    assert "procmgr_identity_for_pid(" not in own_map_fn
+    restart_fn = between(font, "static void fontow_restart_font_users(void)", "static void fontow_clear_springboard_label_caches(")
+    assert "procmgr_list(" not in restart_fn
     apply_fn = between(font, "bool fontow_apply(", "bool fontow_restore(")
     restore_fn = font[font.index("bool fontow_restore("):]
     assert apply_fn.count("fontow_flush_font_caches();") == 1
