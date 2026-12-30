@@ -135,6 +135,7 @@ static const NSInteger kSecQuickLoader      = SectionQuickLoader;
 static const NSInteger kSecRepoTweaks       = SectionRepoTweaks;
 static const NSInteger kSecCarPlay          = SectionCarPlay;
 static const NSInteger kSecSwitcherAutoClose = SectionSwitcherAutoClose;
+static const NSInteger kSecCarrierAlias     = SectionCarrierAlias;
 
 + (NSArray<Package *> *)allPackages
 {
@@ -399,6 +400,20 @@ static const NSInteger kSecSwitcherAutoClose = SectionSwitcherAutoClose;
                                           isNew:YES];
         autoClose.settingsSection = kSecSwitcherAutoClose;
 
+        Package *carrierAlias = [[Package alloc] initWithIdentifier:@"com.darksword.carrier-alias"
+                                           name:@"Carrier Alias"
+                               shortDescription:@"Your own names for your carriers"
+                                longDescription:@"Shows any name you like in place of your carrier's, wherever SpringBoard shows it. Works with one or two lines.\n\nA name follows the carrier itself, not the SIM slot, so it stays right when eSIMs trade places. Only the label changes: carrier selection, signal and service are untouched.\n\nSet the names in the tweak's settings. The first run finds your carriers, or type a carrier's name as the status bar shows it. Keep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run."
+                                        version:@"1.0"
+                                         author:@"vishalvinjapuri"
+                                       category:@"SpringBoard"
+                                     symbolName:@"simcard.2"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsCarrierAliasEnabled
+                                          isNew:YES];
+
+        carrierAlias.settingsSection = kSecCarrierAlias;
+
         Package *quickLoader = [[Package alloc] initWithIdentifier:@"com.darksword.quickloader"
                                            name:@"QuickLoader"
                                shortDescription:@"Executes custom .js code"
@@ -582,6 +597,7 @@ static const NSInteger kSecSwitcherAutoClose = SectionSwitcherAutoClose;
             appSwitcherGrid,
             floatingDock,
             lockedPreviews,
+            carrierAlias,
             autoClose,
             carPlayWithoutSiri,
             quickLoader,

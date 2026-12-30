@@ -17,10 +17,18 @@ def between(text, start, end):
 
 def main():
     avail = (SRC / "ios27_availability.m").read_text(encoding="utf-8")
-    blocked = between(avail, "blocked = @{", "return blocked[enabledKey];")
-    assert "kSettingsQuickLoaderEnabled" not in blocked
-    assert "kSettingsRepoTweaksEnabled:      kLive" in blocked
-    assert "kSettingsStatBarEnabled:         kLive" in blocked
+    gate = between(avail, "NSString *ios27_unavailable_key(NSString *enabledKey)",
+                   "NSString *ios27_unavailable_section")
+    unsupported = between(gate, "if (!TerminusDuoLiveSessionSupported()) {",
+                          "map[kSettingsSBToolsWithTweaks]")
+    assert "kSettingsQuickLoaderEnabled" in unsupported
+    assert "kSettingsRepoTweaksEnabled" in unsupported
+    assert "kSettingsStatBarEnabled" in unsupported
+    # On Duo hosts with the main-run-loop pump (including iPhone16,2) the
+    # upstream live-tweak gate allows these keys; QuickLoader's own iOS 27
+    # safe mode below still keeps custom scripts one-shot and timer-free.
+    assert "map[kSettingsQuickLoaderEnabled] = kLive" not in gate
+    assert "map[kSettingsRepoTweaksEnabled] = kLive" not in gate
 
     quick = (SRC / "tweaks/QuickLoader.m").read_text(encoding="utf-8")
     assert "quickloader_ios27_safe_mode" in quick

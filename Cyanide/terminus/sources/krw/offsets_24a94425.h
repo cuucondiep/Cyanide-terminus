@@ -1166,17 +1166,14 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
         static KRWDuoRemoteCallOffsets offsets;
         dispatch_once(&once, ^{
             offsets = kKRWDuoRemoteCallOffsets24A94425;
-            /* iPhone16,2 / 24A446.  The 24A446 AppleH16ANEInterface kext is
-             * the H18-layout kext shared with the iPhone18,1 port, so the H18
-             * thread geometry applies.  allproc is the LIST_HEAD pointer that
-             * proc_iterate loads at +0xfc on the exact kernelcache (static
-             * 0xfffffff00b364580; 11 code xrefs, LIST_INSERT_HEAD into
-             * allproc and the zombie list at +8). The old 0xfffffff00b31da48
-             * value was an inferred address with no kernel code xrefs; a stale
-             * PID hint followed it into a per-cpu zone and panicked iOS 27
-             * copy_validate. pid_hash is the matching 24A446 data slot.
-             * platform_task_policy is still a placeholder for the kldsym
-             * resolve step and must be filled before the overlay path succeeds. */
+            /* iPhone16,1 and iPhone16,2 / 24A446. The 24A446
+             * AppleH16ANEInterface kext is the H18-layout kext shared with the
+             * iPhone18,1 port, so the H18 thread geometry applies. The exact
+             * 24A446 profiles, like the 24A435 and 24A437 profiles, give
+             * allproc 0xfffffff00b364580 and kernproc 0xfffffff007d93358.
+             * pid_hash is the matching 24A446 data slot. platform_task_policy
+             * is still a placeholder for the kldsym resolve step and must be
+             * filled before the overlay path succeeds. */
             offsets.allproc = UINT64_C(0xfffffff00b364580);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b3a4208);
             offsets.platform_task_policy = 0;
@@ -2271,7 +2268,9 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
         static KRWDuoRemoteCallOffsets offsets;
         dispatch_once(&once, ^{
             offsets = kKRWDuoRemoteCallOffsets24A94425;
-            offsets.allproc = UINT64_C(0xfffffff00b31da48);
+            /* The exact 24B119 profiles give allproc 0xfffffff00b3b0640 for
+             * both iPhone16,1 and iPhone16,2, the same as 24B115 / 24B156. */
+            offsets.allproc = UINT64_C(0xfffffff00b3b0640);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b3f02e8);
             offsets.platform_task_policy = 0;
             offsets.proc_pid_hash_link = 0xa0;
