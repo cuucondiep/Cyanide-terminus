@@ -7,6 +7,7 @@
 //
 
 #import "NiceBarSettingsSupport.h"
+#import "Localization/CyanideLanguage.h"
 #import <CoreLocation/CoreLocation.h>
 #import <math.h>
 #import "LogTextView.h"
@@ -68,7 +69,7 @@ typedef NS_ENUM(NSInteger, CyanideNiceBarTrafficRange) {
             NSFontAttributeName: [UIFont systemFontOfSize:12],
             NSForegroundColorAttributeName: UIColor.secondaryLabelColor,
         };
-        [@"No traffic history yet" drawInRect:bounds withAttributes:attrs];
+        [CyanideLocalized(@"No traffic history yet") drawInRect:bounds withAttributes:attrs];
         return;
     }
 

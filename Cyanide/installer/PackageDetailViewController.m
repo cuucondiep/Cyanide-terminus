@@ -986,7 +986,7 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
             for (NSUInteger i = 0; i < issues.count; i++) {
                 if (i > 0) [body appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
                 [body appendAttributedString:[[NSAttributedString alloc] initWithString:@"•  " attributes:bulletAttrs]];
-                [body appendAttributedString:[[NSAttributedString alloc] initWithString:issues[i] attributes:textAttrs]];
+                [body appendAttributedString:[[NSAttributedString alloc] initWithString:CyanideLocalized(issues[i]) attributes:textAttrs]];
             }
 
             UILabel *bodyLabel = [[UILabel alloc] init];
@@ -1073,7 +1073,7 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
             ps.lineSpacing = 4.0;
             ps.paragraphSpacing = 12.0;
             descLabel.attributedText = [[NSAttributedString alloc]
-                initWithString:self.package.longDescription ?: @""
+                initWithString:([self isRepoTweakPackage] ? self.package.longDescription : CyanideLocalized(self.package.longDescription)) ?: @""
                     attributes:@{
                         NSFontAttributeName: descLabel.font,
                         NSForegroundColorAttributeName: descLabel.textColor,

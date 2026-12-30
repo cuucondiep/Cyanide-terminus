@@ -18938,7 +18938,7 @@ static NSString *settings_bundle_row_unavailable(NSDictionary *row)
     for (NSUInteger i = 0; i < lines.count; i++) {
         if (i > 0) [body appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
         [body appendAttributedString:[[NSAttributedString alloc] initWithString:@"›  " attributes:dotAttrs]];
-        [body appendAttributedString:[[NSAttributedString alloc] initWithString:lines[i] attributes:bulletAttrs]];
+        [body appendAttributedString:[[NSAttributedString alloc] initWithString:CyanideLocalized(lines[i]) attributes:bulletAttrs]];
     }
 
     UILabel *bodyLabel = [[UILabel alloc] init];

@@ -14,6 +14,19 @@ NSString * const CyanideLanguagePreferenceKey = @"CyanideLanguageCode";
 static NSString *gLanguageCode;
 static NSDictionary<NSString *, NSString *> *gStrings;
 static NSArray<NSDictionary *> *gPatterns;
+static NSDictionary<NSString *, NSArray<NSDictionary *> *> *gFormatBuckets;
+static NSArray<NSDictionary *> *gFormatWildcardPatterns;
+static NSString * const kCyanideVietnameseOverlay = @"CyanideLocalizationOverlay-vi";
+
+static NSCache<NSString *, NSString *> *CyanideLocalizationCache(void) {
+    static NSCache<NSString *, NSString *> *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [[NSCache alloc] init];
+        cache.countLimit = 4096;
+    });
+    return cache;
+}
 
 NSArray<NSString *> *CyanideLanguageSupportedCodes(void) {
     return @[ CyanideLanguageEnglish, CyanideLanguageSimplifiedChinese, @"de", @"fr",
@@ -84,8 +97,9 @@ NSString *CyanideLanguageCurrentCode(void) {
     return gLanguageCode;
 }
 
-static void CyanideLanguageLoadPatterns(NSArray *raw) {
+static NSArray<NSDictionary *> *CyanideLanguageCompilePatterns(NSArray *raw) {
     NSMutableArray *out = [NSMutableArray array];
+    if (![raw isKindOfClass:NSArray.class]) return [out copy];
     for (id obj in raw) {
         if (![obj isKindOfClass:NSDictionary.class]) continue;
         NSString *pattern = obj[@"pattern"];
@@ -98,12 +112,196 @@ static void CyanideLanguageLoadPatterns(NSArray *raw) {
         if (!regex || error) continue;
         [out addObject:@{ @"regex": regex, @"template": template }];
     }
-    gPatterns = [out copy];
+    return [out copy];
+}
+
+#pragma mark - Format templates
+
+static NSRegularExpression *CyanideFormatTokenRegex(void) {
+    static NSRegularExpression *regex;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        regex = [NSRegularExpression regularExpressionWithPattern:
+                 @"%%|%[-+0#]*[0-9.*]*(?:hh|h|ll|l|q|L|z|t|j)?[@diuoxXfFeEgGaAcCsSp]"
+                 options:0 error:nil];
+    });
+    return regex;
+}
+
+static BOOL CyanideFormatTokenIsLiteralPercent(NSString *text, NSTextCheckingResult *match) {
+    if (match.range.length != 2) return NO;
+    return [text characterAtIndex:match.range.location + 1] == '%';
+}
+
+// Compiles every string with a printf-style specifier into an anchored regex
+// whose capture groups feed the translated literal pieces. This lets
+// CyanideLocalized() translate already-formatted labels such as "3 apps".
+static void CyanideLanguageBuildFormatTemplates(NSDictionary<NSString *, NSString *> *strings) {
+    NSMutableDictionary<NSString *, NSMutableArray<NSDictionary *> *> *buckets = [NSMutableDictionary dictionary];
+    NSMutableArray<NSDictionary *> *wildcard = [NSMutableArray array];
+    NSRegularExpression *token = CyanideFormatTokenRegex();
+    if (!token || !strings.count) {
+        gFormatBuckets = @{};
+        gFormatWildcardPatterns = @[];
+        return;
+    }
+    for (NSString *key in strings) {
+        if (![key isKindOfClass:NSString.class] || key.length < 2) continue;
+        NSString *translation = strings[key];
+        if (![translation isKindOfClass:NSString.class] || !translation.length ||
+            [key isEqualToString:translation]) continue;
+        NSRange keyRange = NSMakeRange(0, key.length);
+        NSArray<NSTextCheckingResult *> *keyMatches = [token matchesInString:key options:0 range:keyRange];
+        if (!keyMatches.count) continue;
+
+        NSMutableString *regexPattern = [NSMutableString stringWithString:@"\\A"];
+        NSMutableString *leadingLiteral = [NSMutableString string];
+        BOOL seenSpecifier = NO;
+        NSUInteger specifierCount = 0;
+        NSUInteger cursor = 0;
+        NSString *longestLiteral = @"";
+        NSUInteger literalWeight = 0;
+
+        for (NSTextCheckingResult *match in keyMatches) {
+            NSString *literal = [key substringWithRange:NSMakeRange(cursor, match.range.location - cursor)];
+            if (literal.length) {
+                [regexPattern appendString:[NSRegularExpression escapedPatternForString:literal]];
+                literalWeight += literal.length;
+                if (literal.length > longestLiteral.length) longestLiteral = literal;
+                if (!seenSpecifier) [leadingLiteral appendString:literal];
+            }
+            if (CyanideFormatTokenIsLiteralPercent(key, match)) {
+                [regexPattern appendString:@"%"];
+                if (!seenSpecifier) [leadingLiteral appendString:@"%"];
+            } else {
+                // Do not let counts match arbitrary names, or carry the
+                // English plural suffix into Vietnamese.
+                unichar type = [key characterAtIndex:NSMaxRange(match.range) - 1];
+                if ((type == '@' || type == 's') &&
+                    [literal rangeOfString:@"\\b(app|file|wallpaper|daemon|folder|change|item|second|package|update|IPA|notice|plist)$"
+                                    options:NSRegularExpressionSearch].location != NSNotFound) {
+                    [regexPattern appendString:@"s?()"];
+                } else if (type == 'd' || type == 'i' || type == 'u' || type == 'o') {
+                    [regexPattern appendString:@"([-+]?[0-9]+)"];
+                } else if (type == 'x' || type == 'X') {
+                    [regexPattern appendString:@"([0-9a-fA-F]+)"];
+                } else if (type == 'f' || type == 'g') {
+                    [regexPattern appendString:@"([-+]?[0-9]+(?:[.,][0-9]+)?)"];
+                } else {
+                    [regexPattern appendString:@"([^\\r\\n]{0,512}?)"];
+                }
+                seenSpecifier = YES;
+                specifierCount++;
+            }
+            cursor = NSMaxRange(match.range);
+        }
+        if (specifierCount == 0) continue;
+        NSString *tailLiteral = [key substringFromIndex:cursor];
+        if (tailLiteral.length) {
+            [regexPattern appendString:[NSRegularExpression escapedPatternForString:tailLiteral]];
+            literalWeight += tailLiteral.length;
+            if (tailLiteral.length > longestLiteral.length) longestLiteral = tailLiteral;
+            if (!seenSpecifier) [leadingLiteral appendString:tailLiteral];
+        }
+        [regexPattern appendString:@"\\z"];
+
+        // Split the translation into literal pieces around its own specifiers.
+        NSRange translationRange = NSMakeRange(0, translation.length);
+        NSArray<NSTextCheckingResult *> *translationMatches =
+            [token matchesInString:translation options:0 range:translationRange];
+        NSMutableArray<NSString *> *parts = [NSMutableArray array];
+        NSMutableString *chunk = [NSMutableString string];
+        NSUInteger translationSpecifiers = 0;
+        cursor = 0;
+        for (NSTextCheckingResult *match in translationMatches) {
+            [chunk appendString:[translation substringWithRange:
+                                 NSMakeRange(cursor, match.range.location - cursor)]];
+            if (CyanideFormatTokenIsLiteralPercent(translation, match)) {
+                // Already-formatted display text: collapse "%%" to "%".
+                [chunk appendString:@"%"];
+            } else {
+                [parts addObject:[chunk copy]];
+                chunk = [NSMutableString string];
+                translationSpecifiers++;
+            }
+            cursor = NSMaxRange(match.range);
+        }
+        [chunk appendString:[translation substringFromIndex:cursor]];
+        [parts addObject:[chunk copy]];
+        if (translationSpecifiers != specifierCount) continue;
+
+        NSError *error = nil;
+        NSRegularExpression *regex = [NSRegularExpression
+            regularExpressionWithPattern:regexPattern options:0 error:&error];
+        if (!regex || error) continue;
+
+        NSDictionary *item = @{ @"regex": regex,
+                                @"parts": [parts copy],
+                                @"required": longestLiteral ?: @"",
+                                @"weight": @(literalWeight) };
+        NSString *bucketKey = leadingLiteral.length ? [leadingLiteral substringToIndex:1] : nil;
+        if (bucketKey.length) {
+            NSMutableArray *bucket = buckets[bucketKey];
+            if (!bucket) {
+                bucket = [NSMutableArray array];
+                buckets[bucketKey] = bucket;
+            }
+            [bucket addObject:item];
+        } else {
+            [wildcard addObject:item];
+        }
+    }
+
+    NSComparator bySpecificity = ^NSComparisonResult(id a, id b) {
+        NSUInteger wa = [a[@"weight"] unsignedIntegerValue];
+        NSUInteger wb = [b[@"weight"] unsignedIntegerValue];
+        if (wa > wb) return NSOrderedAscending;
+        if (wa < wb) return NSOrderedDescending;
+        return NSOrderedSame;
+    };
+    [wildcard sortUsingComparator:bySpecificity];
+    NSMutableDictionary *frozen = [NSMutableDictionary dictionaryWithCapacity:buckets.count];
+    for (NSString *bucketKey in buckets) {
+        [buckets[bucketKey] sortUsingComparator:bySpecificity];
+        frozen[bucketKey] = [buckets[bucketKey] copy];
+    }
+    gFormatBuckets = [frozen copy];
+    gFormatWildcardPatterns = [wildcard copy];
+}
+
+static NSString *CyanideLocalizedFormatMatch(NSArray<NSDictionary *> *items,
+                                             NSString *english, NSRange full) {
+    for (NSDictionary *item in items) {
+        NSString *required = item[@"required"];
+        if (required.length && [english rangeOfString:required].location == NSNotFound) continue;
+        NSRegularExpression *regex = item[@"regex"];
+        if (![regex isKindOfClass:NSRegularExpression.class]) continue;
+        NSTextCheckingResult *match = [regex firstMatchInString:english options:0 range:full];
+        if (!match) continue;
+        NSArray<NSString *> *parts = item[@"parts"];
+        if (![parts isKindOfClass:NSArray.class]) continue;
+        NSMutableString *result = [NSMutableString string];
+        for (NSUInteger i = 0; i < parts.count; i++) {
+            NSString *piece = parts[i];
+            if ([piece isKindOfClass:NSString.class]) [result appendString:piece];
+            if (i + 1 < parts.count) {
+                NSRange capture = [match rangeAtIndex:i + 1];
+                if (capture.location != NSNotFound) {
+                    [result appendString:[english substringWithRange:capture]];
+                }
+            }
+        }
+        return [result copy];
+    }
+    return nil;
 }
 
 static void CyanideLanguageReload(void) {
     gStrings = @{};
     gPatterns = @[];
+    gFormatBuckets = @{};
+    gFormatWildcardPatterns = @[];
+    [CyanideLocalizationCache() removeAllObjects];
     NSString *code = CyanideLanguageCurrentCode();
     if ([code isEqualToString:CyanideLanguageEnglish]) return;
 
@@ -115,9 +313,40 @@ static void CyanideLanguageReload(void) {
         return;
     }
     NSDictionary *strings = root[@"strings"];
-    if ([strings isKindOfClass:NSDictionary.class]) gStrings = [strings copy];
-    id patterns = root[@"patterns"];
-    if ([patterns isKindOfClass:NSArray.class]) CyanideLanguageLoadPatterns(patterns);
+    NSMutableDictionary<NSString *, NSString *> *merged = [NSMutableDictionary dictionary];
+    if ([strings isKindOfClass:NSDictionary.class]) [merged addEntriesFromDictionary:strings];
+    NSArray *patterns = CyanideLanguageCompilePatterns(root[@"patterns"]);
+
+    // The Vietnamese overlay adds the strings that were not part of the
+    // original equal-key pack, without disturbing the pack parity tests.
+    if ([code isEqualToString:@"vi"]) {
+        NSString *overlayPath = [[NSBundle mainBundle] pathForResource:kCyanideVietnameseOverlay
+                                                               ofType:@"plist"];
+        NSDictionary *overlay = overlayPath ? [NSDictionary dictionaryWithContentsOfFile:overlayPath] : nil;
+        if ([overlay isKindOfClass:NSDictionary.class]) {
+            NSDictionary *extraStrings = overlay[@"strings"];
+            if ([extraStrings isKindOfClass:NSDictionary.class]) {
+                for (id key in extraStrings) {
+                    id value = extraStrings[key];
+                    if ([key isKindOfClass:NSString.class] && [key length] &&
+                        [value isKindOfClass:NSString.class] && [value length]) {
+                        merged[key] = value;
+                    }
+                }
+            }
+            NSArray *extraPatterns = overlay[@"patterns"];
+            if ([extraPatterns isKindOfClass:NSArray.class] && extraPatterns.count) {
+                patterns = [patterns arrayByAddingObjectsFromArray:
+                            CyanideLanguageCompilePatterns(extraPatterns)];
+            }
+        } else {
+            NSLog(@"[LANGUAGE] vi overlay missing at %@", overlayPath ?: @"(nil)");
+        }
+        CyanideLanguageBuildFormatTemplates(merged);
+    }
+
+    gStrings = [merged copy];
+    gPatterns = patterns;
     NSLog(@"[LANGUAGE] loaded %@ (%lu strings, %lu patterns)",
           code, (unsigned long)gStrings.count, (unsigned long)gPatterns.count);
 }
@@ -140,21 +369,36 @@ NSString *CyanideLocalized(NSString *english) {
     if (gStrings.count == 0) return english;
     NSString *exact = gStrings[english];
     if (exact.length) return exact;
+    NSCache *cache = gFormatBuckets.count && english.length <= 1024 ? CyanideLocalizationCache() : nil;
+    NSString *cached = [cache objectForKey:english];
+    if (cached) return cached;
 
+    NSString *result = nil;
     NSRange full = NSMakeRange(0, english.length);
-    for (NSDictionary *item in gPatterns) {
-        NSRegularExpression *regex = item[@"regex"];
-        NSString *template = item[@"template"];
-        if (![regex isKindOfClass:NSRegularExpression.class] ||
-            ![template isKindOfClass:NSString.class]) continue;
-        if ([regex firstMatchInString:english options:0 range:full]) {
-            return [regex stringByReplacingMatchesInString:english
-                                                   options:0
-                                                     range:full
-                                              withTemplate:template];
+    if (cache) {
+        NSString *bucketKey = [english substringToIndex:1];
+        result = CyanideLocalizedFormatMatch(gFormatBuckets[bucketKey], english, full);
+        if (!result.length && gFormatWildcardPatterns.count) {
+            result = CyanideLocalizedFormatMatch(gFormatWildcardPatterns, english, full);
         }
     }
-    return english;
+    if (!result.length) {
+        for (NSDictionary *item in gPatterns) {
+            NSRegularExpression *regex = item[@"regex"];
+            NSString *template = item[@"template"];
+            if (![regex isKindOfClass:NSRegularExpression.class] ||
+                ![template isKindOfClass:NSString.class]) continue;
+            if ([regex firstMatchInString:english options:0 range:full]) {
+                result = [regex stringByReplacingMatchesInString:english
+                                                         options:0
+                                                           range:full
+                                                    withTemplate:template];
+                break;
+            }
+        }
+    }
+    if (cache && result.length) [cache setObject:[result copy] forKey:[english copy]];
+    return result.length ? result : english;
 }
 
 BOOL CyanideStringMatchesEnglish(NSString *actual, NSString *english) {
@@ -324,6 +568,24 @@ static void CYSwizzleClass(Class cls, SEL original, SEL replacement) {
 }
 @end
 
+@implementation UIListContentConfiguration (CyanideLanguage)
+- (void)cy_language_setText:(NSString *)text {
+    [self cy_language_setText:CyanideLocalized(text)];
+}
+- (void)cy_language_setSecondaryText:(NSString *)text {
+    [self cy_language_setSecondaryText:CyanideLocalized(text)];
+}
+@end
+
+@implementation UIButtonConfiguration (CyanideLanguage)
+- (void)cy_language_setTitle:(NSString *)title {
+    [self cy_language_setTitle:CyanideLocalized(title)];
+}
+- (void)cy_language_setSubtitle:(NSString *)subtitle {
+    [self cy_language_setSubtitle:CyanideLocalized(subtitle)];
+}
+@end
+
 void CyanideLanguageInstall(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -366,6 +628,20 @@ void CyanideLanguageInstall(void) {
         CYSwizzleClass(UIMenu.class,
                        @selector(menuWithTitle:image:identifier:options:children:),
                        @selector(cy_language_menuWithTitle:image:identifier:options:children:));
+        Class listContentClass = NSClassFromString(@"UIListContentConfiguration");
+        if (listContentClass) {
+            CYSwizzleInstance(listContentClass, @selector(setText:),
+                              @selector(cy_language_setText:));
+            CYSwizzleInstance(listContentClass, @selector(setSecondaryText:),
+                              @selector(cy_language_setSecondaryText:));
+        }
+        Class buttonConfigClass = NSClassFromString(@"UIButtonConfiguration");
+        if (buttonConfigClass) {
+            CYSwizzleInstance(buttonConfigClass, @selector(setTitle:),
+                              @selector(cy_language_setTitle:));
+            CYSwizzleInstance(buttonConfigClass, @selector(setSubtitle:),
+                              @selector(cy_language_setSubtitle:));
+        }
         CyanideLanguageReload();
         BOOL rtl = [CyanideLanguageCurrentCode() isEqualToString:@"ar"];
         [UIView appearance].semanticContentAttribute =

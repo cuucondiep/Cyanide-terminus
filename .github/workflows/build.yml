@@ -61,18 +61,18 @@ jobs:
           tag="cyanide-${VERSION}-build.${GITHUB_RUN_NUMBER}"
           notes="$(mktemp)"
           cat > "$notes" <<EOF
-          ## Cyanide ${VERSION} - unsigned IPA (build ${GITHUB_RUN_NUMBER})
+          ## Cyanide ${VERSION} — IPA chưa ký (bản dựng ${GITHUB_RUN_NUMBER})
 
-          - Device focus: iPhone 15 Pro Max (iPhone16,2) on iOS 27.0.1
-          - Architecture: arm64e, deployment target iOS 16.0, unsigned
-          - Terminus KASLR: capped hold for iPhone16,2 (max 2048 MB, 640 MiB headroom, Documents/kslide_hold_mb override 256-4096)
-          - Proc lookup: verified allproc anchor for iPhone16,1/16,2 24A446; stale SpringBoard PID hints stay on the PID-hash miss path and fall back to the by-name walk from our own proc
-          - Vietnam Flag Overlay: persistent QuickLoader switch installs the 50x50 circular flag into the same SpringBoard session as the user script (sb_flag_enable() also available); standalone One-Time Changes action needs a fresh Cyanide launch because Duo RemoteCall allows one session per process. No timers, loops or Keep Alive; respring removes it.
-          - QuickLoader: local .js tweaks on iOS 27 in one-shot safe mode (timers disabled, session released after Run; repo tweaks stay blocked)
-          - Experimental QuickLoader status clock: sb_seconds_enable() adds seconds; sb_clock_enable(true, true) keeps the separate date overlay (build 22 behavior). The native same-clock-label experiment (final argument true) was tested on device in build 24: the date disappeared after 1 second, so it remains diagnostic-only. New opt-in colorMode 5 test: sb_clock_enable(true, true, 11, 0, 0, 5) uses the overlay with a zero-radius UIVisualEffectView backdrop and difference blend to try automatic white-on-dark / black-on-light contrast without an extra timer or loop; unverified on device. Respring resets the experiments; build 22 remains the safe overlay fallback.
-          - Built from commit ${GITHUB_SHA} on GitHub-hosted macOS (Xcode 26.6, iphoneos26.5 SDK)
+          - Tiếng Việt: bổ sung bản dịch cho giao diện, mô tả gói, cảnh báo và thông báo cập nhật.
+          - Terminus: đóng phiên khi Cyanide chuyển sang nền hoặc màn hình bị khóa. Nếu ứng dụng yêu cầu, hãy đóng hẳn Cyanide rồi mở lại trước khi nhấn Chạy.
+          - Thiết bị ưu tiên: iPhone 15 Pro Max (iPhone16,2) chạy iOS 27.0.1. Đã giới hạn bộ nhớ cho KASLR và điều chỉnh cách tìm tiến trình SpringBoard khi PID cũ không còn đúng.
+          - Lớp phủ cờ Việt Nam: QuickLoader ghi nhớ lựa chọn hiển thị cờ tròn 50 × 50. Cờ không cần bộ hẹn giờ hay Keep Alive và sẽ biến mất khi SpringBoard khởi động lại.
+          - QuickLoader trên iOS 27: tập lệnh .js cục bộ chỉ chạy một lần ở chế độ an toàn. Bộ hẹn giờ bị tắt, phiên kết thúc sau khi chạy và tinh chỉnh từ kho vẫn bị chặn.
+          - Đồng hồ thử nghiệm: có thể hiện giây và ngày trên lớp phủ riêng như bản 22. Ở bản 24, ngày biến mất sau một giây khi dùng chung nhãn với đồng hồ. Chế độ màu 5 tự đổi độ tương phản chưa được kiểm chứng trên thiết bị thật.
 
-          Download $(basename "$IPA") below and install with AltStore, Sideloadly, or TrollStore. This is an unsigned build from the cuucondiep fork, not an official upstream release. Verify on-device behavior before relying on it.
+          Tải tệp $(basename "$IPA") bên dưới. Đây là IPA chưa ký từ nhánh cuucondiep, không phải bản phát hành chính thức của dự án gốc. Hãy kiểm tra trên thiết bị trước khi dùng thường xuyên.
+
+          Thông tin bản dựng: arm64e · iOS deployment target 17.0 · macOS trên GitHub Actions · commit ${GITHUB_SHA}.
           EOF
           title="Cyanide ${VERSION} (unsigned) - build ${GITHUB_RUN_NUMBER}"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

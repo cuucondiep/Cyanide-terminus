@@ -2477,9 +2477,9 @@ static const NSUInteger kFBSizeShownItems = 100;
                                                                       renderingMode:UIImageRenderingModeAlwaysOriginal]];
     [text appendAttributedString:[NSAttributedString attributedStringWithAttachment:icon]];
     [text appendAttributedString:[[NSAttributedString alloc] initWithString:
-        @" A large file isn't necessarily safe to delete. Much of this space belongs to iOS, and deleting the wrong "
+        CyanideLocalized(@" A large file isn't necessarily safe to delete. Much of this space belongs to iOS, and deleting the wrong "
         @"file can leave the device unable to start up, needing a full restore. Free space with Cache Cleaner, "
-        @"Settings → General → iPhone Storage, or the app that owns the data."
+        @"Settings → General → iPhone Storage, or the app that owns the data.")
         attributes:@{ NSFontAttributeName: warning.font, NSForegroundColorAttributeName: UIColor.secondaryLabelColor }]];
     warning.attributedText = text;
     UIView *header = [UIView new];

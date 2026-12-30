@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp Cyanide/Localization-*.plist "$work/"
+cp Cyanide/Localization-*.plist Cyanide/CyanideLocalizationOverlay-vi.plist "$work/"
 sed -e '/^#import <UIKit\/UIKit.h>/d' -e '/^#pragma mark - UIKit hooks/,$d' \
     Cyanide/Localization/CyanideLanguage.m > "$work/Language.m"
 xcrun clang -fobjc-arc -framework Foundation -I Cyanide/Localization \
