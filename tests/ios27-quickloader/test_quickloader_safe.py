@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""QuickLoader on iOS 27 runs local scripts once in safe mode.
+"""QuickLoader on iOS 27 runs local and repo scripts once in safe mode.
 
 Timers stay disabled and the SpringBoard session closes after Run so custom JS
-cannot pin a live loop / Keep Alive session on iOS 27. RepoTweaks stay blocked.
+cannot pin a live loop / Keep Alive session on iOS 27. Repo packages are
+allowed through the same one-shot path; their timers still stay disabled.
 """
 from pathlib import Path
 
@@ -41,7 +42,11 @@ def main():
     assert "quickloader_ios27_safe_mode()" in timeout
     apply_fn = between(quick, "bool quickloader_apply_in_session() {", "// Javascript interpreter engine")
     assert "quickloader_stop_in_session();" in apply_fn
-    assert "only runs a local .js file" in apply_fn
+    assert "only runs a local .js file" not in apply_fn
+    assert "repo tweaks stay disabled" not in apply_fn
+    repo_branch = between(apply_fn, "if (hasRepoPackage) {", "} else {")
+    assert "quickloader_ios27_safe_mode()" not in repo_branch
+    assert "quickloader_refresh_active_repo_tweak()" in repo_branch
 
     settings = (SRC / "SettingsViewController.m").read_text(encoding="utf-8")
     entry = between(settings, '{ kSettingsQuickLoaderEnabled, "QuickLoader"', "\n")
@@ -50,7 +55,7 @@ def main():
     catalog = (SRC / "installer/PackageCatalog.m").read_text(encoding="utf-8")
     assert "ios27_unavailable_key(kSettingsRepoTweaksEnabled) ?:" in catalog
 
-    print("PASS: QuickLoader iOS 27 one-shot safe mode is enabled; repo tweaks stay blocked")
+    print("PASS: QuickLoader iOS 27 one-shot safe mode allows local and repo scripts; timers stay blocked")
 
 
 if __name__ == "__main__":

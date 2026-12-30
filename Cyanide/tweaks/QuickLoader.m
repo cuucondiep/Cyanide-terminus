@@ -1346,10 +1346,6 @@ bool quickloader_apply_in_session() {
     BOOL hasRepoPackage = activeRepoURL.length > 0 && activeTweakID.length > 0;
 
     if (hasRepoPackage) {
-        if (quickloader_ios27_safe_mode()) {
-            log_user("[QuickLoader] iOS 27 safe mode only runs a local .js file; repo tweaks stay disabled.\n");
-            return false;
-        }
         log_user("[QuickLoader] Active session detected. Checking selected repo package: %s...\n",
                  (activeName.length ? activeName : activeTweakID).UTF8String);
         if (!quickloader_refresh_active_repo_tweak()) {
