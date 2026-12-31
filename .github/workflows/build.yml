@@ -14,7 +14,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    # macos-26-intel is a standard GitHub-hosted runner with the same Xcode
+    # 26.6 / iphoneos26.5 SDK as macos-26, but draws from Intel capacity so it
+    # is not blocked by the arm64 runner queue.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - name: Checkout
