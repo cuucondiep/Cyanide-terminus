@@ -315,6 +315,30 @@
 		<string>섭씨</string>
 		<key>Center X offset</key>
 		<string>중앙 X 오프셋</string>
+		<key>Live tweaks running</key>
+		<string>실행 중인 라이브 트윅</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Cyanide를 종료하면 중지됩니다.</string>
+		<key>Turn Off</key>
+		<string>끄기</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>SpringBoard 연결 해제 중</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>완료될 때까지 Cyanide를 벗어나지 마세요.</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>최댓값에서는 아이콘이 원이 됩니다. 값이 낮을수록 원래 모양에 가까워지며, 원래보다 더 각지게 만들 수는 없습니다. 변경한 후 Cyanide를 실행하세요.</string>
+		<key>Roundness</key>
+		<string>둥근 정도</string>
+		<key>Activate Anyway</key>
+		<string>그래도 활성화</string>
+		<key>No longer part of Cyanide.</key>
+		<string>더 이상 Cyanide에 포함되지 않습니다.</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>jinsb가 열려 있으면 닫고 respring(또는 재시동)한 다음 Cyanide를 다시 여세요. jinsb는 SpringBoard에 예외 핸들러를 남깁니다.</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>respring(또는 재시동)한 다음 Cyanide를 다시 여세요. 다른 트윅 도구가 SpringBoard에 예외 핸들러를 남겼습니다.</string>
+		<key>Background opacity</key>
+		<string>배경 불투명도</string>
 		<key>Change Type</key>
 		<string>유형 변경</string>
 		<key>Changes are locked.</key>

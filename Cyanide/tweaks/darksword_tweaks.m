@@ -1243,33 +1243,28 @@ static bool ds_set_floating_dock_background_hidden(uint64_t dock, bool hidden)
     if (r_responds_main(platter, "setHasShadow:")) r_msg2_main(platter, "setHasShadow:", 0, 0, 0, 0);
     if (r_is_objc_ptr(shadow)) r_msg2_main(shadow, "setHidden:", 1, 0, 0, 0);
 
-    // 466x678 points outside, 951x669 inside: go by the short side, which stays
-    // the same when the phone is turned.
-    struct { double x, y, w, h; } bounds = {0};
-    uint64_t window = r_msg2_main(dock, "window", 0, 0, 0, 0);
-    bool ok = r_is_objc_ptr(window) &&
-        r_msg2_main_struct_ret(window, "bounds", &bounds, sizeof(bounds), NULL, 0, NULL, 0, NULL, 0, NULL, 0);
-    double side = bounds.w < bounds.h ? bounds.w : bounds.h;
-    if (ok && side > 0 && side < 600) {
-        ok = ds_move_dock_off_platter(dock, platter, glass, icons);
-        if (!ok) ds_show_floating_dock_background(dock, platter, ivar);
-    }
+    // SBFloatingDockPlatterView itself draws Liquid Glass on both Duo screens
+    // (inner and outer): move the icon container into a plain sibling view
+    // pinned to platter via Auto Layout and hide platter.
+    bool ok = ds_move_dock_off_platter(dock, platter, glass, icons);
+    if (!ok) ds_show_floating_dock_background(dock, platter, ivar);
     if (ok) ds_layout_floating_dock(dock);
     ds_log_dock_parents(icons, 0);
-    printf("[DST:DOCK] floating 0x%llx %.0fx%.0f hidden=%d\n", dock, bounds.w, bounds.h, ok);
+    printf("[DST:DOCK] floating 0x%llx hidden=%d\n", dock, ok);
     return ok;
 }
 
 static bool ds_set_floating_docks_background_hidden(const uint64_t *docks, int count, bool hidden)
 {
+    // Hook before swapping and calling ds_layout_floating_dock() so layout
+    // cannot paint glass back onto the fresh plain view.
+    bool kept = true;
+    if (hidden)
+        kept = ds_force_method_zero("UIView", "sbh_applyDockGlassWithUserInterfaceStyle:") &&
+               ds_force_method_zero("UIView", "sbh_applyDockGlassWithGrouping:userInterfaceStyle:");
     bool ok = true;
     for (int i = 0; i < count; i++) ok = ds_set_floating_dock_background_hidden(docks[i], hidden) && ok;
-    // iOS sets the glass again when light/dark changes: make that do nothing.
-    // The undo has put these methods back by now.
-    if (hidden && ok)
-        ok = ds_force_method_zero("UIView", "sbh_applyDockGlassWithUserInterfaceStyle:") &&
-             ds_force_method_zero("UIView", "sbh_applyDockGlassWithGrouping:userInterfaceStyle:");
-    return ok;
+    return ok && kept;
 }
 
 static bool ds_set_dock_background_hidden(bool hidden)

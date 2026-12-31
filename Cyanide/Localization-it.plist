@@ -315,6 +315,30 @@
 		<string>Celsius</string>
 		<key>Center X offset</key>
 		<string>Offset X centrale</string>
+		<key>Live tweaks running</key>
+		<string>Tweak live in esecuzione</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Si fermano quando chiudi Cyanide.</string>
+		<key>Turn Off</key>
+		<string>Disattiva</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>Disconnessione da SpringBoard</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>Resta in Cyanide finché non ha finito.</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>Al valore massimo le icone sono cerchi. Valori più bassi mantengono di più la forma abituale; non possono essere più squadrate del solito. Esegui Cyanide dopo la modifica.</string>
+		<key>Roundness</key>
+		<string>Rotondità</string>
+		<key>Activate Anyway</key>
+		<string>Attiva comunque</string>
+		<key>No longer part of Cyanide.</key>
+		<string>Non fa più parte di Cyanide.</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>Chiudi jinsb se è aperto, fai un respring (o riavvia) e riapri Cyanide. jinsb lascia gestori di eccezioni in SpringBoard.</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>Fai un respring (o riavvia) e riapri Cyanide. Un altro strumento per tweak ha lasciato gestori di eccezioni in SpringBoard.</string>
+		<key>Background opacity</key>
+		<string>Opacità dello sfondo</string>
 		<key>Change Type</key>
 		<string>Cambia tipo</string>
 		<key>Changes are locked.</key>

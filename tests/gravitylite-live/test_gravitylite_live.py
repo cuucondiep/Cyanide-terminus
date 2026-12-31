@@ -74,5 +74,35 @@ class GravityLiteLiveTests(unittest.TestCase):
         self.assertIn("dragAttachment", GRAVITY)
 
 
+class GravityLitePageTests(unittest.TestCase):
+    """Behind Cyanide the home screen is 88 % of its size: the page before the
+    current one was in the window too, and was the one that got captured."""
+
+    def test_current_page_is_asked_where_ios_27_has_it(self):
+        current = body(GRAVITY, "static uint64_t gl_current_root_list_view_ios26_legacy(")
+        self.assertIn('gl_root_folder_controller(ctrl, mgr), "currentIconListView"', current)
+        self.assertIn('gl_safe_msg(mgr, "currentRootIconList"', current)
+
+    def test_a_page_counts_as_visible_by_its_middle(self):
+        visible = body(GRAVITY, "static bool gl_view_has_visible_window_rect(")
+        self.assertIn("midX > 0.0 && midX < windowBounds.w", visible)
+        # A 440 pt page at 88 %, one page to the left of the current one.
+        x, width = -361.0, 387.0
+        self.assertGreater(x + width, 1.0)
+        self.assertLess(x + width / 2, 0.0)
+
+    def test_overlay_is_in_the_home_screen_at_real_size(self):
+        overlay = body(GRAVITY, "static uint64_t gl_overlay_for_list_view_ios26_legacy(")
+        self.assertIn('r_msg2_main(host, "addSubview:", overlay', overlay)
+        self.assertNotIn('r_msg2_main(window, "addSubview:"', overlay)
+        self.assertIn("fabs(frame.w - listBounds.w) > 0.5", overlay)
+
+    def test_cylinder_animations_are_over_in_the_overlay(self):
+        overlay = body(GRAVITY, "static uint64_t gl_overlay_for_list_view_ios26_legacy(")
+        self.assertIn('"setTimeOffset:", kGravityLiteRestTime', overlay)
+        self.assertIn("kGravityLiteRestTime = 1.0e7", GRAVITY)
+        self.assertIn("#define CYL_REST_TIME 1.0e7", (CY / "tweaks/cylinder.m").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

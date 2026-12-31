@@ -135,8 +135,18 @@ with tempfile.TemporaryDirectory() as tmp:
               (got["off_proc_p_pid"], got["off_proc_ro_p_ucred"]) == (0x60, 0x30))
         bad += not ok
         print("ok  " if ok else "FAIL", machine, build, "beta: files only")
+    # 24A427 and 24A8428 on iPhone19,2/19,3/19,7 carry the exact 24A446 kernel
+    # compile (#312, #2, #218): every resolved offset must match 24A446.
+    for machine in ("iPhone19,2", "iPhone19,3", "iPhone19,7"):
+        base_out = subprocess.run([exe, machine, "24A446", "27.0.1", NEW], check=True, capture_output=True, text=True).stdout
+        base_vals = re.findall(r"^\w+=0x\w+$", base_out, re.M)
+        for b in ("24A427", "24A8428"):
+            out = subprocess.run([exe, machine, b, "27.0", NEW], check=True, capture_output=True, text=True).stdout
+            ok = bool(base_vals) and "blocked" not in out and re.findall(r"^\w+=0x\w+$", out, re.M) == base_vals
+            bad += not ok
+            print("ok  " if ok else "FAIL", machine, b, "aliases 24A446 offsets")
     for machine, build, ios in (("iPhone12,3", "24B120", "27.2"), ("iPhone18,3", "24C5037i", "27.3"), ("iPad13,17", "24A5390f", "27.0"),
-                                ("iPhone19,2", "24A8428", "27.0"), ("iPhone19,7", "24A427", "27.0"),
+                                ("iPhone19,4", "24A427", "27.0"), ("iPhone19,2", "24A8427", "27.0"),
                                 ("iPhone11,8", "24A5390f", "27.0")):
         out = subprocess.run([exe, machine, build, ios, NEW], check=True, capture_output=True, text=True).stdout
         ok = out.strip().endswith("blocked")

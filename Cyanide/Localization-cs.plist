@@ -315,6 +315,30 @@
 		<string>Celsius</string>
 		<key>Center X offset</key>
 		<string>Středový posun X</string>
+		<key>Live tweaks running</key>
+		<string>Běžící živé tweaky</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Zastaví se, když zavřete Cyanide.</string>
+		<key>Turn Off</key>
+		<string>Vypnout</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>Odpojování od SpringBoardu</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>Zůstaňte v Cyanide, dokud se to nedokončí.</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>Při nejvyšší hodnotě jsou ikony kruhové. Nižší hodnoty zachovají víc z jejich obvyklého tvaru; hranatější než obvykle být nemohou. Po změně spusťte Cyanide.</string>
+		<key>Roundness</key>
+		<string>Zaoblení</string>
+		<key>Activate Anyway</key>
+		<string>Přesto aktivovat</string>
+		<key>No longer part of Cyanide.</key>
+		<string>Už není součástí Cyanide.</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>Pokud je jinsb otevřený, zavřete ho, proveďte respring (nebo restart) a znovu otevřete Cyanide. jinsb po sobě ve SpringBoardu nechává obsluhu výjimek.</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>Proveďte respring (nebo restart) a znovu otevřete Cyanide. Jiný nástroj po sobě ve SpringBoardu nechal obsluhu výjimek.</string>
+		<key>Background opacity</key>
+		<string>Neprůhlednost pozadí</string>
 		<key>Change Type</key>
 		<string>Změnit typ</string>
 		<key>Changes are locked.</key>

@@ -62,13 +62,8 @@ static void darksword_journal_write(uint64_t a, const void *v, int n, uint64_t o
     (void)v; (void)o; (void)c;
     if (at(a, (uint64_t)n)) journaled++;
 }
-static uint64_t r_alloc_str(const char *s) { return (uint64_t)s; }
-static void r_free(uint64_t p) { (void)p; }
-static bool r_last_call_ok(void) { return true; }
-static uint64_t r_dlsym_call(int t, const char *fn, uint64_t a0, uint64_t a1, uint64_t a2,
-                             uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7) {
-    (void)t; (void)a2; (void)a3; (void)a4; (void)a5; (void)a6; (void)a7;
-    if (!lookup_works || strcmp(fn, "dlsym") || a0 != (uint64_t)-2 || strcmp((char *)a1, "setter")) return 0;
+static uint64_t r_symbol(const char *name, const char *bundle, bool data) {
+    if (!lookup_works || strcmp(name, "setter") || strcmp(bundle, "com.apple.UIKitCore") || data) return 0;
     return ((uint64_t)local_code + slide) | SIGNATURE;
 }
 static bool drag_find(drag_t *d) {

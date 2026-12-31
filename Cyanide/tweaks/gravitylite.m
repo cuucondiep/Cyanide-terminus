@@ -48,6 +48,7 @@ static uint64_t s_gravity_ptrs[8];
 static volatile int s_gravity_ptr_count = 0;
 static const uint64_t kGravityLiteOverlayTag = 0x47524156ULL; // "GRAV"
 static const double kGravityLiteSnapshotScale = 1.22;
+static const double kGravityLiteRestTime = 1.0e7; // as CYL_REST_TIME in cylinder.m
 
 // Local bookkeeping for the polled drag. The attachment itself lives in the
 // group dictionary under "dragAttachment".
@@ -365,12 +366,11 @@ static bool gl_view_has_visible_window_rect(uint64_t view)
     if (!gl_get_rect(window, "bounds", &windowBounds) || !gl_rect_valid(windowBounds)) return false;
     if (!gl_convert_rect_to_view(view, bounds, window, &inWindow) || !gl_rect_valid(inWindow)) return false;
 
-    double maxX = inWindow.x + inWindow.w;
-    double maxY = inWindow.y + inWindow.h;
-    return maxX > 1.0 &&
-           maxY > 1.0 &&
-           inWindow.x < windowBounds.w - 1.0 &&
-           inWindow.y < windowBounds.h - 1.0;
+    // By its middle: behind an open app the home screen is smaller, and the
+    // edges of the pages next to the current one are in the window too.
+    double midX = inWindow.x + inWindow.w * 0.5;
+    double midY = inWindow.y + inWindow.h * 0.5;
+    return midX > 0.0 && midX < windowBounds.w && midY > 0.0 && midY < windowBounds.h;
 }
 
 static void gl_reset_transform(uint64_t view)
@@ -496,18 +496,33 @@ static uint64_t gl_overlay_for_list_view_ios26_legacy(uint64_t listView, GL_CGRe
     if (!r_is_objc_ptr(window)) return 0;
 
     GL_CGRect listBounds;
-    GL_CGRect overlayFrame;
     if (!gl_get_rect(listView, "bounds", &listBounds) || !gl_rect_valid(listBounds)) return 0;
-    if (!gl_convert_rect_to_view(listView, listBounds, window, &overlayFrame) ||
-        !gl_rect_valid(overlayFrame)) {
-        return 0;
+
+    // Behind an open app, and Cyanide is one, the home screen is made smaller.
+    // The overlay goes into the outermost view in which the page has its real
+    // size, so it gets smaller and larger together with the home screen.
+    uint64_t host = 0;
+    GL_CGRect overlayFrame = {0};
+    uint64_t view = gl_safe_msg(listView, "superview", 0, 0, 0, 0);
+    for (int depth = 0; depth < 24 && r_is_objc_ptr(view) && view != window; depth++) {
+        GL_CGRect frame;
+        if (!gl_convert_rect_to_view(listView, listBounds, view, &frame) ||
+            fabs(frame.w - listBounds.w) > 0.5 || fabs(frame.h - listBounds.h) > 0.5) break;
+        host = view;
+        overlayFrame = frame;
+        view = gl_safe_msg(view, "superview", 0, 0, 0, 0);
     }
+    if (!r_is_objc_ptr(host)) return 0;
 
     uint64_t overlay = gl_view_with_frame(overlayFrame);
     if (!r_is_objc_ptr(overlay)) return 0;
     gl_set_bool(overlay, "setClipsToBounds:", true);
     gl_set_bool(overlay, "setUserInteractionEnabled:", false);
-    r_msg2_main(window, "addSubview:", overlay, 0, 0, 0);
+    // Cylinder's animations stay on the icons and count in points scrolled. In
+    // a page they follow its scrolling; here they would run by the clock and
+    // move the icons away, so the time here is past their end.
+    gl_set_double(gl_safe_msg(overlay, "layer", 0, 0, 0, 0), "setTimeOffset:", kGravityLiteRestTime);
+    r_msg2_main(host, "addSubview:", overlay, 0, 0, 0);
     if (overlayFrameOut) *overlayFrameOut = overlayFrame;
     return overlay;
 }
@@ -723,7 +738,7 @@ static uint64_t gl_current_root_list_view(uint64_t ctrl, uint64_t mgr)
     return list;
 }
 
-static uint64_t gl_current_root_list_view_ios26_legacy(uint64_t ctrl)
+static uint64_t gl_current_root_list_view_ios26_legacy(uint64_t ctrl, uint64_t mgr)
 {
     uint64_t list = 0;
     if (gl_safe_msg(ctrl, "hasOpenFolder", 0, 0, 0, 0)) {
@@ -732,6 +747,9 @@ static uint64_t gl_current_root_list_view_ios26_legacy(uint64_t ctrl)
     if (!r_is_objc_ptr(list)) list = gl_safe_msg(ctrl, "currentRootIconList", 0, 0, 0, 0);
     if (!r_is_objc_ptr(list)) list = gl_safe_msg(ctrl, "currentRootIconListView", 0, 0, 0, 0);
     if (!r_is_objc_ptr(list)) list = gl_safe_msg(ctrl, "currentIconListView", 0, 0, 0, 0);
+    // iOS 27 only has it here.
+    if (!r_is_objc_ptr(list)) list = gl_safe_msg(gl_root_folder_controller(ctrl, mgr), "currentIconListView", 0, 0, 0, 0);
+    if (!r_is_objc_ptr(list)) list = gl_safe_msg(mgr, "currentRootIconList", 0, 0, 0, 0);
     return list;
 }
 
@@ -1514,7 +1532,7 @@ bool gravitylite_apply_in_session(GravityLiteConfig config)
         int processedCount = 0;
         uint64_t dockListView = gl_dock_list_view(ctrl, mgr);
 
-        uint64_t currentListView = gl_current_root_list_view_ios26_legacy(ctrl);
+        uint64_t currentListView = gl_current_root_list_view_ios26_legacy(ctrl, mgr);
         if (r_is_objc_ptr(currentListView) &&
             r_msg2(currentListView, "isKindOfClass:", listViewCls, 0, 0, 0)) {
             printf("[GRAVITY] Capturing current home screen page...\n");

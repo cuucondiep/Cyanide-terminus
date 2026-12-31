@@ -315,6 +315,30 @@
 		<string>Santigrat</string>
 		<key>Center X offset</key>
 		<string>Merkez X ofseti</string>
+		<key>Live tweaks running</key>
+		<string>Çalışan canlı tweak’ler</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Cyanide’i kapattığınızda dururlar.</string>
+		<key>Turn Off</key>
+		<string>Kapat</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>SpringBoard bağlantısı kesiliyor</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>Bitene kadar Cyanide'de kalın.</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>En yüksek değerde simgeler daire olur. Daha düşük değerler normal şekli daha çok korur; simgeler normalden daha köşeli olamaz. Değiştirdikten sonra Cyanide'ı çalıştırın.</string>
+		<key>Roundness</key>
+		<string>Yuvarlaklık</string>
+		<key>Activate Anyway</key>
+		<string>Yine de etkinleştir</string>
+		<key>No longer part of Cyanide.</key>
+		<string>Artık Cyanide'ın parçası değil.</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>Açıksa jinsb'yi kapatın, respring yapın (veya yeniden başlatın) ve Cyanide'ı yeniden açın. jinsb, SpringBoard'da istisna işleyicileri bırakır.</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>Respring yapın (veya yeniden başlatın) ve Cyanide'ı yeniden açın. Başka bir tweak aracı SpringBoard'da istisna işleyicileri bırakmış.</string>
+		<key>Background opacity</key>
+		<string>Arka plan opaklığı</string>
 		<key>Change Type</key>
 		<string>Türü değiştir</string>
 		<key>Changes are locked.</key>

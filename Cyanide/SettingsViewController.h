@@ -37,7 +37,6 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
     SectionRepoTweaks,
     SectionLockScreenDuration,
     SectionPasscodeTheme,
-    SectionFloatingDock,
     SectionSupervision,
     SectionCarPlay,
     SectionSwitcherAutoClose,
@@ -50,6 +49,7 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
     SectionCarrierAlias,
     SectionFlagOverlay,
     SectionCylinder,
+    SectionCircleIcons,
     SectionCount,
 };
 
@@ -141,6 +141,7 @@ extern NSString * const kSettingsStatBarRefreshRateSec;
 
 extern NSString * const kSettingsNSBarEnabled;
 extern NSString * const kSettingsNSBarPosition;
+extern NSString * const kSettingsNSBarTransparent;
 
 extern NSString * const kSettingsNiceBarLiteEnabled;
 
@@ -155,6 +156,8 @@ extern NSString * const kSettingsCarrierAliasEnabled;
 extern NSString * const kSettingsCarrierAliasRules;
 extern NSString * const kSettingsCylinderEnabled;
 extern NSString * const kSettingsCylinderEffect;
+extern NSString * const kSettingsCircleIconsEnabled;
+extern NSString * const kSettingsCircleIconsRoundness;
 extern NSString * const kSettingsSwitcherAutoCloseBundles;
 // Launch Options: Installer toggles apply at once when kernel access is saved.
 extern NSString * const kSettingsInstallRightAway;
@@ -233,6 +236,13 @@ BOOL settings_tweak_is_applied(NSString *key);
 // Not applied yet, or applied and queued again by the re-apply button.
 BOOL settings_tweak_needs_apply(NSString *key);
 void settings_mark_tweak_needs_apply(NSString *key);
+// Live tweaks that Cyanide is refreshing right now, each { key, name }, and the
+// switch-off for one of them: right away, without a run.
+NSArray<NSDictionary<NSString *, NSString *> *> *settings_running_live_tweaks(void);
+// The last one was turned off, and the connection to SpringBoard is closing.
+// Leaving Cyanide meanwhile can hang the device.
+BOOL settings_live_tweaks_disconnecting(void);
+void settings_turn_off_running_live_tweak(NSString *key);
 // SpringBoard Tools applied with the tweaks (Settings → Lara → SpringBoard
 // Tools → Apply with Tweaks). settings_sbtools_note: its screen applied the
 // look itself (YES) or it changed and is due again (NO).

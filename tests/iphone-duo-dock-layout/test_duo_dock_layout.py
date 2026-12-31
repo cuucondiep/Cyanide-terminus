@@ -38,6 +38,12 @@ class DuoDockLayoutTests(unittest.TestCase):
         self.assertIn("patch_all_scene_floating_docks(dockIcons, fdc)", patch)
         self.assertIn("setAutomaticallyAdjustsLayoutMetricsToFit:", patch)
 
+    def test_ipad_dock_keeps_auto_fit_off(self):
+        # Reproduced on an iPad simulator: on, a fuller Dock draws tiny icons.
+        lists = body(self.sbc, "static int patch_homescreen_list_models_v3(")
+        self.assertIn('"setAutomaticallyAdjustsLayoutMetricsToFit:", isPad ? 0 : 1', lists)
+        self.assertIn("isPad || patch_dock(", self.sbc)
+
     def test_popup_bar_is_anchored_within_the_safe_area_and_above_low_tabs(self):
         install = body(
             self.tabs, "- (void)installPopupBarConstraintsIfReady")

@@ -142,6 +142,16 @@ int main(void) { @autoreleasepool {
         fprintf(stderr, "auto-scroll failed unlocks=%d locked=%d presented=%d\n", unlocks, gMockLocked, gMockPresented);
         return 32;
     }
+    // Notification Center is the same sheet, opened while unlocked: it stays.
+    // iOS also reports isUILocked while it is shown, which is why arming the
+    // dismiss must not depend on that flag alone.
+    int before = unlocks; gMockPresented = YES; gMockLocked = YES;
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"SBCoverSheetDidPresentNotification" object:nil];
+    run(0.6);
+    if (!gMockPresented || unlocks != before) { fprintf(stderr, "closed Notification Center unlocks=%d\n", unlocks); return 34; }
+    // Locking with it open makes it the lock screen again.
+    gMockAuthed = NO; gMockLocked = YES; run(0.4); gMockAuthed = YES; run(0.6);
+    if (gMockLocked || gMockPresented || unlocks <= before) return 35;
     if (!fastlockx_lite_disable_always_on_in_session()) return 33;
     return 0;
 #else

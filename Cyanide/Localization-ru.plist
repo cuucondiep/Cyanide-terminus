@@ -315,6 +315,30 @@
 		<string>Цельсий</string>
 		<key>Center X offset</key>
 		<string>Смещение центра по X</string>
+		<key>Live tweaks running</key>
+		<string>Работающие live-твики</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Они остановятся, когда вы закроете Cyanide.</string>
+		<key>Turn Off</key>
+		<string>Выключить</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>Отключение от SpringBoard</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>Не выходите из Cyanide, пока не завершится.</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>При наибольшем значении значки круглые. Меньшие значения сохраняют больше обычной формы; сделать значки квадратнее обычного нельзя. После изменения запустите Cyanide.</string>
+		<key>Roundness</key>
+		<string>Скругление</string>
+		<key>Activate Anyway</key>
+		<string>Всё равно включить</string>
+		<key>No longer part of Cyanide.</key>
+		<string>Больше не входит в Cyanide.</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>Закройте jinsb, если он открыт, выполните respring (или перезагрузку) и снова откройте Cyanide. jinsb оставляет в SpringBoard обработчики исключений.</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>Выполните respring (или перезагрузку) и снова откройте Cyanide. Другой инструмент оставил в SpringBoard обработчики исключений.</string>
+		<key>Background opacity</key>
+		<string>Непрозрачность фона</string>
 		<key>Change Type</key>
 		<string>Изменить тип</string>
 		<key>Changes are locked.</key>

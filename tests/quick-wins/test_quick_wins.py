@@ -33,15 +33,6 @@ class FastLockXGateTests(unittest.TestCase):
                       self.lock)
 
 
-class SnowBoardOverlayTests(unittest.TestCase):
-    def test_overlay_is_converted_into_icon_view_coordinates(self):
-        themer = (CY / "tweaks/themer.m").read_text()
-        block = themer[themer.index("static bool themer_pin_dynamic_overlay("):]
-        self.assertIn('uint64_t target = iconView;', block)
-        self.assertIn('"convertRect:toView:"', block)
-        self.assertIn('"frame"', block)   # fallback for older systems
-
-
 class PasscodeArtTests(unittest.TestCase):
     def test_keypad_art_is_written_in_place(self):
         passcode = (CY / "tweaks/passcode_theme.m").read_text()

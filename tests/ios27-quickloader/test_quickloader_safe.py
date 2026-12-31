@@ -24,7 +24,9 @@ def main():
                           "map[kSettingsSBToolsWithTweaks]")
     assert "kSettingsQuickLoaderEnabled" in unsupported
     assert "kSettingsRepoTweaksEnabled" in unsupported
-    assert "kSettingsStatBarEnabled" in unsupported
+    # Retired live tweaks (StatBar and others) are hidden unconditionally
+    # through ios27_retired_keys(), outside the live-session gate.
+    assert "ios27_retired_keys()" in unsupported
     # On Duo hosts with the main-run-loop pump (including iPhone16,2) the
     # upstream live-tweak gate allows these keys; QuickLoader's own iOS 27
     # safe mode below still keeps custom scripts one-shot and timer-free.

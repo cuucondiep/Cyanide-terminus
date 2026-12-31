@@ -5,6 +5,7 @@
 
 #import "HomeViewController.h"
 #import "CYIconBadge.h"
+#import "LiveTweaksCard.h"
 #import "../Localization/CyanideLanguage.h"
 #import "SourcesViewController.h"
 #import "WhatsNewViewController.h"
@@ -46,6 +47,7 @@ static const BOOL kHomeToolsAvailable = NO;
 @property (nonatomic, strong) UIStackView *stack;
 @property (nonatomic, weak) UIStackView *quickRow;
 @property (nonatomic) BOOL showsGetStarted;
+@property (nonatomic, strong) LiveTweaksCard *liveTweaks;
 @property (nonatomic, weak) UIView *getStartedCard;
 @property (nonatomic) CGFloat quickTitleWidth;   // widest title in quickRow
 @end
@@ -85,6 +87,8 @@ static const BOOL kHomeToolsAvailable = NO;
         [self.scrollView.contentLayoutGuide.widthAnchor constraintEqualToAnchor:self.scrollView.frameLayoutGuide.widthAnchor],
     ]];
 
+    self.liveTweaks = [[LiveTweaksCard alloc] init];
+    self.liveTweaks.onChange = ^(LiveTweaksCard *card) { card.hidden = !card.hasTweaks; };
     [self buildContent];
 
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -98,6 +102,8 @@ static const BOOL kHomeToolsAvailable = NO;
 - (void)buildContent
 {
     for (UIView *v in self.stack.arrangedSubviews) [v removeFromSuperview];
+    self.liveTweaks.hidden = !self.liveTweaks.hasTweaks;
+    [self.stack addArrangedSubview:self.liveTweaks];
     [self.stack addArrangedSubview:[self buildHero]];
     [self.stack addArrangedSubview:[self buildQuickActions]];
     self.showsGetStarted = [NSUserDefaults.standardUserDefaults boolForKey:kHomeShowsGetStarted];
@@ -122,6 +128,7 @@ static const BOOL kHomeToolsAvailable = NO;
 - (void)viewWillAppear:(BOOL)animated
 {
     [super viewWillAppear:animated];
+    [self.liveTweaks refresh];
     // Switched in Settings meanwhile.
     if (self.showsGetStarted != [NSUserDefaults.standardUserDefaults boolForKey:kHomeShowsGetStarted]) [self buildContent];
     // Force the pending layout so the cards already have their final bounds

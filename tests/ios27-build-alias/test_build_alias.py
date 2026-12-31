@@ -19,10 +19,11 @@ with tempfile.TemporaryDirectory() as tmp:
             if shared:
                 ok = got == base and not base.endswith(" 0")
             else:
-                # Non-aliased builds must never resolve to 24A446 or inherit its
-                # RemoteCall target; they either have no profile or their own
-                # exact <machine>-<build> profile with target 0.
-                ok = got in ("unsupported 0", f"{m.lower()}-{b} 0")
+                # Non-aliased builds must never resolve to the 24A446 profile
+                # identifier or inherit its target via KRWOffsetsBuild. They have
+                # no profile, or their own exact <machine>-<build> profile row
+                # (with target 0 or their own exact wired target).
+                ok = got == "unsupported 0" or got.startswith(f"{m.lower()}-{b} ")
             bad += not ok
             print("ok  " if ok else "FAIL", m, b, "same as 24A446" if shared else f"not aliased ({got})")
         got_beta = look(m, "24A5390f")
@@ -32,4 +33,22 @@ with tempfile.TemporaryDirectory() as tmp:
         ok = look(m, "24A5999z") == "unsupported 0"
         bad += not ok
         if not ok: print("FAIL", m, "an unprofiled 27.0 beta must not match")
-sys.exit(bool(bad))
+    # 24A427 / 24A8428 factory/carrier labels on iPhone19,2/19,3/19,7 carry the exact
+    # 24A446 T8160 kernel compile (issues #312, #2, #218) and use the 24A446 profile.
+    for m in ("iPhone19,2", "iPhone19,3", "iPhone19,7"):
+        base = look(m, "24A446")
+        for b in ("24A427", "24A8428"):
+            got = look(m, b)
+            ok = got == base and not base.endswith(" 0")
+            bad += not ok
+            print("ok  " if ok else "FAIL", m, b, "aliases 24A446:", got)
+    for m, b in (("iPhone19,4", "24A427"), ("iPhone12,1", "24A8428"), ("iPhone19,2", "24A428")):
+        got = look(m, b)
+        ok = got == "unsupported 0" or got.startswith(f"{m.lower()}-{b} ")
+        bad += not ok
+        print("ok  " if ok else "FAIL", m, b, "must not alias:", got)
+
+    krwm = (KRW / "krw.m").read_text()
+    assert '([build isEqualToString:@"24A427"] || [build isEqualToString:@"24A8428"])' in krwm
+    assert 'imageBuild = @"24A446";' in krwm
+    sys.exit(bool(bad))

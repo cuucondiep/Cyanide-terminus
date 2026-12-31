@@ -6,6 +6,9 @@ a = M.index("// iPhone Duo (and iPad): a floating dock instead"); b = M.index("s
 code = M[a:b]
 body = M[b:M.index("\n}\n", b)]
 assert body.index("if (!dock)") < body.index("ds_floating_docks(") < body.index("has no dock background")   # SBDockView first
+hidden_docks = M[M.index("static bool ds_set_floating_docks_background_hidden"):M.index("static bool ds_set_dock_background_hidden(bool hidden)")]
+assert hidden_docks.index("ds_force_method_zero") < hidden_docks.index("for (int i = 0; i < count; i++)")
+assert "side < 600" not in code
 SRC = r'''
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
@@ -108,7 +111,7 @@ int main(void) { @autoreleasepool {
                 for (int k = 0; k < 2; k++) { Dock *d = D(k ? outer : inner); UIView *g = k ? go : gi;
                     assert(d->_glassContainerView != g && !g->sup && !g->subs.count && visible(d->icons, [d window]));
                     assert(d->_glassContainerView.frame.w == 300 && d->_glassContainerView->subs.count == 3 && [d->_glassContainerView->subs indexOfObject:d->icons] == 1);
-                    assert(d->platter->_shadowView.hidden && !d->platter.hasShadow && d->platter.hidden == (k == 1) && d->subs.count == (k ? 2 : 1)); }
+                    assert(d->platter->_shadowView.hidden && !d->platter.hasShadow && d->platter.hidden && d->subs.count == 2); }
             }
             assert(set(false) && ours(inner, gi) && ours(outer, go) && !D(outer)->platter.hidden);
             assert(set(false) && ours(inner, gi) && ours(outer, go));   // nothing left to undo

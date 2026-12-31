@@ -96,7 +96,7 @@ CONTROLS = [
     ("iPad16,1", "24B156", "KRWDuoRemoteCallTarget24B156iPad16_1"),
     ("iPhone19,4", "24A94425", "KRWDuoRemoteCallTarget24A94425"),
     # A pair we did not derive must stay unsupported by RemoteCall.
-    ("iPad12,1", "24B119", "KRWDuoRemoteCallTargetUnsupported"),
+    ("iPad19,1", "24A7427", "KRWDuoRemoteCallTargetUnsupported"),
 ]
 
 

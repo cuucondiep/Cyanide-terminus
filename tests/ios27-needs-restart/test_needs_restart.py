@@ -4,8 +4,9 @@
 Upstream krw_init/krw_deinit own the temporary bulk session, so the old
 same-boot marker is no longer a restart reason. The remaining restart latches
 are a failed krw_deinit (process lifetime), a KASLR failure, and the Duo
-handler quarantine. A clean Duo session end only needs a new Cyanide process,
-because the worker accepts one connection per process.
+handler quarantine. A clean Duo session end no longer needs a new Cyanide
+process because the worker serves sequential sessions; a retained handler
+that only needs a reopen still does.
 """
 import pathlib, re, subprocess, tempfile
 SRC = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/kexploit/terminus_backend.m").read_text()
@@ -64,7 +65,7 @@ int main(void) { @autoreleasepool {
     CHECK_RESTART(false, "clean Duo end: reopening Cyanide is enough");
     CHECK_REOPEN(true, "clean Duo end still needs a new process");
     used = false;
-    CHECK_REOPEN(false, "clean end before the worker used its one session");
+    CHECK_REOPEN(true, "cleanup requires reopen even before the worker is used");
 
     duo = false; reopen = false;
     gTerminusKASLRRestartRequired = true;

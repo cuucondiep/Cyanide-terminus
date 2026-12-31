@@ -8,6 +8,7 @@ watchdog release is the only time SpringBoard's run loop runs. Only a local
 Duo session on a target that can run the loop on request may offer them.
 """
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -42,15 +43,7 @@ class LiveSessionPumpTests(unittest.TestCase):
         fn = body(self.avail, "NSString *ios27_unavailable_key(NSString *enabledKey)")
         self.assertIn("if (ios27_live_tweaks_removed() || !TerminusDuoLiveSessionSupported())", fn)
         for key in (
-            "kSettingsStatBarEnabled",
-            "kSettingsNSBarEnabled",
-            "kSettingsNiceBarLiteEnabled",
-            "kSettingsAxonLiteEnabled",
-            "kSettingsGravityLiteEnabled",
-            "kSettingsThemerEnabled",
-            "kSettingsSnowBoardLiteEnabled",
             "kSettingsLiveWPEnabled",
-            "kSettingsStageStripEnabled",
             "kSettingsQuickLoaderEnabled",
             "kSettingsRepoTweaksEnabled",
         ):
@@ -65,7 +58,9 @@ class LiveSessionPumpTests(unittest.TestCase):
         self.assertIn("CPUFAMILY_ARM_LIGHTNING_THUNDER", fn)
         # Only live tweaks: what is off for another reason stays listed.
         for name in ("key(NSString *enabledKey)", "section(NSInteger settingsSection)"):
-            self.assertIn("isEqualToString:kLive]", body(self.avail, "BOOL ios27_removed_" + name))
+            self.assertIn("ios27_reason_hides(", body(self.avail, "BOOL ios27_removed_" + name))
+        self.assertIn("(ios27_live_tweaks_removed() && [reason isEqualToString:kLive])",
+                      body(self.avail, "static BOOL ios27_reason_hides(NSString *reason)"))
         catalog = body((CY / "installer/PackageCatalog.m").read_text(), "+ (NSArray<Package *> *)allPackages\n")
         self.assertIn("ios27_removed_key(p.enabledKey) || ios27_removed_section(p.settingsSection)", catalog)
         settings = (CY / "SettingsViewController.m").read_text()
@@ -73,6 +68,25 @@ class LiveSessionPumpTests(unittest.TestCase):
                       body(settings, "- (NSArray<NSDictionary *> *)filterBundles:"))
         self.assertIn("if (ios27_live_tweaks_removed()) return false;",
                       body((CY / "tweaks/RepoTweaks.m").read_text(), "bool repotweaks_sources_enabled(void)"))
+
+    def test_retired_live_tweaks_are_hidden_and_off_everywhere(self):
+        retired = body(self.avail, "NSArray<NSString *> *ios27_retired_keys(void)")
+        self.assertEqual(sorted(re.findall(r"kSettings\w+", retired)), sorted(
+            f"kSettings{name}Enabled" for name in (
+                "StatBar", "NSBar", "NiceBarLite", "AxonLite", "GravityLite", "StageStrip")))
+        self.assertIn("return [reason isEqualToString:kRetired] ||",
+                      body(self.avail, "static BOOL ios27_reason_hides(NSString *reason)"))
+        fn = body(self.avail, "NSString *ios27_unavailable_key(NSString *enabledKey)")
+        # After the live gate, so the reason is the same on every device.
+        self.assertLess(fn.index("map[key] = kLive"), fn.index("map[key] = kRetired"))
+        # The ones that keep a connection open, exactly these.
+        table = body(self.settings, "static void settings_each_springboard_cleanup_entry(void (^block)")
+        self.assertEqual(sorted(re.findall(r"\{ (kSettings\w+),.*YES, YES \}", table)),
+                         sorted(re.findall(r"kSettings\w+", retired)))
+        # Turned off for those who had them on, and never run if set again.
+        self.assertIn("inDevKeys = ios27_retired_keys();", self.settings)
+        self.assertIn("if (ios27_unavailable_key(key)) return NO;",
+                      body(self.settings, "static BOOL settings_enabled_tweak_should_run("))
 
     def test_capability_requires_a_local_duo_session_that_can_pump(self):
         self.assertIn("BOOL TerminusDuoLiveSessionSupported(void);", self.selftest_h)

@@ -420,7 +420,19 @@ static bool KRWFindFunctionStart(const uint8_t *code, size_t length,
 {
     if (offset >= length || (offset & 3u)) return false;
     for (;;) {
-        if (KRWCodeWord(code, offset) == 0xd503245fu) {
+        const uint32_t word = KRWCodeWord(code, offset);
+        if (word == 0xd503245fu) { /* bti c */
+            *start = offset;
+            return true;
+        }
+        if (word == 0xd503237fu) { /* pacibsp */
+            // Some kernels open functions with pacibsp alone, others with
+            // bti c followed by pacibsp. Branch targets name the first
+            // word either way, so step back over a preceding bti c.
+            if (offset >= 4 &&
+                KRWCodeWord(code, offset - 4) == 0xd503245fu) {
+                offset -= 4;
+            }
             *start = offset;
             return true;
         }
@@ -433,6 +445,12 @@ static bool KRWFindUniqueCaller(const uint8_t *code, size_t length,
                                 uint64_t vmaddr, uint64_t target,
                                 size_t *caller)
 {
+    size_t targetStart = 0;
+    if (target < vmaddr || target - vmaddr >= length ||
+        !KRWFindFunctionStart(code, length, (size_t)(target - vmaddr),
+                              &targetStart)) {
+        return false;
+    }
     bool found = false;
     size_t selected = 0;
     for (size_t offset = 0; offset + 4 <= length; offset += 4) {
@@ -442,8 +460,11 @@ static bool KRWFindUniqueCaller(const uint8_t *code, size_t length,
             continue;
         }
         size_t start = 0;
-        if (!KRWFindFunctionStart(code, length, offset, &start) ||
-            (found && start != selected)) return false;
+        if (!KRWFindFunctionStart(code, length, offset, &start)) return false;
+        // A function that calls its own entry (recursion) is not a second
+        // caller of the target.
+        if (start == targetStart) continue;
+        if (found && start != selected) return false;
         found = true;
         selected = start;
     }
@@ -626,7 +647,9 @@ static int KRWFindANEReadFlow(const uint8_t *code, size_t length,
                 haveStore = true;
             } else if (haveStore && !haveObjectLoad &&
                        KRWDecodeLDRW(instruction, &value, &base, &field) &&
-                       field == 0x48) {
+                       (field == 0x48 || field == 0x40)) {
+                // The read handler kept its post-object status at +0x48
+                // through 27.0.1; the 27.0 beta (24A5355q) has it at +0x40.
                 haveObjectLoad = true;
             } else if (haveObjectLoad &&
                        KRWDecodeLDRX(instruction, &value, &base, &field)) {
@@ -717,7 +740,11 @@ static bool KRWValidANEGeometry(const KRWKernelLayout *layout)
         (link & 7u) == 0 && layout->readSinkLowPlane == 237 &&
         layout->readSinkHighPlane == 238 &&
         layout->writeLowPlane == 93 && layout->writeHighPlane == 94;
-    return legacy || redirect;
+    const bool hybrid = link >= 0x2600 && link <= 0x2738 &&
+        (link & 7u) == 0 && layout->readSinkLowPlane == 235 &&
+        layout->readSinkHighPlane == 236 &&
+        layout->writeLowPlane == 93 && layout->writeHighPlane == 94;
+    return legacy || redirect || hybrid;
 }
 
 // The exact ANE driver supplies every input. A unique PlanarMap helper leads
@@ -791,8 +818,11 @@ static int KRWFindANEGeometry(const KRWReader *reader,
     size_t helperCall = 0;
     for (size_t offset = immediateCaller;
          offset + 4 <= length; offset += 4) {
+        const uint32_t word = KRWCodeWord(code, offset);
         if (offset != immediateCaller &&
-            KRWCodeWord(code, offset) == 0xd503245fu) break;
+            (word == 0xd503245fu ||
+             (word == 0xd503237fu && offset >= 4 &&
+              KRWCodeWord(code, offset - 4) != 0xd503245fu))) break;
         uint64_t target = 0;
         if (KRWBranchTarget(text->vmaddr + offset,
                             KRWCodeWord(code, offset), &target) &&
@@ -876,24 +906,37 @@ static int KRWFindHostStats(const KRWReader *reader,
     size_t length = (size_t)text->filesize;
     size_t matches = 0;
     KRWHostStats candidate = {0};
-    for (size_t offset = 20; offset + 20 <= length; offset += 4) {
+    for (size_t offset = 0x20; offset + 20 <= length; offset += 4) {
         bool legacy = memcmp(code + offset, legacySignature,
                              sizeof(legacySignature)) == 0;
         bool x1 = KRWCodeWord(code, offset) == 0x2a1703e8u &&
             KRWCodeWord(code, offset + 12) == 0x5280050au &&
             KRWCodeWord(code, offset + 16) == 0x9b6a2508u;
-        if (!legacy && !x1) continue;
+        // 27.0 beta 1 (24A5355q): mov w9,#0x28; umaddl x8,w23,w9,x8, with
+        // the cache base at -8/-4 and the backing base at -0x1c/-0x18.
+        bool umaddl = KRWCodeWord(code, offset) == 0x52800509u &&
+            KRWCodeWord(code, offset + 4) == 0x9ba922e8u;
+        if (!legacy && !x1 && !umaddl) continue;
         uint64_t pc = text->vmaddr + offset;
         uint64_t cache = 0;
         uint64_t backing = 0;
-        bool decoded = legacy ?
-            KRWADRPAdd(pc + 8, KRWCodeWord(code, offset + 8),
-                       KRWCodeWord(code, offset + 12), &cache) :
-            KRWADRPAdd(pc + 4, KRWCodeWord(code, offset + 4),
-                       KRWCodeWord(code, offset + 8), &cache);
-        decoded = decoded && KRWADRPAdd(
-            pc - 20, KRWCodeWord(code, offset - 20),
-            KRWCodeWord(code, offset - 16), &backing);
+        bool decoded = false;
+        if (legacy) {
+            decoded = KRWADRPAdd(pc + 8, KRWCodeWord(code, offset + 8),
+                                 KRWCodeWord(code, offset + 12), &cache) &&
+                KRWADRPAdd(pc - 20, KRWCodeWord(code, offset - 20),
+                           KRWCodeWord(code, offset - 16), &backing);
+        } else if (x1) {
+            decoded = KRWADRPAdd(pc + 4, KRWCodeWord(code, offset + 4),
+                                 KRWCodeWord(code, offset + 8), &cache) &&
+                KRWADRPAdd(pc - 20, KRWCodeWord(code, offset - 20),
+                           KRWCodeWord(code, offset - 16), &backing);
+        } else {
+            decoded = KRWADRPAdd(pc - 8, KRWCodeWord(code, offset - 8),
+                                 KRWCodeWord(code, offset - 4), &cache) &&
+                KRWADRPAdd(pc - 0x1c, KRWCodeWord(code, offset - 0x1c),
+                           KRWCodeWord(code, offset - 0x18), &backing);
+        }
         if (!decoded) continue;
         ++matches;
         candidate.control = cache + 0x28;
@@ -922,13 +965,21 @@ static int KRWFindPIDHash(const KRWReader *reader,
     size_t length = (size_t)text->filesize;
     size_t matches = 0;
     uint64_t candidate = 0;
-    for (size_t offset = 0; offset + 18 * 4 <= length; offset += 4) {
+    for (size_t offset = 0; offset + 20 * 4 <= length; offset += 4) {
         if (memcmp(code + offset, signature, sizeof(signature)) != 0) continue;
         uint64_t address = 0;
-        if (!KRWADRPLoad(text->vmaddr + offset + 14 * 4,
-                         KRWCodeWord(code, offset + 14 * 4),
-                         KRWCodeWord(code, offset + 17 * 4),
-                         &address)) continue;
+        bool decoded = KRWADRPLoad(
+            text->vmaddr + offset + 14 * 4,
+            KRWCodeWord(code, offset + 14 * 4),
+            KRWCodeWord(code, offset + 17 * 4), &address);
+        // 27.0 beta 1 (24A5355q) moved the ADRP/load pair two words later.
+        if (!decoded) {
+            decoded = KRWADRPLoad(
+                text->vmaddr + offset + 16 * 4,
+                KRWCodeWord(code, offset + 16 * 4),
+                KRWCodeWord(code, offset + 19 * 4), &address);
+        }
+        if (!decoded) continue;
         ++matches;
         candidate = address;
     }
@@ -1121,34 +1172,103 @@ static int KRWFindAperture(const KRWReader *reader,
     };
     const uint8_t *code = reader->bytes + text->fileoff;
     size_t length = (size_t)text->filesize;
-    size_t patternSize = sizeof(pattern) / sizeof(pattern[0]);
+    // Some kernels change the tail of this function after the two ADRP
+    // loads that supply the result. Try the full signature first and fall
+    // back to its 12-word prefix only when the full form matches nowhere,
+    // so kernels with the known tail keep the stricter check. Either way
+    // the match must be unique. The first word may be pacibsp instead of
+    // the pattern's bti c.
+    const size_t patternSizes[] = {
+        sizeof(pattern) / sizeof(pattern[0]), 12,
+    };
     size_t matches = 0;
     KRWAperture candidate = {0};
-    for (size_t offset = 0;
-         offset + patternSize * 4 <= length; offset += 4) {
-        bool match = true;
-        for (size_t index = 0; index < patternSize; ++index) {
-            if ((KRWCodeWord(code, offset + index * 4) &
-                 pattern[index].mask) != pattern[index].value) {
-                match = false;
-                break;
+    for (size_t pass = 0;
+         pass < sizeof(patternSizes) / sizeof(patternSizes[0]); ++pass) {
+        const size_t patternSize = patternSizes[pass];
+        matches = 0;
+        candidate = (KRWAperture){0};
+        for (size_t offset = 0;
+             offset + patternSize * 4 <= length; offset += 4) {
+            bool match = true;
+            for (size_t index = 0; index < patternSize; ++index) {
+                if (index == 0 &&
+                    KRWCodeWord(code, offset) == 0xd503237fu) {
+                    continue;
+                }
+                if ((KRWCodeWord(code, offset + index * 4) &
+                     pattern[index].mask) != pattern[index].value) {
+                    match = false;
+                    break;
+                }
             }
+            if (!match) continue;
+            uint64_t pc = text->vmaddr + offset;
+            uint64_t count = 0;
+            uint64_t table = 0;
+            if (!KRWADRPLoad(pc + 5 * 4,
+                             KRWCodeWord(code, offset + 5 * 4),
+                             KRWCodeWord(code, offset + 6 * 4), &count) ||
+                !KRWADRPLoad(pc + 10 * 4,
+                             KRWCodeWord(code, offset + 10 * 4),
+                             KRWCodeWord(code, offset + 11 * 4), &table)) {
+                continue;
+            }
+            ++matches;
+            candidate.countPointer = count;
+            candidate.tablePointer = table;
         }
-        if (!match) continue;
-        uint64_t pc = text->vmaddr + offset;
-        uint64_t count = 0;
-        uint64_t table = 0;
-        if (!KRWADRPLoad(pc + 5 * 4,
-                         KRWCodeWord(code, offset + 5 * 4),
-                         KRWCodeWord(code, offset + 6 * 4), &count) ||
-            !KRWADRPLoad(pc + 10 * 4,
-                         KRWCodeWord(code, offset + 10 * 4),
-                         KRWCodeWord(code, offset + 11 * 4), &table)) {
-            continue;
+        if (matches != 0) break;
+    }
+    if (matches == 0) {
+        // 27.0 beta 1 (24A5355q) reorders the walk behind the count: the
+        // table pointer loads through x9 at +9/+10, and the loop tail differs.
+        static const KRWMaskedInstruction betaPattern[] = {
+            {0xd503245fu, 0xffffffffu}, {0x90000008u, 0x9f00001fu},
+            {0x39400108u, 0xffc003ffu}, {0x36000008u, 0xfff8001fu},
+            {0xb4000001u, 0xff00001fu}, {0x90000008u, 0x9f00001fu},
+            {0xf9400108u, 0xffc003ffu}, {0xb9400108u, 0xffffffffu},
+            {0x34000008u, 0xff00001fu}, {0x90000009u, 0x9f00001fu},
+            {0xf9400129u, 0xffc003ffu}, {0x91002129u, 0xffffffffu},
+            {0x14000000u, 0xfc000000u}, {0x91006129u, 0xffffffffu},
+            {0xf1000508u, 0xffffffffu}, {0x54000000u, 0xff00001fu},
+        };
+        matches = 0;
+        candidate = (KRWAperture){0};
+        for (size_t offset = 0;
+             offset + sizeof(betaPattern) / sizeof(betaPattern[0]) * 4
+                 <= length; offset += 4) {
+            bool match = true;
+            for (size_t index = 0;
+                 index < sizeof(betaPattern) / sizeof(betaPattern[0]);
+                 ++index) {
+                if (index == 0 &&
+                    KRWCodeWord(code, offset) == 0xd503237fu) {
+                    continue;
+                }
+                if ((KRWCodeWord(code, offset + index * 4) &
+                     betaPattern[index].mask) !=
+                    betaPattern[index].value) {
+                    match = false;
+                    break;
+                }
+            }
+            if (!match) continue;
+            uint64_t pc = text->vmaddr + offset;
+            uint64_t count = 0;
+            uint64_t table = 0;
+            if (!KRWADRPLoad(pc + 5 * 4,
+                             KRWCodeWord(code, offset + 5 * 4),
+                             KRWCodeWord(code, offset + 6 * 4), &count) ||
+                !KRWADRPLoad(pc + 9 * 4,
+                             KRWCodeWord(code, offset + 9 * 4),
+                             KRWCodeWord(code, offset + 10 * 4), &table)) {
+                continue;
+            }
+            ++matches;
+            candidate.countPointer = count;
+            candidate.tablePointer = table;
         }
-        ++matches;
-        candidate.countPointer = count;
-        candidate.tablePointer = table;
     }
     if (matches != 1) {
         return KRWFail(reason, reasonSize,

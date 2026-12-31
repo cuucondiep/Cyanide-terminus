@@ -66,6 +66,7 @@
 #import "tweaks/switcher_autoclose.h"
 #import "tweaks/carrier_alias.h"
 #import "tweaks/cylinder.h"
+#import "tweaks/circleicons.h"
 #import "CarrierAliasViewController.h"
 #import "CylinderEffectsViewController.h"
 #import "AppPickerViewController.h"
@@ -77,6 +78,7 @@
 #import <os/lock.h>
 
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import <objc/objc-sync.h>
 #import <sys/time.h>
 #import <sys/sysctl.h>
@@ -605,6 +607,7 @@ NSString * const kSettingsStatBarRefreshRateSec = @"StatBarRefreshRateSec";
 
 NSString * const kSettingsNSBarEnabled = @"NSBarEnabled";
 NSString * const kSettingsNSBarPosition = @"NSBarPosition";
+NSString * const kSettingsNSBarTransparent = @"NSBarTransparent";
 
 NSString * const kSettingsNiceBarLiteEnabled = @"NiceBarLiteEnabled";
 static NSString * const kSettingsNiceBarLiteCelsius = @"NiceBarLiteCelsius";
@@ -625,6 +628,9 @@ static NSString * const kSettingsNiceBarLiteLayoutBottomSideInset = @"NiceBarLit
 static NSString * const kSettingsNiceBarLiteLayoutTopY = @"NiceBarLiteLayoutTopY";
 static NSString * const kSettingsNiceBarLiteLayoutBottomY = @"NiceBarLiteLayoutBottomY";
 static NSString * const kSettingsNiceBarLiteLayoutCenterX = @"NiceBarLiteLayoutCenterX";
+static NSString * const kSettingsNiceBarLiteBackgroundOpacity = @"NiceBarLiteBackgroundOpacity";
+static NSString * const kSettingsNiceBarLiteSlotXOffsetPrefix = @"NiceBarLiteSlotXOffset";
+static NSString * const kSettingsNiceBarLiteSlotYOffsetPrefix = @"NiceBarLiteSlotYOffset";
 
 
 NSString * const kSettingsAxonLiteEnabled = @"AxonLiteEnabled";
@@ -637,6 +643,8 @@ NSString * const kSettingsCarrierAliasEnabled = @"CarrierAliasEnabled";
 NSString * const kSettingsCarrierAliasRules = @"CarrierAliasRules";
 NSString * const kSettingsCylinderEnabled = @"CylinderEnabled";
 NSString * const kSettingsCylinderEffect = @"CylinderEffect";
+NSString * const kSettingsCircleIconsEnabled = @"CircleIconsEnabled";
+NSString * const kSettingsCircleIconsRoundness = @"CircleIconsRoundness";
 NSString * const kSettingsSwitcherAutoCloseBundles = @"SwitcherAutoCloseBundles";
 NSString * const kSettingsInstallRightAway = @"InstallRightAway";
 NSString * const kSettingsStabilityFirst = @"StabilityFirst";
@@ -650,6 +658,9 @@ static NSString * const kSettingsFastLockXLiteRetryInterval = @"FastLockXLiteRet
 // so the two can never drift apart.
 NSString * const kSettingsRunKRWFailedMessage =
     @"Failed: kernel primitives were not acquired. Please try running chain again.";
+// Trying again can't help here, so this one is never retried.
+static NSString * const kSettingsRunBuildNotReadyMessage =
+    @"Cyanide can't get kernel access on this model with this iOS version yet. Trying again won't help. Nothing was changed.";
 static NSString *settings_springboard_unsupported_message(void)
 {
     if (terminus_backend_file_tools_only())
@@ -844,15 +855,6 @@ static volatile uint64_t g_gravity_last_update_us = 0;
 static double g_gravity_last_angle = 0.0;
 static double g_gravity_last_magnitude = 0.0;
 static BOOL g_gravity_has_last_update = NO;
-static volatile int g_themer_live_running = 0;
-// Set when a start request lands while the loop is still stopping (a screen
-// wake right after a lock, before the previous loop has exited). The exiting
-// loop restarts itself if the screen is still awake, so the request is not lost.
-static volatile int g_themer_live_restart_pending = 0;
-static volatile int g_themer_live_stop_requested = 0;
-static volatile int g_themer_repair_running = 0;
-static volatile uint64_t g_themer_repair_generation = 0;
-static volatile int g_themer_stage_suppression_logged = 0;
 
 static void settings_mark_tweak_applied(NSString *key, BOOL applied);
 static uint64_t settings_now_us(void);
@@ -1065,7 +1067,6 @@ static void settings_request_labels_stop(void) { g_labels_live_stop_requested = 
 static void settings_request_nsbar_stop(void) { g_nsbar_live_stop_requested = 1; }
 static void settings_request_nicebarlite_stop(void) { g_nicebarlite_live_stop_requested = 1; }
 static void settings_request_axonlite_stop(void) { g_axonlite_live_stop_requested = 1; }
-static void settings_request_themer_stop(void) { g_themer_live_stop_requested = 1; }
 static void settings_request_gravitylite_stop(void)
 {
     __sync_lock_test_and_set(&g_gravitylite_background_armed, 0);
@@ -1097,7 +1098,6 @@ static void settings_labels_forget_remote_state(void) { }
 static BOOL settings_nsbar_running(void) { return g_nsbar_live_running != 0; }
 static BOOL settings_nicebarlite_running(void) { return g_nicebarlite_live_running != 0; }
 static BOOL settings_axonlite_running(void) { return g_axonlite_live_running != 0; }
-static BOOL settings_themer_running(void) { return g_themer_live_running != 0 || g_themer_repair_running != 0; }
 
 static bool settings_stop_statbar_registered(BOOL springboardWillDie)
 {
@@ -1177,6 +1177,11 @@ static bool settings_stop_cylinder_registered(BOOL springboardWillDie)
     return cylinder_stop_in_session();
 }
 
+static bool settings_stop_circleicons_registered(BOOL springboardWillDie)
+{
+    return springboardWillDie ? false : circleicons_stop_in_session();
+}
+
 // Bundle IDs from the setting: separated by commas, spaces or new lines.
 static NSArray<NSString *> *settings_autoclose_bundles(NSUserDefaults *d)
 {
@@ -1199,8 +1204,7 @@ static bool settings_stop_gravitylite_registered(BOOL springboardWillDie)
 static bool settings_stop_themer_registered(BOOL springboardWillDie)
 {
     // A respring brings the stock icons back by itself.
-    bool restored = springboardWillDie || themer_restore_stock_in_session();
-    return themer_stop_in_session() && restored;
+    return springboardWillDie || themer_restore_stock_in_session();
 }
 
 static bool settings_stop_stagestrip_registered(BOOL springboardWillDie)
@@ -1319,9 +1323,11 @@ static void settings_each_springboard_cleanup_entry(void (^block)(const Settings
         { kSettingsCarrierAliasEnabled, "Carrier Alias", NULL, settings_stop_carrieralias_registered, carrieralias_forget_remote_state, NULL, NO, NO },
         // BOTH NO: it runs in SpringBoard on its own.
         { kSettingsCylinderEnabled, "Cylinder", NULL, settings_stop_cylinder_registered, cylinder_forget_remote_state, NULL, NO, NO },
+        { kSettingsCircleIconsEnabled, "Circle Icons", NULL, settings_stop_circleicons_registered, NULL, NULL, NO, NO },
         { kSettingsGravityLiteEnabled, "Gravity Lite", settings_request_gravitylite_stop, settings_stop_gravitylite_registered, gravitylite_forget_remote_state, NULL, YES, YES },
-        { kSettingsThemerEnabled, "Themer", settings_request_themer_stop, settings_stop_themer_registered, themer_forget_remote_state, settings_themer_running, YES, YES },
-        { kSettingsSnowBoardLiteEnabled, "SnowBoard Lite", NULL, settings_stop_themer_registered, themer_forget_remote_state, NULL, YES, YES },
+        // BOTH NO: a theme is applied once and stays in SpringBoard on its own.
+        { kSettingsThemerEnabled, "Themer", NULL, settings_stop_themer_registered, NULL, NULL, NO, NO },
+        { kSettingsSnowBoardLiteEnabled, "SnowBoard Lite", NULL, settings_stop_themer_registered, NULL, NULL, NO, NO },
         // BOTH NO: LiveWP's player, repair timer and sleep/wake handling live in
         // SpringBoard. Closing Cyanide leaves the video running; manual Disable
         // and Clean Up still find and remove that SpringBoard state.
@@ -1468,6 +1474,13 @@ static volatile int g_screen_awake = 1;
 static volatile int g_screen_locked = 0;
 static volatile int g_screen_lock_state_logged = 0;
 static volatile int g_settings_termination_cleanup_started = 0;
+
+// Quitting while SpringBoard is connected leaves SpringBoard held and a thread
+// of ours stuck in the kernel: the process never ends, and Cyanide opens black
+// until a restart. So quitting waits while the connection opens (about 9 s),
+// is used, or closes (5 to 7 s). A run stops before its next step.
+static volatile int g_springboard_session_opening = 0, g_springboard_session_closing = 0;
+static const uint64_t kSettingsSessionCloseWaitUS = 8000000;
 static volatile int g_settings_cleanup_running = 0;
 static volatile uint64_t g_sbc_live_apply_generation = 0;
 static UIBackgroundTaskIdentifier g_statbar_bg_task = (UIBackgroundTaskIdentifier)-1;
@@ -1542,35 +1555,6 @@ static const NSUInteger kAxonLiteLiveMaxTicks = 43200;
 static const int kSettingsSpringBoardRCFirstExceptionTimeoutMS = 5000;
 static const int kSettingsSpringBoardRCRetryTimeoutMS          = 12000;
 static const int kSettingsSpringBoardRCMaxAttempts             = 2;
-// Only Clock/Calendar need periodic repair; normal icons persist through the
-// model graft and should not be repainted during SpringBoard animations.
-static const useconds_t kThemerLiveIntervalUS = 2000000;
-static const useconds_t kThemerLiveBackgroundIntervalUS = 10000000;
-static const useconds_t kThemerSnowBoardLiteSlowIntervalUS = 8000000;
-static const useconds_t kThemerSnowBoardLiteSlowBackgroundIntervalUS = 30000000;
-static const NSUInteger kThemerSnowBoardLiteInitialVisibleTicks = 3;
-static const NSUInteger kThemerLiveMaxTicks = 86400;
-static const NSUInteger kThemerLegacyLiveMaxTicks = 1;
-// iOS <26: instead of theming once and exiting (which left off-screen pages
-// unthemed until an app-cycle/unlock — issue #8), run a lightweight page-follow:
-// poll a cheap current-page identity and only re-theme the visible page when it
-// changes (a swipe), so each page themes as you swipe to it.
-static const NSUInteger kThemerLegacyPageMaxTicks = 200000;
-static const useconds_t kThemerLegacyPagePollUS   = 300000;   // 300ms cheap probe
-// The probe still costs a few RemoteCalls into SpringBoard (two on its main
-// thread), so back off once the Home Screen has been idle and while locked:
-// a 300ms probe all day showed up as all-day battery use (issue #19).
-static const useconds_t kThemerLegacyPageIdlePollUS   = 1500000;  // no swipe for a while
-static const useconds_t kThemerLegacyPageLockedPollUS = 2000000;  // locked: no probe
-static const NSUInteger kThemerLegacyPageIdleAfterTicks = 20;     // ~6s at 300ms
-static const uint64_t   kThemerLegacyFallbackRepaintUS = 120000000; // was every 12s
-// iOS 26+ with SnowBoard Lite: page-follow too (issue #22: icons shown in the
-// App Library came back unthemed and stayed so until the next slow repair).
-// Its fallback repaint keeps the previous background interval, so it never
-// repaints less often than before.
-static const uint64_t   kThemerPageFollowFallback26US = 30000000;
-static const useconds_t kThemerRepairInitialDelayUS = 900000;
-static const useconds_t kThemerRepairIntervalUS = 450000;
 NSString * const kSettingsRemoteCallStateDidChangeNotification = @"SettingsRemoteCallStateDidChangeNotification";
 NSString * const kSettingsActionsDidCompleteNotification = @"SettingsActionsDidCompleteNotification";
 NSString * const kSettingsActionsDidCompleteSuccessKey = @"success";
@@ -1676,6 +1660,8 @@ static NSSet<NSString *> *settings_springboard_oneshot_keys(void)
             kSettingsSwitcherAutoCloseEnabled,
             kSettingsCarrierAliasEnabled,
             kSettingsCylinderEnabled,
+            kSettingsCircleIconsEnabled,
+            kSettingsSnowBoardLiteEnabled,
             kSettingsDSDisableAppLibrary,
             kSettingsDSDisableIconFlyIn,
             kSettingsDSHideNewAppDots,
@@ -2051,9 +2037,6 @@ static void settings_apply_statbar_once_async(const char *reason);
 static void settings_apply_nsbar_once_async(const char *reason);
 static void settings_apply_nicebarlite_once_async(const char *reason);
 static void settings_apply_labels_once_async(const char *reason);
-static void settings_start_themer_live_loop(void);
-static void settings_schedule_themer_repair_burst(const char *reason);
-static void settings_schedule_themer_quiet_repair_burst(const char *reason);
 static void settings_notify_remote_call_state_changed(void);
 static void settings_notify_remote_call_state_changed_preserving_applied(BOOL preserveApplied);
 static void settings_request_all_live_loops_stop(const char *reason);
@@ -2149,57 +2132,6 @@ static void settings_purge_legacy_access_auth(void)
             stringByAppendingString:legacy.lowercaseString],
     };
     SecItemDelete((__bridge CFDictionaryRef)query);
-}
-
-static BOOL settings_themer_dynamic_updates_blocked_by_stage(NSUserDefaults *d)
-{
-    if (!settings_stagestrip_install_allowed()) return NO;
-    if (![d boolForKey:kSettingsStageStripEnabled]) return NO;
-    return [d boolForKey:kSettingsThemerEnabled];
-}
-
-static BOOL settings_themer_live_repair_enabled(NSUserDefaults *d)
-{
-    return [d boolForKey:kSettingsThemerEnabled] &&
-           settings_tweak_is_applied(kSettingsThemerEnabled);
-}
-
-static BOOL settings_snowboardlite_live_repair_enabled(NSUserDefaults *d)
-{
-    return [d boolForKey:kSettingsSnowBoardLiteEnabled] &&
-           settings_tweak_is_applied(kSettingsSnowBoardLiteEnabled);
-}
-
-static BOOL settings_icon_theme_live_repair_enabled(NSUserDefaults *d)
-{
-    return settings_themer_live_repair_enabled(d) ||
-           settings_snowboardlite_live_repair_enabled(d);
-}
-
-static useconds_t settings_themer_live_interval_for_tick(NSUserDefaults *d, NSUInteger completedTicks)
-{
-    if (settings_snowboardlite_live_repair_enabled(d) &&
-        completedTicks >= kThemerSnowBoardLiteInitialVisibleTicks) {
-        return settings_live_interval(kThemerSnowBoardLiteSlowIntervalUS,
-                                      kThemerSnowBoardLiteSlowBackgroundIntervalUS);
-    }
-    return settings_live_interval(kThemerLiveIntervalUS,
-                                  kThemerLiveBackgroundIntervalUS);
-}
-
-static BOOL settings_themer_live_tick_should_repair_visible(NSUserDefaults *d, NSUInteger tick)
-{
-    (void)tick;
-    return settings_snowboardlite_live_repair_enabled(d);
-}
-
-static void settings_note_themer_stage_conflict(BOOL userVisible)
-{
-    g_themer_live_stop_requested = 1;
-    printf("[SETTINGS] Themer live icon repair paused while Dynamic Stage Lite is enabled\n");
-    if (userVisible && __sync_bool_compare_and_swap(&g_themer_stage_suppression_logged, 0, 1)) {
-        log_user("[COMPAT] Dynamic Stage Lite is enabled, so icon theme live repair is paused to avoid SpringBoard resprings. The selected theme still applies once; live repair resumes after Dynamic Stage is disabled.\n");
-    }
 }
 
 static BOOL settings_location_sim_install_allowed(void)
@@ -2611,12 +2543,6 @@ static void settings_install_screen_awake_observers(void)
                 settings_apply_nsbar_once_async("screen awake");
                 settings_apply_nicebarlite_once_async("screen awake");
                 settings_apply_labels_once_async("screen awake");
-                // The sleep-time KRW detach stopped the icon live loop (and
-                // left its stop flag set, so a burst alone exits at once);
-                // restart it so themed icons keep being repaired in the
-                // background instead of only after Cyanide is reopened.
-                settings_start_themer_live_loop();
-                settings_schedule_themer_quiet_repair_burst("screen awake");
                 settings_restart_gravity_motion_if_active("screen awake");
             }
         });
@@ -2637,8 +2563,6 @@ static void settings_install_screen_awake_observers(void)
                 settings_apply_nsbar_once_async("screen awake");
                 settings_apply_nicebarlite_once_async("screen awake");
                 settings_apply_labels_once_async("display awake");
-                settings_start_themer_live_loop();
-                settings_schedule_themer_quiet_repair_burst("display awake");
                 settings_restart_gravity_motion_if_active("display awake");
             }
         });
@@ -2687,7 +2611,6 @@ static void settings_install_screen_awake_observers(void)
             (void)notify_get_state(token, &state);
             printf("[SETTINGS] springboard application state notify state=%llu\n",
                    (unsigned long long)state);
-            settings_schedule_themer_repair_burst("springboard app state changed");
         });
         if (status != NOTIFY_STATUS_OK) {
             g_springboard_app_state_notify_token = NOTIFY_TOKEN_INVALID;
@@ -2700,7 +2623,6 @@ static void settings_install_screen_awake_observers(void)
             (void)notify_get_state(token, &state);
             printf("[SETTINGS] springboard frontmost app notify state=%llu\n",
                    (unsigned long long)state);
-            settings_schedule_themer_repair_burst("springboard frontmost changed");
         });
         if (status != NOTIFY_STATUS_OK) {
             g_springboard_frontmost_notify_token = NOTIFY_TOKEN_INVALID;
@@ -2719,7 +2641,6 @@ static void settings_install_screen_awake_observers(void)
 
             (void)settings_refresh_screen_awake_state("app became active");
             settings_apply_statbar_once_async("app became active");
-            settings_schedule_themer_quiet_repair_burst("app became active");
         }];
 
         (void)settings_refresh_screen_awake_state("startup");
@@ -3059,6 +2980,32 @@ static BOOL settings_wait_live_loops_stopped_for_switch(const char *reason)
     return stopped;
 }
 
+// A tweak that was turned off during this tick keeps its marker: the cleanup
+// that removes it looks for that marker, and closes the connection afterwards.
+static void settings_note_live_tick(NSString *key, BOOL ok)
+{
+    if (ok || [NSUserDefaults.standardUserDefaults boolForKey:key]) settings_mark_tweak_applied(key, ok);
+}
+
+// A tweak that was just turned off still counts as a user of the SpringBoard
+// connection until its loop has ended. Wait for that before asking whether the
+// connection can be closed.
+static void settings_wait_disabled_live_loops_stopped(void)
+{
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    for (int i = 0; i < 60; i++) {   // 3 s
+        __block BOOL running = NO;
+        settings_each_springboard_cleanup_entry(^(const SettingsSpringBoardTweakCleanupEntry *entry) {
+            if (!running && entry->key && entry->requestStop && entry->isRunning &&
+                ![d boolForKey:entry->key] && entry->isRunning()) running = YES;
+        });
+        if (!running) return;
+        usleep(50000);
+    }
+    printf("[SETTINGS] a disabled live tweak is still running: %s\n",
+           settings_registered_live_loop_status_string().UTF8String);
+}
+
 static void settings_live_loop_sleep_interruptible(uint64_t targetUS,
                                                   useconds_t fallbackUS,
                                                   volatile int *stopFlag)
@@ -3354,8 +3301,17 @@ static void settings_destroy_springboard_remote_call_locked_internal_ex(const ch
 // main thread had to be given back before the watchdog killed it. Every later
 // call would fail, so the run stops here. Returns the message to finish with,
 // or nil while the session is fine. Call with settings_rc_lock() held.
+// It also stops here when Cyanide was closed. The connection stays open then:
+// the quit cleanup waits for the run to end, turns off its live tweaks and
+// disconnects.
+static NSString * const kSettingsRunClosedMessage = @"Stopped because Cyanide was closed.";
+
 static NSString *settings_run_session_lost_locked(void)
 {
+    if (g_settings_termination_cleanup_started) {
+        log_user("[RUN] %s\n", kSettingsRunClosedMessage.UTF8String);
+        return kSettingsRunClosedMessage;
+    }
     bool restarted = false;
     if (!remote_call_duo_session_lost(&restarted)) return nil;
     settings_destroy_springboard_remote_call_locked_internal_ex(
@@ -3470,6 +3426,7 @@ static int settings_try_claim_action_slot(void)
 
 static int settings_try_claim_run_slot(void)
 {
+    if (g_settings_termination_cleanup_started) return kSettingsLockAction;   // no retry or follow-up run
     return __sync_val_compare_and_swap(&g_settings_actions_running,
                                        kSettingsLockFree, kSettingsLockRun);
 }
@@ -3714,9 +3671,135 @@ static NSString * const kSettingsVerboseLoggingEnabled;
 
 static void settings_terminus_live_pump_watch_start(void);
 
+// Foreign exception handlers in SpringBoard are typically jinsb's. Its
+// exception-action port does not carry an owner, so identify it from the app's
+// process, LaunchServices record, or the shared pump files it leaves behind.
+static BOOL settings_jinsb_is_running(void)
+{
+    int bytes = proc_listpids(CY_PROC_ALL_PIDS, 0, NULL, 0);
+    if (bytes > 0) {
+        NSMutableData *storage = [NSMutableData dataWithLength:(NSUInteger)bytes];
+        bytes = proc_listpids(CY_PROC_ALL_PIDS, 0, storage.mutableBytes, bytes);
+        if (bytes > 0) {
+            const pid_t *pids = storage.bytes;
+            size_t count = (size_t)bytes / sizeof(pid_t);
+            for (size_t i = 0; i < count; i++) {
+                char name[64] = {0};
+                if (pids[i] > 1 && proc_name(pids[i], name, sizeof(name)) > 0 &&
+                    strcmp(name, "jinsb") == 0)
+                    return YES;
+            }
+        }
+    }
+    // Third-party apps can receive a filtered pid list; proc_name still
+    // accepts a caller-supplied PID, so probe the Darwin PID range.
+    static const pid_t limits[] = {4096, 99999};
+    pid_t first = 2;
+    for (size_t range = 0; range < sizeof(limits) / sizeof(limits[0]); range++) {
+        for (pid_t pid = first; pid <= limits[range]; pid++) {
+            char name[64] = {0};
+            if (proc_name(pid, name, sizeof(name)) > 0 &&
+                strcmp(name, "jinsb") == 0)
+                return YES;
+        }
+        first = limits[range] + 1;
+    }
+    return NO;
+}
+
+static BOOL settings_mentions_jinsb(NSString *value)
+{
+    return value.length > 0 &&
+        [value rangeOfString:@"jinsb" options:NSCaseInsensitiveSearch].location != NSNotFound;
+}
+
+static BOOL settings_jinsb_is_installed(void)
+{
+    @try {
+        Class workspaceClass = NSClassFromString(@"LSApplicationWorkspace");
+        SEL defaultSelector = NSSelectorFromString(@"defaultWorkspace");
+        SEL applicationsSelector = NSSelectorFromString(@"allApplications");
+        if (!workspaceClass || ![workspaceClass respondsToSelector:defaultSelector])
+            return NO;
+        id workspace = ((id (*)(id, SEL))objc_msgSend)(workspaceClass, defaultSelector);
+        if (!workspace || ![workspace respondsToSelector:applicationsSelector])
+            return NO;
+        id applications = ((id (*)(id, SEL))objc_msgSend)(workspace, applicationsSelector);
+        if (![applications isKindOfClass:NSArray.class])
+            return NO;
+        SEL identifierSelector = NSSelectorFromString(@"bundleIdentifier");
+        SEL urlSelector = NSSelectorFromString(@"bundleURL");
+        SEL nameSelector = NSSelectorFromString(@"localizedName");
+        for (id application in (NSArray *)applications) {
+            if (![application isKindOfClass:NSObject.class]) continue;
+            id identifier = [application respondsToSelector:identifierSelector]
+                ? ((id (*)(id, SEL))objc_msgSend)(application, identifierSelector) : nil;
+            id url = [application respondsToSelector:urlSelector]
+                ? ((id (*)(id, SEL))objc_msgSend)(application, urlSelector) : nil;
+            id name = [application respondsToSelector:nameSelector]
+                ? ((id (*)(id, SEL))objc_msgSend)(application, nameSelector) : nil;
+            NSString *bundleName = [url isKindOfClass:NSURL.class]
+                ? [(NSURL *)url lastPathComponent] : nil;
+            if (settings_mentions_jinsb([identifier isKindOfClass:NSString.class] ? identifier : nil) ||
+                settings_mentions_jinsb([name isKindOfClass:NSString.class] ? name : nil) ||
+                settings_mentions_jinsb(bundleName))
+                return YES;
+        }
+    } @catch (__unused NSException *exception) {
+    }
+    return NO;
+}
+
+static BOOL settings_jinsb_shared_files_exist(void)
+{
+    NSFileManager *manager = NSFileManager.defaultManager;
+    return [manager fileExistsAtPath:@"/private/var/tmp/rl"] ||
+           [manager fileExistsAtPath:@"/private/var/tmp/rm"];
+}
+
+static BOOL settings_jinsb_present(void)
+{
+    if (settings_jinsb_shared_files_exist()) return YES;
+    if (settings_jinsb_is_installed()) return YES;
+    return settings_jinsb_is_running();
+}
+
+static NSString *g_springboard_session_foreign_actions_hint = nil;
+
+static NSString *settings_springboard_session_foreign_actions_hint(void)
+{
+    @synchronized (settings_rc_lock()) {
+        return g_springboard_session_foreign_actions_hint;
+    }
+}
+
+static void settings_set_springboard_session_foreign_actions_hint(NSString *hint)
+{
+    @synchronized (settings_rc_lock()) {
+        g_springboard_session_foreign_actions_hint = [hint copy];
+    }
+}
+
+static NSString *settings_springboard_session_failure_message(NSString *fallback)
+{
+    NSString *hint = settings_springboard_session_foreign_actions_hint();
+    return hint.length ? hint : fallback;
+}
+
+static NSString *settings_pre_existing_exception_actions_message(void)
+{
+    if (settings_jinsb_present()) {
+        return @"Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. "
+               @"jinsb leaves SpringBoard exception handlers behind.";
+    }
+    return @"Respring (or reboot), then reopen Cyanide. Another tweak tool left "
+           @"SpringBoard exception handlers behind.";
+}
+
 static BOOL settings_ensure_springboard_remote_call_locked(void)
 {
     r_settle_set_mode((int)[[NSUserDefaults standardUserDefaults] integerForKey:kSettingsRemoteSettleMode]);
+    settings_set_springboard_session_foreign_actions_hint(nil);
     if (g_springboard_rc_ready) {
         printf("[SETTINGS] reusing SpringBoard RemoteCall session\n");
         return YES;
@@ -3792,6 +3875,7 @@ static BOOL settings_ensure_springboard_remote_call_locked(void)
     }
 
     if (TerminusDuoRemoteCallSupported()) {
+        if (g_settings_termination_cleanup_started) return NO;
         if (g_springboard_connect_progress) g_springboard_connect_progress();
         log_user("[SESSION] Opening Duo SpringBoard session...\n");
         NSString *duoError = nil;
@@ -3802,6 +3886,7 @@ static BOOL settings_ensure_springboard_remote_call_locked(void)
         const bool verboseDuo = [[NSUserDefaults standardUserDefaults]
                                  boolForKey:kSettingsVerboseLoggingEnabled];
         BOOL started = NO;
+        __sync_lock_test_and_set(&g_springboard_session_opening, 1);
         if (verboseDuo) {
             started = TerminusDuoGeneralSessionStartWithLogger(
                 ^(NSString *line) {
@@ -3810,8 +3895,9 @@ static BOOL settings_ensure_springboard_remote_call_locked(void)
         } else {
             started = TerminusDuoGeneralSessionStart(&duoError);
         }
+        if (started) g_springboard_rc_ready = 1;
+        __sync_lock_release(&g_springboard_session_opening);
         if (started) {
-            g_springboard_rc_ready = 1;
             g_springboard_session_seen = 1;
             g_springboard_sandbox_escaped = 0;
             settings_notify_remote_call_state_changed();
@@ -3822,6 +3908,12 @@ static BOOL settings_ensure_springboard_remote_call_locked(void)
         }
         log_user("[SESSION] Duo SpringBoard session failed: %s\n",
                  duoError.UTF8String ?: "unknown");
+        if (duoError.length > 0 &&
+            [duoError rangeOfString:@"pre-existing exception actions"].location != NSNotFound) {
+            NSString *hint = settings_pre_existing_exception_actions_message();
+            settings_set_springboard_session_foreign_actions_hint(hint);
+            log_user("[SESSION] %s\n", hint.UTF8String);
+        }
         return NO;
     }
 
@@ -4202,7 +4294,8 @@ static BOOL settings_acquire_actions_lock_wait(const char *owner, uint64_t timeo
 
         if (timeoutUS != 0) {
             uint64_t nowUS = settings_now_us();
-            if (startUS != 0 && nowUS >= startUS && nowUS - startUS >= timeoutUS) {
+            uint64_t limitUS = (g_springboard_session_opening || g_springboard_rc_ready || g_springboard_session_closing) ? MAX(timeoutUS, kSettingsSessionCloseWaitUS) : timeoutUS;
+            if (startUS != 0 && nowUS >= startUS && nowUS - startUS >= limitUS) {
                 printf("[SETTINGS] %s timed out waiting for action lock\n",
                        owner ?: "cleanup");
                 log_user("[CLEANUP] Timed out waiting for the current run to finish — proceeding anyway.\n");
@@ -4609,6 +4702,10 @@ static NiceBarLiteConfig settings_nicebar_config_from_defaults(NSUserDefaults *d
     cfg.topYOffset = [d integerForKey:kSettingsNiceBarLiteLayoutTopY];
     cfg.bottomYOffset = [d integerForKey:kSettingsNiceBarLiteLayoutBottomY];
     cfg.centerXOffset = [d integerForKey:kSettingsNiceBarLiteLayoutCenterX];
+    NSInteger opacity = [d integerForKey:kSettingsNiceBarLiteBackgroundOpacity];
+    if (opacity < 0) opacity = 0;
+    if (opacity > 100) opacity = 100;
+    cfg.backgroundOpacity = (double)opacity / 100.0;
     cfg.updateMask = UINT32_MAX;
 
     for (NSInteger i = 0; i < NiceBarLiteSlotCount; i++) {
@@ -4622,6 +4719,8 @@ static NiceBarLiteConfig settings_nicebar_config_from_defaults(NSUserDefaults *d
         cfg.slots[i].timeFormat = time.UTF8String;
         cfg.slots[i].weatherText = weather.UTF8String;
         cfg.slots[i].systemLanguage = language.UTF8String;
+        cfg.slots[i].xOffset = (double)[d integerForKey:settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, i)];
+        cfg.slots[i].yOffset = (double)[d integerForKey:settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, i)];
     }
     return cfg;
 }
@@ -4734,6 +4833,17 @@ static BOOL settings_enabled_tweak_should_run(NSUserDefaults *d, NSString *key, 
     NSSet<NSString *> *onlyKeys = pendingOnly ? settings_run_only_keys() : nil;
     if (onlyKeys) return [onlyKeys containsObject:key];
     return !pendingOnly || settings_tweak_needs_apply(key);
+}
+
+// On the one-connection iOS 27 path, Powercuff and CarPlay need another
+// process as the RemoteCall target. A run already scoped to one of them must
+// not pull enabled SpringBoard tweaks in merely because they are active.
+static BOOL settings_run_is_process_only(BOOL oneConnection, BOOL runCarPlaySiri,
+                                         NSSet<NSString *> *onlyKeys)
+{
+    return oneConnection &&
+           (runCarPlaySiri ||
+            [onlyKeys isEqualToSet:[NSSet setWithObject:kSettingsPowercuffEnabled]]);
 }
 
 // Icon labels belong to the Home Screen layout. A run limited to other tweaks
@@ -5027,7 +5137,7 @@ void settings_carplay_unlock_async(SettingsProgressBlock progress,
     }
     if (terminus_backend_needs_reopen() ||
         (TerminusDuoRemoteCallSupported() && TerminusDuoGeneralSessionActive())) {
-        finish(NO, kSettingsRunNeedsReopenMessage);
+        finish(NO, settings_springboard_session_failure_message(kSettingsRunNeedsReopenMessage));
         return;
     }
     dispatch_async(dispatch_get_global_queue(0, 0), ^{
@@ -5087,7 +5197,7 @@ void settings_carplay_unlock_async(SettingsProgressBlock progress,
             finish(ok, ok ? @"CarPlay works without Siri until the car disconnects."
                    : result == (int)CarPlaySiriNotConnected ? @"CarPlay isn't connected."
                    : result == (int)CarPlaySiriUnsupported ? @"This iOS version has no CarPlay Siri check Cyanide knows."
-                   : terminus_backend_needs_reopen() ? kSettingsRunNeedsReopenMessage
+                   : terminus_backend_needs_reopen() ? settings_springboard_session_failure_message(kSettingsRunNeedsReopenMessage)
                    : terminus_backend_needs_restart() ? kSettingsRunNeedsRestartMessage
                    : (message.length && result < 0 ? message : @"CarPlay didn't change. Check the Log."));
         }];
@@ -5344,8 +5454,21 @@ static bool settings_apply_lock_screen_duration_body(long long seconds)
 // then hangs until a 45 s limit. So a tool closes it as soon as it is done.
 static void settings_close_springboard_session_locked(const char *reason)
 {
-    if (!settings_has_persistent_springboard_remote_call_user() && g_springboard_rc_ready)
-        settings_destroy_springboard_remote_call_locked_internal_ex(reason, YES, YES);
+    if (settings_has_persistent_springboard_remote_call_user() || !g_springboard_rc_ready) return;
+    __sync_lock_test_and_set(&g_springboard_session_closing, 1);
+    settings_destroy_springboard_remote_call_locked_internal_ex(reason, YES, YES);
+    __sync_lock_release(&g_springboard_session_closing);
+}
+
+// Main thread: the last live tweak was turned off and the connection closes.
+static BOOL g_live_tweaks_disconnecting = NO;
+BOOL settings_live_tweaks_disconnecting(void) { return g_live_tweaks_disconnecting; }
+
+static void settings_set_disconnecting(BOOL disconnecting)
+{
+    if (g_live_tweaks_disconnecting == disconnecting) return;
+    g_live_tweaks_disconnecting = disconnecting;
+    settings_notify_package_queue_changed_async();
 }
 
 // The same from the main thread. Another running action owns the connection
@@ -5368,8 +5491,72 @@ static void settings_close_springboard_session_async(const char *reason)
                 settings_release_actions_lock();
             }
         }
-        dispatch_async(dispatch_get_main_queue(), endTask);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            settings_set_disconnecting(NO);
+            endTask();
+        });
     });
+}
+
+NSArray<NSDictionary<NSString *, NSString *> *> *settings_running_live_tweaks(void)
+{
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    NSMutableArray *out = [NSMutableArray array];
+    settings_each_springboard_cleanup_entry(^(const SettingsSpringBoardTweakCleanupEntry *entry) {
+        // Only the ones that need Cyanide open; the others live in SpringBoard.
+        // Gravity Lite has no loop to ask.
+        if (!entry->key || !entry->keepsSpringBoardSession || ![d boolForKey:entry->key]) return;
+        if (entry->isRunning ? entry->isRunning() : settings_tweak_is_applied(entry->key))
+            [out addObject:@{ @"key": entry->key, @"name": @(entry->name) }];
+    });
+    return out;
+}
+
+// Turns off a live tweak that was just disabled, and closes the connection if
+// it was the last one using it.
+static void settings_turn_off_live_tweak(NSString *key)
+{
+    __block void (*requestStop)(void) = NULL;
+    __block bool (*stop)(BOOL) = NULL;
+    settings_each_springboard_cleanup_entry(^(const SettingsSpringBoardTweakCleanupEntry *entry) {
+        if (![entry->key isEqualToString:key]) return;
+        requestStop = entry->requestStop;
+        stop = entry->stop;
+    });
+    if (requestStop) requestStop();
+    settings_mark_tweak_applied(key, NO);
+    settings_notify_package_queue_changed_async();
+    if ([key isEqualToString:kSettingsStatBarEnabled]) settings_end_statbar_background_task_async("StatBar disabled");
+    if (!g_springboard_rc_ready) return;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        @synchronized (settings_rc_lock()) {
+            // Switched on again meanwhile: that apply owns it now.
+            if ([NSUserDefaults.standardUserDefaults boolForKey:key]) {
+                dispatch_async(dispatch_get_main_queue(), ^{ settings_set_disconnecting(NO); });
+                return;
+            }
+            if (g_springboard_rc_ready && stop) stop(NO);
+            // A tick that was under way may have set it again.
+            settings_mark_tweak_applied(key, NO);
+        }
+        settings_wait_disabled_live_loops_stopped();
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (![NSUserDefaults.standardUserDefaults boolForKey:key])
+                settings_close_springboard_session_async("live tweak turned off");
+            else settings_set_disconnecting(NO);
+        });
+    });
+}
+
+void settings_turn_off_running_live_tweak(NSString *key)
+{
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    if (![d boolForKey:key]) return;
+    [d setBool:NO forKey:key];
+    [d synchronize];
+    log_user("[SETTINGS] Turned off a live tweak: %s\n", key.UTF8String);
+    if (g_springboard_rc_ready && !settings_running_live_tweaks().count) settings_set_disconnecting(YES);
+    settings_turn_off_live_tweak(key);
 }
 
 static BOOL settings_apply_lock_screen_duration(long long seconds)
@@ -6746,9 +6933,9 @@ static void settings_start_nsbar_live_loop(void)
                     if (settings_cleanup_in_progress() ||
                         ![d boolForKey:kSettingsNSBarEnabled] ||
                         !g_springboard_rc_ready) break;
-                    ok = nsbar_apply_in_session((NSBarPosition)[d integerForKey:kSettingsNSBarPosition]);
-                    settings_mark_tweak_applied(kSettingsNSBarEnabled,
-                                                ok && [d boolForKey:kSettingsNSBarEnabled]);
+                    ok = nsbar_apply_in_session((NSBarPosition)[d integerForKey:kSettingsNSBarPosition],
+                                                [d boolForKey:kSettingsNSBarTransparent]);
+                    settings_note_live_tick(kSettingsNSBarEnabled, ok);
                 }
                 if (tick == 0 || !ok) {
                     printf("[SETTINGS] NSBar live tick=%lu result=%d\n",
@@ -6792,9 +6979,9 @@ static void settings_apply_nsbar_once_async(const char *reason)
             if (settings_cleanup_in_progress() ||
                 ![d boolForKey:kSettingsNSBarEnabled] ||
                 !g_springboard_rc_ready) return;
-            ok = nsbar_apply_in_session((NSBarPosition)[d integerForKey:kSettingsNSBarPosition]);
-            settings_mark_tweak_applied(kSettingsNSBarEnabled,
-                                        ok && [d boolForKey:kSettingsNSBarEnabled]);
+            ok = nsbar_apply_in_session((NSBarPosition)[d integerForKey:kSettingsNSBarPosition],
+                                                [d boolForKey:kSettingsNSBarTransparent]);
+            settings_note_live_tick(kSettingsNSBarEnabled, ok);
         }
         printf("[SETTINGS] NSBar lifecycle apply%s%s result=%d\n",
                reason ? ": " : "", reason ?: "", ok);
@@ -6845,8 +7032,7 @@ static void settings_start_nicebarlite_live_loop(void)
                         ![d boolForKey:kSettingsNiceBarLiteEnabled] ||
                         !g_springboard_rc_ready) break;
                     ok = settings_apply_nicebarlite_from_defaults_locked(d);
-                    settings_mark_tweak_applied(kSettingsNiceBarLiteEnabled,
-                                                ok && [d boolForKey:kSettingsNiceBarLiteEnabled]);
+                    settings_note_live_tick(kSettingsNiceBarLiteEnabled, ok);
                 }
                 if (tick == 0 || !ok) {
                     printf("[SETTINGS] NiceBar Lite live tick=%lu result=%d\n",
@@ -6892,8 +7078,7 @@ static void settings_apply_nicebarlite_once_async(const char *reason)
                 ![d boolForKey:kSettingsNiceBarLiteEnabled] ||
                 !g_springboard_rc_ready) return;
             ok = settings_apply_nicebarlite_from_defaults_locked(d);
-            settings_mark_tweak_applied(kSettingsNiceBarLiteEnabled,
-                                        ok && [d boolForKey:kSettingsNiceBarLiteEnabled]);
+            settings_note_live_tick(kSettingsNiceBarLiteEnabled, ok);
         }
         printf("[SETTINGS] NiceBar Lite lifecycle apply%s%s result=%d\n",
                reason ? ": " : "", reason ?: "", ok);
@@ -7044,269 +7229,6 @@ static void settings_start_axonlite_live_loop(void)
             __sync_lock_release(&g_axonlite_live_running);
         }
     });
-}
-
-static void settings_start_themer_live_loop(void)
-{
-    if (ios27_unavailable_key(kSettingsThemerEnabled)) return;
-    if (!settings_device_supported()) return;
-    if (settings_cleanup_in_progress()) return;
-
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-    if (!settings_icon_theme_live_repair_enabled(d)) return;
-    if (!g_springboard_rc_ready) return;
-    if (settings_themer_dynamic_updates_blocked_by_stage(d)) {
-        settings_note_themer_stage_conflict(YES);
-        return;
-    }
-
-    if (__sync_lock_test_and_set(&g_themer_live_running, 1)) {
-        if (g_themer_live_stop_requested) {
-            __sync_lock_test_and_set(&g_themer_live_restart_pending, 1);
-            printf("[SETTINGS] Themer dynamic live loop still stopping; restart queued\n");
-            return;
-        }
-        static volatile int loggedAlready = 0;
-        if (__sync_bool_compare_and_swap(&loggedAlready, 0, 1)) {
-            printf("[SETTINGS] Themer dynamic live loop already running\n");
-        }
-        return;
-    }
-
-    if (settings_cleanup_in_progress()) {
-        __sync_lock_release(&g_themer_live_running);
-        return;
-    }
-
-    g_themer_live_stop_requested = 0;
-    __sync_lock_release(&g_themer_live_restart_pending);
-    dispatch_async(dispatch_get_global_queue(0, 0), ^{
-        NSUInteger tick = 0;
-        NSUInteger failures = 0;
-        NSInteger iosMajor = [[NSProcessInfo processInfo] operatingSystemVersion].majorVersion;
-        // iOS 26+: page-follow only for SnowBoard Lite (it repairs the
-        // visible page, like the legacy mode); Themer keeps its cached path.
-        BOOL sblPageFollow26 = iosMajor >= 26 && settings_snowboardlite_live_repair_enabled(d);
-        BOOL legacyPageMode = (iosMajor > 0 && iosMajor < 26) || sblPageFollow26;
-        uint64_t fallbackRepaintUS = sblPageFollow26 ? kThemerPageFollowFallback26US
-                                                     : kThemerLegacyFallbackRepaintUS;
-        NSUInteger maxTicks = legacyPageMode
-            ? kThemerLegacyPageMaxTicks
-            : kThemerLiveMaxTicks;
-        uint64_t lastPageToken = 0;   // legacy page-follow: re-theme on page change
-        NSUInteger hotTicks = 0;      // brief burst after a swipe for late-built views
-        NSUInteger idleTicks = 0;     // probes since the last page change
-        BOOL lockedTick = NO;         // last tick skipped because the device is locked
-        uint64_t lastFallbackUS = 0;  // last occasional full repaint (time based)
-
-        printf("[SETTINGS] Themer dynamic live loop started interval=%uus background=%uus sblSlow=%uus/%uus max=%lu iosMajor=%ld pageFollow=%d\n",
-               kThemerLiveIntervalUS,
-               kThemerLiveBackgroundIntervalUS,
-               kThemerSnowBoardLiteSlowIntervalUS,
-               kThemerSnowBoardLiteSlowBackgroundIntervalUS,
-               (unsigned long)maxTicks,
-               (long)iosMajor,
-               legacyPageMode);
-
-        @try {
-            // Start with a sleep so we don't pile a tick on top of the
-            // initial Run apply that just completed.
-            settings_live_loop_sleep_interruptible(0,
-                                                   legacyPageMode ? kThemerLegacyPagePollUS
-                                                                  : settings_themer_live_interval_for_tick(d, tick),
-                                                   &g_themer_live_stop_requested);
-            while (settings_icon_theme_live_repair_enabled(d) &&
-                   !settings_themer_dynamic_updates_blocked_by_stage(d) &&
-                   !settings_cleanup_in_progress() &&
-                   !g_themer_live_stop_requested &&
-                   tick < maxTicks) {
-                bool ok = false;
-                BOOL repairVisibleIcons = settings_themer_live_tick_should_repair_visible(d, tick);
-
-                @synchronized (settings_rc_lock()) {
-                    if (g_themer_live_stop_requested) break;
-                    if (!g_kexploit_done || g_settings_actions_running) {
-                        // Wait for actions to finish before next tick.
-                        ok = true;
-                    } else {
-                        if (!g_springboard_rc_ready) {
-                            printf("[SETTINGS] Themer dynamic loop has no SpringBoard RemoteCall session\n");
-                            failures++;
-                            break;
-                        }
-                        if (legacyPageMode) {
-                            // Cheap page-change poll: only re-theme the visible page
-                            // when the current page changed (a swipe), plus a brief
-                            // burst after and an occasional fallback. Idle ticks just
-                            // read the page token, so a 300ms poll stays light.
-                            // Locked: the Home Screen isn't visible, so don't
-                            // touch SpringBoard at all. Unlock fires a repair
-                            // burst, and the first tick after it probes again.
-                            lockedTick = settings_read_screen_locked() ||
-                                         !settings_read_screen_awake();
-                            if (lockedTick) {
-                                ok = true;
-                            } else {
-                                uint64_t nowUS = clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1000ULL;
-                                uint64_t token = sbcustomizer_current_page_token();
-                                bool pageChanged = (token != lastPageToken);
-                                if (pageChanged) {
-                                    hotTicks = 2; idleTicks = 0;
-                                    // #22 test: shows whether the App Library return counts.
-                                    if (sblPageFollow26 && tick > 0)
-                                        printf("[SETTINGS] SnowBoard Lite page change 0x%llx -> 0x%llx: repainting\n",
-                                               lastPageToken, token);
-                                }
-                                else idleTicks++;
-                                bool fallbackDue = (nowUS - lastFallbackUS) >= fallbackRepaintUS;
-                                // No page (a folder, the App Library): that walks every
-                                // window, so once when it opens is enough.
-                                bool again = token != 0 && (hotTicks > 0 || fallbackDue);
-                                if (pageChanged || tick == 0 || again) {
-                                    ok = themer_repaint_page_in_session(token);
-                                    if (fallbackDue || tick == 0) lastFallbackUS = nowUS;
-                                } else {
-                                    ok = true;
-                                }
-                                if (hotTicks > 0) hotTicks--;
-                                lastPageToken = token;
-                            }
-                        } else if (repairVisibleIcons) {
-                            ok = themer_repaint_visible_theme_views_in_session();
-                        } else {
-                            ok = themer_repaint_dynamic_cached_views_in_session();
-                        }
-                    }
-                }
-
-                if (tick == 0) {
-                    printf("[SETTINGS] Themer dynamic live first tick result=%d\n", ok);
-                }
-                failures = ok ? 0 : failures + 1;
-
-                tick++;
-                if (!settings_icon_theme_live_repair_enabled(d) ||
-                    settings_themer_dynamic_updates_blocked_by_stage(d) ||
-                    g_themer_live_stop_requested ||
-                    tick >= maxTicks) break;
-
-                useconds_t intervalUS;
-                if (!legacyPageMode) {
-                    intervalUS = settings_themer_live_interval_for_tick(d, tick);
-                } else if (lockedTick) {
-                    intervalUS = kThemerLegacyPageLockedPollUS;
-                } else if (hotTicks == 0 && idleTicks >= kThemerLegacyPageIdleAfterTicks) {
-                    intervalUS = kThemerLegacyPageIdlePollUS;
-                } else {
-                    intervalUS = kThemerLegacyPagePollUS;
-                }
-                settings_live_loop_sleep_interruptible(0, intervalUS,
-                                                       &g_themer_live_stop_requested);
-            }
-        } @finally {
-            if (settings_themer_dynamic_updates_blocked_by_stage(d)) {
-                settings_note_themer_stage_conflict(YES);
-            }
-            printf("[SETTINGS] Themer dynamic live loop exited ticks=%lu enabled=%d failures=%lu stop=%d\n",
-                   (unsigned long)tick,
-                   settings_icon_theme_live_repair_enabled(d),
-                   (unsigned long)failures,
-                   g_themer_live_stop_requested);
-            __sync_lock_release(&g_themer_live_running);
-            // Only restart while the screen is awake: after a sleep the
-            // background detach owns the session and the next wake restarts.
-            if (__sync_lock_test_and_set(&g_themer_live_restart_pending, 0) &&
-                settings_screen_awake_cached() &&
-                !settings_cleanup_in_progress()) {
-                printf("[SETTINGS] Themer dynamic live loop restarting (queued while stopping)\n");
-                settings_start_themer_live_loop();
-            }
-        }
-    });
-}
-
-static void settings_schedule_themer_repair_burst_internal(const char *reason, BOOL force)
-{
-    (void)force;
-    if (!settings_device_supported()) return;
-    if (settings_cleanup_in_progress()) return;
-
-    NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-    if (!settings_icon_theme_live_repair_enabled(d)) return;
-    if (!g_springboard_rc_ready) return;
-    if (settings_themer_dynamic_updates_blocked_by_stage(d)) {
-        settings_note_themer_stage_conflict(force);
-        return;
-    }
-
-    __sync_add_and_fetch(&g_themer_repair_generation, 1);
-    if (__sync_lock_test_and_set(&g_themer_repair_running, 1)) return;
-
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        uint64_t seenGeneration = g_themer_repair_generation;
-        NSUInteger tick = 0;
-        NSUInteger quietTicks = 0;
-
-        printf("[SETTINGS] Themer dynamic repair burst started%s%s\n",
-               reason ? ": " : "", reason ?: "");
-
-        @try {
-            while (settings_icon_theme_live_repair_enabled(d) &&
-                   !settings_themer_dynamic_updates_blocked_by_stage(d) &&
-                   !settings_cleanup_in_progress() &&
-                   !g_themer_live_stop_requested &&
-                   tick < 8) {   // hard cap; quietTicks >= 2 normally ends it
-                settings_live_loop_sleep_interruptible(0,
-                                                       tick == 0
-                                                           ? kThemerRepairInitialDelayUS
-                                                           : kThemerRepairIntervalUS,
-                                                       &g_themer_live_stop_requested);
-                if (g_themer_live_stop_requested) break;
-
-                bool ok = false;
-                BOOL deferredForActions = NO;
-                @synchronized (settings_rc_lock()) {
-                    if (!g_springboard_rc_ready || !g_kexploit_done ||
-                        g_settings_actions_running) {
-                        ok = true;
-                        deferredForActions = (g_settings_actions_running != 0);
-                    } else {
-                        ok = themer_repaint_page_in_session(sbcustomizer_current_page_token());
-                    }
-                }
-
-                tick++;
-                uint64_t currentGeneration = g_themer_repair_generation;
-                if (currentGeneration != seenGeneration) {
-                    seenGeneration = currentGeneration;
-                    quietTicks = 0;
-                } else if (!deferredForActions) {
-                    // A tick that never repainted (actions held the lock) is
-                    // not evidence the icons are settled.
-                    quietTicks++;
-                    if (quietTicks >= 2) break;
-                }
-
-                if (tick == 1) {
-                    printf("[SETTINGS] Themer dynamic repair first repaint=%d\n", ok);
-                }
-            }
-        } @finally {
-            printf("[SETTINGS] Themer dynamic repair burst exited ticks=%lu\n",
-                   (unsigned long)tick);
-            __sync_lock_release(&g_themer_repair_running);
-        }
-    });
-}
-
-static void settings_schedule_themer_repair_burst(const char *reason)
-{
-    settings_schedule_themer_repair_burst_internal(reason, YES);
-}
-
-static void settings_schedule_themer_quiet_repair_burst(const char *reason)
-{
-    settings_schedule_themer_repair_burst_internal(reason, NO);
 }
 
 static void settings_apply_axonlite_once_async(const char *reason)
@@ -7845,6 +7767,7 @@ static void settings_arm_terminus_live_duo_session(void)
 // front of it.
 void settings_application_will_resign_active(void)
 {
+    excport_note_app_transition();
     g_terminus_app_inactive = 1;
     settings_terminus_live_pump_refresh();
 }
@@ -7912,17 +7835,12 @@ void settings_application_did_enter_background(void)
     settings_terminus_close_for_background();
 
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-    BOOL themerLiveNeeded =
-        !settings_themer_dynamic_updates_blocked_by_stage(d) &&
-        ((settings_themer_live_repair_enabled(d) && g_springboard_rc_ready) ||
-         (settings_snowboardlite_live_repair_enabled(d) && g_springboard_rc_ready));
     BOOL anyLiveLoopNeeded =
         ([d boolForKey:kSettingsAxonLiteEnabled]    && g_springboard_rc_ready) ||
         ([d boolForKey:kSettingsStatBarEnabled]     && g_springboard_rc_ready) ||
         ([d boolForKey:kSettingsNSBarEnabled]       && g_springboard_rc_ready) ||
         ([d boolForKey:kSettingsNiceBarLiteEnabled] && g_springboard_rc_ready) ||
         ([d boolForKey:kSettingsGravityLiteEnabled] && g_springboard_rc_ready) ||
-        themerLiveNeeded ||
         settings_labels_running() ||   // iOS 17 Hide Labels loop needs the app kept alive
         settings_quickloader_running() ||
         settings_repotweaks_running();
@@ -7988,7 +7906,6 @@ void settings_application_will_enter_foreground(void)
     (void)settings_refresh_screen_awake_state("will enter foreground");
     (void)settings_refresh_screen_lock_state("will enter foreground");
     settings_sync_fastlockx_lite_for_screen_state_async("will enter foreground");
-    settings_start_themer_live_loop();
 }
 
 // Set system-wide Location Services: desired 1 = on, 0 = off, -1 = toggle.
@@ -8369,7 +8286,8 @@ void settings_unlock_filesystem_async(BOOL allowFullExploit,
             }
             @synchronized (settings_rc_lock()) {
                 if (!settings_ensure_springboard_remote_call_locked()) {
-                    message = @"SpringBoard could not be reached.";
+                    message = settings_springboard_session_failure_message(
+                        @"SpringBoard could not be reached.");
                     return;
                 }
                 int sbx = session_file_access_in_session();
@@ -8826,7 +8744,10 @@ void settings_springboard_tool_async(const char *tag, BOOL (^work)(void),
     if (!settings_device_supported()) { finish(NO, settings_unsupported_message()); return; }
     if (settings_springboard_session_blocked()) { finish(NO, settings_springboard_unsupported_message()); return; }
     // One connection per launch: don't offer a kernel run that can't help.
-    if (terminus_backend_needs_reopen()) { finish(NO, kSettingsRunNeedsReopenMessage); return; }
+    if (terminus_backend_needs_reopen()) {
+        finish(NO, settings_springboard_session_failure_message(kSettingsRunNeedsReopenMessage));
+        return;
+    }
     NSString *owner = [NSString stringWithUTF8String:tag ?: "Tool"];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         if (!settings_try_claim_actions_lock(owner.UTF8String, "[LARA] Another action is already running.")) {
@@ -8848,7 +8769,8 @@ void settings_springboard_tool_async(const char *tag, BOOL (^work)(void),
             }
             @synchronized (settings_rc_lock()) {
                 if (!settings_ensure_springboard_remote_call_locked()) {
-                    message = @"SpringBoard could not be reached.";
+                    message = settings_springboard_session_failure_message(
+                        @"SpringBoard could not be reached.");
                     return;
                 }
                 @try {
@@ -9182,7 +9104,8 @@ void settings_battery_info_async(BOOL allowFullExploit,
                         @synchronized (settings_rc_lock()) {
                             BOOL opened = !g_springboard_rc_ready;
                             if (!settings_ensure_springboard_remote_call_locked()) {
-                                message = @"SpringBoard could not be reached.";
+                                message = settings_springboard_session_failure_message(
+                                    @"SpringBoard could not be reached.");
                             } else {
                                 battery = settings_battery_props_springboard_locked();
                                 if (!battery) message = @"The battery information could not be read. Check the log.";
@@ -9439,7 +9362,6 @@ void settings_application_did_become_active(void)
     (void)settings_refresh_screen_awake_state("became active");
     (void)settings_refresh_screen_lock_state("became active");
     settings_sync_fastlockx_lite_for_screen_state_async("became active");
-    settings_start_themer_live_loop();
 }
 
 static BOOL settings_key_is_sbc(NSString *key)
@@ -9510,7 +9432,8 @@ static BOOL settings_key_is_statbar(NSString *key)
 static BOOL settings_key_is_nsbar(NSString *key)
 {
     return [key isEqualToString:kSettingsNSBarEnabled] ||
-           [key isEqualToString:kSettingsNSBarPosition];
+           [key isEqualToString:kSettingsNSBarPosition] ||
+           [key isEqualToString:kSettingsNSBarTransparent];
 }
 
 static BOOL settings_key_is_nicebarlite(NSString *key)
@@ -9521,7 +9444,8 @@ static BOOL settings_key_is_nicebarlite(NSString *key)
         [key isEqualToString:kSettingsNiceBarLiteLayoutBottomSideInset] ||
         [key isEqualToString:kSettingsNiceBarLiteLayoutTopY] ||
         [key isEqualToString:kSettingsNiceBarLiteLayoutBottomY] ||
-        [key isEqualToString:kSettingsNiceBarLiteLayoutCenterX]) {
+        [key isEqualToString:kSettingsNiceBarLiteLayoutCenterX] ||
+        [key isEqualToString:kSettingsNiceBarLiteBackgroundOpacity]) {
         return YES;
     }
     for (NSInteger i = 0; i < NiceBarLiteSlotCount; i++) {
@@ -9531,7 +9455,9 @@ static BOOL settings_key_is_nicebarlite(NSString *key)
             [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotTimePrefix, i)] ||
             [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotWeatherPrefix, i)] ||
             [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotWeatherLanguagePrefix, i)] ||
-            [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotSystemLanguagePrefix, i)]) {
+            [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotSystemLanguagePrefix, i)] ||
+            [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, i)] ||
+            [key isEqualToString:settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, i)]) {
             return YES;
         }
     }
@@ -9573,6 +9499,22 @@ static bool settings_apply_cylinder(NSUserDefaults *d)
 {
     bool ok = cylinder_apply_in_session([d stringForKey:kSettingsCylinderEffect]);
     settings_mark_tweak_applied(kSettingsCylinderEnabled, ok && [d boolForKey:kSettingsCylinderEnabled]);
+    return ok;
+}
+
+static bool settings_apply_circleicons(NSUserDefaults *d)
+{
+    bool ok = circleicons_apply_in_session([d integerForKey:kSettingsCircleIconsRoundness]);
+    settings_mark_tweak_applied(kSettingsCircleIconsEnabled, ok && [d boolForKey:kSettingsCircleIconsEnabled]);
+    return ok;
+}
+
+// After icons were resized, themed or built anew.
+static bool settings_refit_circleicons(NSUserDefaults *d)
+{
+    if (![d boolForKey:kSettingsCircleIconsEnabled] || !settings_tweak_is_applied(kSettingsCircleIconsEnabled)) return true;
+    bool ok = settings_apply_circleicons(d);
+    printf("[SETTINGS] Circle Icons fitted again result=%d\n", ok);
     return ok;
 }
 
@@ -10222,6 +10164,23 @@ static void settings_schedule_live_apply_for_key(NSString *key)
         return;
     }
 
+    if ([key isEqualToString:kSettingsCircleIconsEnabled] || [key isEqualToString:kSettingsCircleIconsRoundness]) {
+        // Off, or changed: not what SpringBoard has now.
+        settings_mark_tweak_applied(kSettingsCircleIconsEnabled, NO);
+        settings_notify_package_queue_changed_async();
+        if (!g_springboard_rc_ready) return;
+        dispatch_async(dispatch_get_global_queue(0, 0), ^{
+            @synchronized (settings_rc_lock()) {
+                if (settings_cleanup_in_progress() || !g_springboard_rc_ready) return;
+                const BOOL on = [d boolForKey:kSettingsCircleIconsEnabled];
+                bool ok = on ? settings_apply_circleicons(d) : settings_stop_circleicons_registered(NO);
+                printf("[SETTINGS] live Circle Icons %s result=%d\n", on ? "apply" : "stop", ok);
+            }
+            settings_notify_package_queue_changed_async();
+        });
+        return;
+    }
+
     if (settings_key_is_carrieralias(key)) {
         if ([d boolForKey:kSettingsCarrierAliasEnabled] && g_springboard_rc_ready) {
             dispatch_async(dispatch_get_global_queue(0, 0), ^{
@@ -10346,16 +10305,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
         if ([d boolForKey:kSettingsNSBarEnabled] && g_springboard_rc_ready) {
             settings_apply_nsbar_once_async("live settings");
         } else if (![d boolForKey:kSettingsNSBarEnabled]) {
-            g_nsbar_live_stop_requested = 1;
-            settings_mark_tweak_applied(kSettingsNSBarEnabled, NO);
-            settings_notify_package_queue_changed_async();
-            if (g_springboard_rc_ready) {
-                dispatch_async(dispatch_get_global_queue(0, 0), ^{
-                    @synchronized (settings_rc_lock()) {
-                        if (g_springboard_rc_ready) nsbar_stop_in_session();
-                    }
-                });
-            }
+            settings_turn_off_live_tweak(kSettingsNSBarEnabled);
         }
         return;
     }
@@ -10368,16 +10318,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
         if ([d boolForKey:kSettingsNiceBarLiteEnabled] && g_springboard_rc_ready) {
             settings_apply_nicebarlite_once_async("live settings");
         } else if (![d boolForKey:kSettingsNiceBarLiteEnabled]) {
-            g_nicebarlite_live_stop_requested = 1;
-            settings_mark_tweak_applied(kSettingsNiceBarLiteEnabled, NO);
-            settings_notify_package_queue_changed_async();
-            if (g_springboard_rc_ready) {
-                dispatch_async(dispatch_get_global_queue(0, 0), ^{
-                    @synchronized (settings_rc_lock()) {
-                        if (g_springboard_rc_ready) nicebarlite_stop_in_session();
-                    }
-                });
-            }
+            settings_turn_off_live_tweak(kSettingsNiceBarLiteEnabled);
         }
         return;
     }
@@ -10431,15 +10372,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
             });
         } else if (![d boolForKey:kSettingsGravityLiteEnabled]) {
             __sync_lock_test_and_set(&g_gravitylite_background_armed, 0);
-            settings_mark_tweak_applied(kSettingsGravityLiteEnabled, NO);
-            settings_notify_package_queue_changed_async();
-            if (g_springboard_rc_ready) {
-                dispatch_async(dispatch_get_global_queue(0, 0), ^{
-                    @synchronized (settings_rc_lock()) {
-                        if (g_springboard_rc_ready) gravitylite_stop_in_session();
-                    }
-                });
-            }
+            settings_turn_off_live_tweak(kSettingsGravityLiteEnabled);
         }
         return;
     }
@@ -10472,16 +10405,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
                 settings_notify_package_queue_changed_async();
             });
         } else if (![d boolForKey:kSettingsAxonLiteEnabled]) {
-            g_axonlite_live_stop_requested = 1;
-            settings_mark_tweak_applied(kSettingsAxonLiteEnabled, NO);
-            settings_notify_package_queue_changed_async();
-            if (g_springboard_rc_ready) {
-                dispatch_async(dispatch_get_global_queue(0, 0), ^{
-                    @synchronized (settings_rc_lock()) {
-                        if (g_springboard_rc_ready) axonlite_stop_in_session();
-                    }
-                });
-            }
+            settings_turn_off_live_tweak(kSettingsAxonLiteEnabled);
         }
         return;
     }
@@ -10504,17 +10428,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
                 settings_notify_package_queue_changed_async();
             });
         } else if (![d boolForKey:kSettingsStatBarEnabled]) {
-            g_statbar_live_stop_requested = 1;
-            settings_mark_tweak_applied(kSettingsStatBarEnabled, NO);
-            settings_notify_package_queue_changed_async();
-            settings_end_statbar_background_task_async("StatBar disabled");
-            if (g_springboard_rc_ready) {
-                dispatch_async(dispatch_get_global_queue(0, 0), ^{
-                    @synchronized (settings_rc_lock()) {
-                        if (g_springboard_rc_ready) statbar_stop_in_session();
-                    }
-                });
-            }
+            settings_turn_off_live_tweak(kSettingsStatBarEnabled);
         }
     }
 
@@ -10612,16 +10526,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
             });
         } else if (![d boolForKey:kSettingsGravityLiteEnabled]) {
             __sync_lock_test_and_set(&g_gravitylite_background_armed, 0);
-            settings_stop_gravity_motion();
-            settings_mark_tweak_applied(kSettingsGravityLiteEnabled, NO);
-            settings_notify_package_queue_changed_async();
-            if (g_springboard_rc_ready) {
-                dispatch_async(dispatch_get_global_queue(0, 0), ^{
-                    @synchronized (settings_rc_lock()) {
-                        if (g_springboard_rc_ready) gravitylite_stop_in_session();
-                    }
-                });
-            }
+            settings_turn_off_live_tweak(kSettingsGravityLiteEnabled);
         }
         return;
     }
@@ -10666,6 +10571,7 @@ static void settings_schedule_live_apply_for_key(NSString *key)
             settings_mark_tweak_applied(kSettingsSBCEnabled,
                                         ok && [d boolForKey:kSettingsSBCEnabled]);
             printf("[SETTINGS] live SBC apply result=%d\n", ok);
+            settings_refit_circleicons(d);
             settings_refit_cylinder(d);
             log_user("%s SBCustomizer settings %s live through SpringBoard.\n",
                      ok ? "[OK]" : "[WARN]",
@@ -10740,6 +10646,7 @@ void settings_register_defaults(void)
 
         kSettingsNSBarEnabled: @NO,
         kSettingsNSBarPosition: @(NSBarPositionTopLeft),
+        kSettingsNSBarTransparent: @NO,
 
         kSettingsNiceBarLiteEnabled: @NO,
         kSettingsNiceBarLiteCelsius: @YES,
@@ -10748,6 +10655,17 @@ void settings_register_defaults(void)
         kSettingsNiceBarLiteLayoutTopY: @0,
         kSettingsNiceBarLiteLayoutBottomY: @0,
         kSettingsNiceBarLiteLayoutCenterX: @0,
+        kSettingsNiceBarLiteBackgroundOpacity: @92,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, NiceBarLiteSlotTopLeft): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, NiceBarLiteSlotTopRight): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, NiceBarLiteSlotBottomLeft): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, NiceBarLiteSlotBottomCenter): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, NiceBarLiteSlotBottomRight): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, NiceBarLiteSlotTopLeft): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, NiceBarLiteSlotTopRight): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, NiceBarLiteSlotBottomLeft): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, NiceBarLiteSlotBottomCenter): @0,
+        settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, NiceBarLiteSlotBottomRight): @0,
         settings_nicebar_key(kSettingsNiceBarLiteSlotKindPrefix, NiceBarLiteSlotTopLeft): @(NiceBarLiteContentTimeFormat),
         settings_nicebar_key(kSettingsNiceBarLiteSlotKindPrefix, NiceBarLiteSlotTopRight): @(NiceBarLiteContentSystem),
         settings_nicebar_key(kSettingsNiceBarLiteSlotKindPrefix, NiceBarLiteSlotBottomLeft): @(NiceBarLiteContentSystem),
@@ -10819,6 +10737,8 @@ void settings_register_defaults(void)
         kSettingsCarrierAliasEnabled: @NO,
         kSettingsCarrierAliasRules: @[],
         kSettingsCylinderEnabled: @NO,
+        kSettingsCircleIconsEnabled: @NO,
+        kSettingsCircleIconsRoundness: @(CIRCLE_ICONS_ROUNDNESS_MAX),
         kSettingsCylinderEffect: @"Cube",
         kSettingsSwitcherAutoCloseBundles: @"",
         kSettingsInstallRightAway: @YES,
@@ -10880,8 +10800,8 @@ void settings_register_defaults(void)
     }
     {
         BOOL changed = NO;
-        NSArray<NSString *> *inDevKeys = @[
-        ];
+        // Still on from an earlier version.
+        NSArray<NSString *> *inDevKeys = ios27_retired_keys();
         if ([defaults boolForKey:kSettingsExperimentalTweaksEnabled]) {
             [defaults setBool:NO forKey:kSettingsExperimentalTweaksEnabled];
             changed = YES;
@@ -11029,8 +10949,16 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             NSSet<NSString *> *carPlayOnlyKeys = pendingOnly ? settings_run_only_keys() : nil;
             BOOL runCarPlaySiri = [carPlayOnlyKeys containsObject:kSettingsCarPlayWithoutSiriEnabled] &&
                                   !ios27_unavailable_key(kSettingsCarPlayWithoutSiriEnabled);
+            // iOS 27: one connection per launch, to one process. A run for
+            // CarPlay or Powercuff alone leaves SpringBoard's leftovers for
+            // later, even if a SpringBoard live tweak is still enabled.
+            BOOL oneConnection = TerminusDuoRemoteCallSupported() || TerminusA13LegacyDevice();
+            BOOL processOnlyRun = settings_run_is_process_only(oneConnection,
+                                                               runCarPlaySiri,
+                                                               carPlayOnlyKeys);
             BOOL forceSpringBoardRefresh = (runPowercuff || runCarPlaySiri) &&
-                                           settings_has_persistent_springboard_remote_call_user();
+                                           settings_has_persistent_springboard_remote_call_user() &&
+                                           !processOnlyRun;
             BOOL springBoardPendingOnly = pendingOnly && !forceSpringBoardRefresh;
             BOOL statBarEnabled = [d boolForKey:kSettingsStatBarEnabled];
             BOOL nsBarEnabled = [d boolForKey:kSettingsNSBarEnabled];
@@ -11039,8 +10967,6 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             BOOL appSwitcherGridEnabled = [d boolForKey:kSettingsAppSwitcherGridEnabled];
             BOOL floatingDockEnabled = [d boolForKey:kSettingsFloatingDockEnabled];
             BOOL lockedPreviewsEnabled = [d boolForKey:kSettingsLockedPreviewsEnabled];
-            BOOL themerEnabled = [d boolForKey:kSettingsThemerEnabled];
-            BOOL snowboardLiteEnabled = [d boolForKey:kSettingsSnowBoardLiteEnabled];
             BOOL layoutExtrasEnabled = [d boolForKey:kSettingsLayoutExtrasEnabled];
             BOOL stageStripEnabled = settings_stagestrip_install_allowed() && [d boolForKey:kSettingsStageStripEnabled];
             BOOL gravityLiteEnabled = [d boolForKey:kSettingsGravityLiteEnabled];
@@ -11057,6 +10983,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             BOOL runAutoClose = settings_enabled_tweak_should_run(d, kSettingsSwitcherAutoCloseEnabled, springBoardPendingOnly);
             BOOL runCarrierAlias = settings_enabled_tweak_should_run(d, kSettingsCarrierAliasEnabled, springBoardPendingOnly);
             BOOL runCylinder = settings_enabled_tweak_should_run(d, kSettingsCylinderEnabled, springBoardPendingOnly);
+            BOOL runCircleIcons = settings_enabled_tweak_should_run(d, kSettingsCircleIconsEnabled, springBoardPendingOnly);
             BOOL runThemer = settings_enabled_tweak_should_run(d, kSettingsThemerEnabled, springBoardPendingOnly);
             BOOL runSnowBoardLite = settings_enabled_tweak_should_run(d, kSettingsSnowBoardLiteEnabled, springBoardPendingOnly);
             BOOL runLiveWP = settings_enabled_tweak_should_run(d, kSettingsLiveWPEnabled, springBoardPendingOnly);
@@ -11076,10 +11003,6 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             BOOL runQuickLoader = settings_enabled_tweak_should_run(d, kSettingsQuickLoaderEnabled, springBoardPendingOnly) &&
                                   (repoSourcesOn || !quickloader_is_driven_by_repo_tweak());
             BOOL runRepoTweaks = repoSourcesOn && settings_enabled_tweak_should_run(d, kSettingsRepoTweaksEnabled, springBoardPendingOnly);
-            BOOL stagePausesThemerLive = settings_themer_dynamic_updates_blocked_by_stage(d);
-            if (stagePausesThemerLive) {
-                settings_note_themer_stage_conflict(YES);
-            }
             // SpringBoard Tools' saved look, with the tweaks (when that's on and
             // something isn't Apple's).
             BOOL runSBTools = settings_enabled_tweak_should_run(d, kSettingsSBToolsWithTweaks, springBoardPendingOnly) &&
@@ -11087,12 +11010,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             BOOL cleanupDisabledSpringBoardTweaks = settings_disabled_applied_springboard_cleanup_needed(d);
             NSSet<NSString *> *scopedKeys = pendingOnly ? settings_run_only_keys() : nil;
             BOOL undoDarkTweaks = settings_dark_tweaks_undo_needed(d, scopedKeys);
-            // iOS 27: one connection per launch, to one process. A run for
-            // CarPlay or Powercuff alone leaves SpringBoard's leftovers for later.
-            BOOL oneConnection = TerminusDuoRemoteCallSupported() || TerminusA13LegacyDevice();
-            if (oneConnection &&
-                (runCarPlaySiri ||
-                 [scopedKeys isEqualToSet:[NSSet setWithObject:kSettingsPowercuffEnabled]])) {
+            if (processOnlyRun) {
                 relockPreviews = NO;
                 restoreLayoutExtras = NO;
                 cleanupDisabledSpringBoardTweaks = NO;
@@ -11100,7 +11018,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                 forceSpringBoardRefresh = NO;
                 if (runCarPlaySiri) resetPowercuff = NO;
             }
-            BOOL needsSpringBoardWork = runSBTools || runSBC || runDarkTweaks || runStatBar || runNSBar || runNiceBarLite || runAxonLite || runGravityLite || runLayoutExtras || restoreLayoutExtras || runAppSwitcherGrid || runFloatingDock || runLockedPreviews || relockPreviews || runAutoClose || runCylinder || runCarrierAlias || runThemer || runSnowBoardLite || runLiveWP || runStageStrip || runFastLockXLite || runQuickLoader || runRepoTweaks || cleanupDisabledSpringBoardTweaks || undoDarkTweaks;
+            BOOL needsSpringBoardWork = runSBTools || runSBC || runDarkTweaks || runStatBar || runNSBar || runNiceBarLite || runAxonLite || runGravityLite || runLayoutExtras || restoreLayoutExtras || runAppSwitcherGrid || runFloatingDock || runLockedPreviews || relockPreviews || runAutoClose || runCylinder || runCircleIcons || runCarrierAlias || runThemer || runSnowBoardLite || runLiveWP || runStageStrip || runFastLockXLite || runQuickLoader || runRepoTweaks || cleanupDisabledSpringBoardTweaks || undoDarkTweaks;
             BOOL needsSpringBoard = needsSpringBoardWork || forceSpringBoardRefresh;
             if (oneConnection && needsSpringBoard && runPowercuff && !settings_tweak_needs_apply(kSettingsPowercuffEnabled)) {
                 runPowercuff = NO;   // a full run; it's still in effect
@@ -11145,6 +11063,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             if (runAutoClose) total++;
             if (runCarrierAlias) total++;
             if (runCylinder) total++;
+            if (runCircleIcons) total++;
             if (runStageStrip) total++;
             if (runFastLockXLite) total++;
             if (runQuickLoader) total++;
@@ -11169,6 +11088,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             if (runAutoClose) [enabledTweaks addObject:@"switcher-autoclose"];
             if (runCarrierAlias) [enabledTweaks addObject:@"carrier-alias"];
             if (runCylinder) [enabledTweaks addObject:@"cylinder"];
+            if (runCircleIcons) [enabledTweaks addObject:@"circle icons"];
             if (runGravityLite) [enabledTweaks addObject:[NSString stringWithFormat:@"gravity(%ld%%)", (long)[d integerForKey:kSettingsGravityLiteMagnitudePct]]];
             if (runCarPlaySiri) [enabledTweaks addObject:@"carplay-without-siri"];
             if (runPowercuff) [enabledTweaks addObject:[NSString stringWithFormat:@"power(%@)", [d stringForKey:kSettingsPowercuffLevel] ?: @"nominal"]];
@@ -11196,9 +11116,14 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                 if (!nsBarEnabled) g_nsbar_live_stop_requested = 1;
                 if (!niceBarLiteEnabled) g_nicebarlite_live_stop_requested = 1;
                 if (!axonLiteEnabled) g_axonlite_live_stop_requested = 1;
-                if (!themerEnabled && !snowboardLiteEnabled) g_themer_live_stop_requested = 1;
                 if (!gravityLiteEnabled) settings_request_gravitylite_stop();
                 if (!stageStripEnabled) settings_request_stagestrip_stop();
+                // Turning off the last live tweak can leave nothing to run, but
+                // not an open connection: SpringBoard would hang in it.
+                settings_wait_disabled_live_loops_stopped();
+                @synchronized (settings_rc_lock()) {
+                    settings_close_springboard_session_locked("nothing left to run");
+                }
                 log_user("[DONE] No pending runtime changes to apply.\n");
                 runSucceeded = YES;
                 runCompletionMessage = @"Done. No pending runtime changes to apply.";
@@ -11219,14 +11144,16 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
             // Before the kernel stage: nobody should wait for a run that ends here.
             if (needsSpringBoard && !TerminusDuoGeneralSessionActive() &&
                 terminus_backend_needs_reopen()) {
-                runCompletionMessage = kSettingsRunNeedsReopenMessage;
+                runCompletionMessage = settings_springboard_session_failure_message(
+                    kSettingsRunNeedsReopenMessage);
                 log_user("[RUN] %s\n", runCompletionMessage.UTF8String);
                 return;
             }
             if ((runCarPlaySiri || runPowercuff || resetPowercuff) &&
                 (terminus_backend_needs_reopen() ||
                  (TerminusDuoRemoteCallSupported() && TerminusDuoGeneralSessionActive()))) {
-                runCompletionMessage = kSettingsRunNeedsReopenMessage;
+                runCompletionMessage = settings_springboard_session_failure_message(
+                    kSettingsRunNeedsReopenMessage);
                 log_user("[RUN] %s\n", runCompletionMessage.UTF8String);
                 return;
             }
@@ -11236,6 +11163,8 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                 if (!settings_ensure_kexploit()) {
                     if (terminus_backend_kaslr_restart_required()) {
                         runCompletionMessage = kSettingsRunKASLRFailedMessage;
+                    } else if (terminus_backend_build_not_ready()) {
+                        runCompletionMessage = kSettingsRunBuildNotReadyMessage;
                     } else {
                         runCompletionMessage = terminus_backend_needs_restart()
                             ? kSettingsRunNeedsRestartMessage : kSettingsRunKRWFailedMessage;
@@ -11244,6 +11173,11 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                     return;
                 }
                 log_user("[OK] Kernel r/w armed — injection staged.\n");
+                if (g_settings_termination_cleanup_started) {
+                    runCompletionMessage = kSettingsRunClosedMessage;
+                    log_user("[RUN] %s\n", runCompletionMessage.UTF8String);
+                    return;
+                }
             } else if (skipKernelForVPhoneSpringBoardOnly) {
                 log_user("[VPHONE] SpringBoard-only run — using the vphone bridge without app-side kernel primitives.\n");
             }
@@ -11722,11 +11656,12 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                     NSString *sessionLost = nil;
                     settings_progress(&step, total, "Opening SpringBoard injection channel");
                     if (!settings_ensure_springboard_remote_call_locked()) {
-                        runCompletionMessage = terminus_backend_needs_reopen()
-                            ? kSettingsRunNeedsReopenMessage
-                            : terminus_backend_needs_restart()
-                            ? kSettingsRunNeedsRestartMessage
-                            : @"Failed: could not open the SpringBoard control session. Please try installing tweaks again.";
+                        runCompletionMessage = settings_springboard_session_failure_message(
+                            terminus_backend_needs_reopen()
+                                ? kSettingsRunNeedsReopenMessage
+                                : terminus_backend_needs_restart()
+                                ? kSettingsRunNeedsRestartMessage
+                                : @"Failed: could not open the SpringBoard control session. Please try installing tweaks again.");
                         log_user("[RUN] %s\n", runCompletionMessage.UTF8String);
                         return;
                     }
@@ -11788,9 +11723,6 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                                  ok ? "[OK]" : "[WARN]",
                                  ok ? "applied" : "did not apply cleanly");
                         if (!ok) [runWarnings addObject:@"Icon Theme Engine"];
-                        if (ok) {
-                            settings_start_themer_live_loop();
-                        }
                     }
 
                     if ((sessionLost = settings_run_session_lost_locked())) {
@@ -11807,10 +11739,6 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                                  ok ? "[OK]" : "[WARN]",
                                  ok ? "theme applied" : "did not apply cleanly");
                         if (!ok) [runWarnings addObject:@"SnowBoard Lite"];
-                        if (ok && !settings_themer_live_repair_enabled(d)) {
-                            log_user("[SBL] Live repair is enabled; Cyanide will keep the SpringBoard channel open so repair ticks reuse it.\n");
-                            settings_start_themer_live_loop();
-                        }
                     }
 
                     if ((sessionLost = settings_run_session_lost_locked())) {
@@ -11891,7 +11819,8 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                     }
                     if (runNSBar) {
                         settings_progress(&step, total, "Starting NSBar network speed overlay");
-                        bool ok = nsbar_apply_in_session((NSBarPosition)[d integerForKey:kSettingsNSBarPosition]);
+                        bool ok = nsbar_apply_in_session((NSBarPosition)[d integerForKey:kSettingsNSBarPosition],
+                                                [d boolForKey:kSettingsNSBarTransparent]);
                         settings_mark_tweak_applied(kSettingsNSBarEnabled,
                                                     ok && [d boolForKey:kSettingsNSBarEnabled]);
                         printf("[SETTINGS] NSBar result=%d\n", ok);
@@ -12179,9 +12108,6 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                                  (unsigned long long)(r_perf_round_trips() - layoutTrips));
                         settings_mark_tweak_applied(kSettingsLayoutExtrasEnabled, ok);
                         printf("[SETTINGS] Layout extras result=%d\n", ok);
-                        // iOS 26+ rebuilds the icon views, which drops themed images.
-                        if (settings_current_ios_major() >= 26)
-                            settings_schedule_themer_repair_burst("home layout rebuilt");
                         log_user("%s Home Layout Extras %s.\n",
                                  ok ? "[OK]" : "[WARN]",
                                  ok ? "applied to final layout" : "did not apply cleanly");
@@ -12288,6 +12214,21 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                         runCompletionMessage = sessionLost;
                         return;
                     }
+                    // After everything that resizes or themes icons.
+                    if (runCircleIcons) {
+                        settings_progress(&step, total, "Making icons round");
+                        bool ok = settings_apply_circleicons(d);
+                        printf("[SETTINGS] Circle Icons result=%d\n", ok);
+                        if (!ok) [runWarnings addObject:@"Circle Icons"];
+                    } else if ((runSBC || runLayoutExtras || restoreLayoutExtras || runThemer || runSnowBoardLite || runSBTools || runFloatingDock) &&
+                               !settings_refit_circleicons(d)) {
+                        [runWarnings addObject:@"Circle Icons"];
+                    }
+
+                    if ((sessionLost = settings_run_session_lost_locked())) {
+                        runCompletionMessage = sessionLost;
+                        return;
+                    }
                     // After everything that moves icons: Cylinder reads where they
                     // are, and icons that move later get no effect.
                     if (runCylinder) {
@@ -12345,6 +12286,7 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                 stagestrip_start_control_loop();
             }
 
+            if (cleanupDisabledSpringBoardTweaks) settings_wait_disabled_live_loops_stopped();
             if (!settings_has_persistent_springboard_remote_call_user()) {
                 BOOL closedNonLiveRemoteCall = NO;
                 settings_stage_open("SpringBoard channel teardown");
@@ -12357,9 +12299,13 @@ static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *r
                         // so Installer doesn't immediately re-queue a package
                         // that just finished successfully; SpringBoard restart,
                         // manual cleanup, and respring cleanup still clear it.
+                        __sync_lock_test_and_set(&g_springboard_session_closing, 1);
+                        settings_apply_heartbeat_start(@"Stay in Cyanide until it's done.");
                         settings_destroy_springboard_remote_call_locked_internal_ex("non-live run complete",
                                                                                    YES,
                                                                                    YES);
+                        settings_apply_heartbeat_stop();
+                        __sync_lock_release(&g_springboard_session_closing);
                         closedNonLiveRemoteCall = YES;
                     }
                 }
@@ -16888,7 +16834,8 @@ static NSString * const kGlassChoicePrefix = @"GlassChoice.";
                                 settings_destroy_springboard_remote_call_locked_internal_ex(
                                     "Remove Update Notice done", YES, YES);
                         } else {
-                            error = @"The SpringBoard channel couldn't be opened. Nothing was changed.";
+                            error = settings_springboard_session_failure_message(
+                                @"The SpringBoard channel couldn't be opened. Nothing was changed.");
                         }
                     }
                     badgeOk = cy_update_notice_badge_clear(&badgeWasSet, &badgeCleared, &badgeError);
@@ -17372,7 +17319,7 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
         @{ @"key": kSettingsInstallRightAway,   @"title": @"Apply Installer changes right away",
            @"subtitle": @"With saved kernel access, activating or deactivating a tweak in the Installer applies just that tweak at once instead of adding it to the queue. Without kernel access, and for OTA, Hide Home Bar and repo tweaks, the queue works as before." },
         @{ @"key": kSettingsKeepAlive,          @"title": @"Keep app alive in background",
-           @"subtitle": @"Required for app-driven live tweaks to persist while minimized, including StatBar receiving fresh live data." },
+           @"subtitle": @"Lets scripts with timers and longer tasks go on while Cyanide is minimized." },
     ];
     if (ios27_live_tweaks_removed()) {   // no sources there to switch on
         rows = [rows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *row, NSDictionary *_) {
@@ -17734,6 +17681,7 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
         @{ @"kind": @"button",
            @"title": @"Choose Position…",
            @"action": @"nsbar-position" },
+        @{ @"kind": @"toggle", @"key": kSettingsNSBarTransparent, @"title": @"Transparent background" },
     ];
 }
 
@@ -17741,6 +17689,8 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
 {
     return @[
         @{ @"kind": @"nicebar-grid" },
+        @{ @"kind": @"slider", @"key": kSettingsNiceBarLiteBackgroundOpacity,
+           @"title": @"Background opacity", @"min": @0, @"max": @100, @"step": @1, @"unit": @"%", @"default": @92 },
         @{ @"kind": @"info",
            @"title": @"Layout",
            @"subtitle": @"Top and bottom rows move separately. Changes update live while NiceBar Lite is running." },
@@ -17754,6 +17704,7 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
            @"title": @"Bottom Y offset", @"min": @(-40), @"max": @80, @"step": @1, @"unit": @"pt", @"default": @0 },
         @{ @"kind": @"slider", @"key": kSettingsNiceBarLiteLayoutCenterX,
            @"title": @"Center X offset", @"min": @(-120), @"max": @120, @"step": @1, @"unit": @"pt", @"default": @0 },
+        @{ @"kind": @"button", @"title": @"Choose Position…", @"action": @"nicebar-choose-position" },
         @{ @"kind": @"toggle", @"key": kSettingsNiceBarLiteCelsius, @"title": @"Use Celsius" },
         @{ @"kind": @"button", @"title": @"Traffic History", @"action": @"nicebar-traffic-history" },
         @{ @"kind": @"button",
@@ -18122,16 +18073,6 @@ static const NSInteger kPasscodePreviewRow = 1;
     ];
 }
 
-- (NSArray<NSDictionary *> *)floatingDockRows
-{
-    BOOL applied = settings_tweak_is_applied(kSettingsFloatingDockEnabled);
-    return @[
-        @{ @"kind": @"info",
-           @"title": applied ? @"Dock: iPad" : @"Dock: Stock",
-           @"subtitle": @"Turn it off in the Installer to bring the stock Dock back; a respring always does." },
-    ];
-}
-
 - (NSArray<NSDictionary *> *)switcherAutoCloseRows
 {
     NSArray<NSString *> *ids = settings_autoclose_bundles(NSUserDefaults.standardUserDefaults);
@@ -18168,6 +18109,20 @@ static const NSInteger kPasscodePreviewRow = 1;
     return @[
         @{ @"kind": @"info", @"title": cylinder_effect_summary(effect), @"subtitle": @"Plays while you swipe between home screen pages." },
         @{ @"kind": @"button", @"title": @"Choose Effect…", @"action": @"cylinder-pick" },
+    ];
+}
+
+- (NSArray<NSDictionary *> *)circleIconsRows
+{
+    return @[
+        @{ @"kind": @"slider",
+           @"key": kSettingsCircleIconsRoundness,
+           @"title": @"Roundness",
+           @"min": @(CIRCLE_ICONS_ROUNDNESS_MIN),
+           @"max": @(CIRCLE_ICONS_ROUNDNESS_MAX),
+           @"step": @5,
+           @"unit": @"%",
+           @"default": @(CIRCLE_ICONS_ROUNDNESS_MAX) },
     ];
 }
 
@@ -18304,6 +18259,7 @@ static const NSInteger kPasscodePreviewRow = 1;
                                                                        (long)[d integerForKey:kSettingsStatBarRefreshRateSec]]}];
     } else if (section == SectionNSBar) {
         [out addObject:@{@"title": @"Position", @"value": settings_nsbar_position_name([d integerForKey:kSettingsNSBarPosition])}];
+        [out addObject:@{@"title": @"Transparent background", @"value": [d boolForKey:kSettingsNSBarTransparent] ? @"On" : @"Off"}];
     } else if (section == SectionNiceBarLite) {
         for (NSInteger i = 0; i < NiceBarLiteSlotCount; i++) {
             NSInteger kind = [d integerForKey:settings_nicebar_key(kSettingsNiceBarLiteSlotKindPrefix, i)];
@@ -18313,9 +18269,6 @@ static const NSInteger kPasscodePreviewRow = 1;
     } else if (section == SectionAppSwitcherGrid) {
         [out addObject:@{@"title": @"Switcher style",
                          @"value": settings_tweak_is_applied(kSettingsAppSwitcherGridEnabled) ? @"Grid" : @"Stock"}];
-    } else if (section == SectionFloatingDock) {
-        [out addObject:@{@"title": @"Dock",
-                         @"value": settings_tweak_is_applied(kSettingsFloatingDockEnabled) ? @"iPad" : @"Stock"}];
     } else if (section == SectionFastLockXLite) {
         BOOL alwaysOnIntent = [d boolForKey:kSettingsFastLockXLiteEnabled];
         BOOL alwaysOnApplied = settings_tweak_is_applied(kSettingsFastLockXLiteEnabled);
@@ -18358,6 +18311,8 @@ static const NSInteger kPasscodePreviewRow = 1;
         [out addObject:@{@"title": @"Video", @"value": settings_livewp_video_detail()}];
     } else if (section == SectionLocationSim) {
         [out addObject:@{@"title": @"Target", @"value": settings_location_sim_target_summary(d)}];
+    } else if (section == SectionCircleIcons) {
+        [out addObject:@{@"title": @"Roundness", @"value": [NSString stringWithFormat:@"%ld%%", (long)[d integerForKey:kSettingsCircleIconsRoundness]]}];
     } else if (section == SectionGravityLite) {
         [out addObject:@{@"title": @"Dock",         @"value": [d boolForKey:kSettingsGravityLiteDockEnabled] ? @"Included" : @"Home only"}];
         [out addObject:@{@"title": @"Strength",     @"value": [NSString stringWithFormat:@"%ld%%", (long)[d integerForKey:kSettingsGravityLiteMagnitudePct]]}];
@@ -18387,7 +18342,6 @@ static const NSInteger kPasscodePreviewRow = 1;
         case SectionNiceBarLite: return self.nicebarLiteRows;
         case SectionAxonLite:  return self.axonLiteRows;
         case SectionAppSwitcherGrid: return self.appSwitcherGridRows;
-        case SectionFloatingDock: return self.floatingDockRows;
         case SectionFastLockXLite: return settings_fastlockx_lite_install_allowed() ? self.fastLockXLiteRows : @[];
         case SectionGravityLite: return self.gravityLiteRows;
         case SectionLocationSim: return self.locationSimRows;
@@ -18405,6 +18359,7 @@ static const NSInteger kPasscodePreviewRow = 1;
         case SectionSwitcherAutoClose: return self.switcherAutoCloseRows;
         case SectionCarrierAlias: return self.carrierAliasRows;
         case SectionCylinder: return self.cylinderRows;
+        case SectionCircleIcons: return self.circleIconsRows;
         case SectionLiveWP: return self.liveWPRows;
         case SectionQuickLoader: return self.quickLoaderRows;
         case SectionRepoTweaks: return self.repoTweaksRows;
@@ -18432,10 +18387,10 @@ static const NSInteger kPasscodePreviewRow = 1;
 #endif
         @{ @"title": @"Gravity Lite",       @"icon": @"arrow.down.circle.fill",              @"color": [UIColor systemGreenColor],  @"section": @(SectionGravityLite) },
         @{ @"title": @"App Switcher Grid",  @"icon": @"square.grid.2x2.fill",                @"color": [UIColor systemOrangeColor], @"section": @(SectionAppSwitcherGrid) },
-        @{ @"title": @"iPad Dock",          @"icon": @"dock.rectangle",                      @"color": [UIColor systemBlueColor],   @"section": @(SectionFloatingDock) },
         @{ @"title": @"Auto-Close Switcher Cards", @"icon": @"rectangle.stack.badge.minus",  @"color": [UIColor systemRedColor],    @"section": @(SectionSwitcherAutoClose) },
         @{ @"title": @"Carrier Alias",      @"icon": @"simcard.2",                           @"color": [UIColor systemGreenColor],  @"section": @(SectionCarrierAlias) },
         @{ @"title": @"Cylinder",           @"icon": @"cube.transparent",                    @"color": [UIColor systemIndigoColor], @"section": @(SectionCylinder) },
+        @{ @"title": @"Circle Icons",       @"icon": @"circle.grid.3x3.fill",                @"color": [UIColor systemTealColor],   @"section": @(SectionCircleIcons) },
         @{ @"title": @"Location Simulator", @"icon": @"location.fill",                       @"color": [UIColor systemGreenColor],  @"section": @(SectionLocationSim) },
         @{ @"title": @"SnowBoard Lite",     @"icon": @"square.stack.3d.up.fill",             @"color": [UIColor systemCyanColor],   @"section": @(SectionSnowBoardLite) },
         @{ @"title": @"LiveWP",             @"icon": @"play.rectangle.fill",                 @"color": [UIColor systemPurpleColor], @"section": @(SectionLiveWP) },
@@ -18566,6 +18521,13 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     ];
 }
 
+- (BOOL)sectionHasControls:(NSInteger)section
+{
+    for (NSDictionary *row in [self rowsForSection:section])
+        if (![row[@"kind"] isEqual:@"info"]) return YES;
+    return NO;
+}
+
 - (NSArray<NSDictionary *> *)filterBundles:(NSArray<NSDictionary *> *)bundles
 {
     BOOL experimentalOn = settings_experimental_tweaks_enabled();
@@ -18576,7 +18538,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
         if (bundle[@"custom"]) { [out addObject:bundle]; continue; }  // opens a custom screen, no config section
         NSInteger sec = [bundle[@"section"] integerValue];
         if (ios27_removed_section(sec)) continue;
-        if ([self rowsForSection:sec].count > 0) {
+        if ([self sectionHasControls:sec]) {
             [out addObject:bundle];
         }
     }
@@ -18589,7 +18551,7 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     for (NSDictionary *bundle in [self allTweakBundleRows]) {
         if (![bundle[@"indev"] boolValue]) continue;
         NSInteger sec = [bundle[@"section"] integerValue];
-        if ([self rowsForSection:sec].count > 0) {
+        if ([self sectionHasControls:sec]) {
             [out addObject:bundle];
         }
     }
@@ -18762,6 +18724,9 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
         return @"Pages move in 3D while you swipe between them.\n\n"
                @"Run Cyanide after choosing, and keep it open with the screen on until the run finishes. New icons and pages get the effect too; run it again after moving many icons, adding widgets or changing the size of the home screen grid. A respring removes it until the next run.";
     }
+    if (s == SectionCircleIcons) {
+        return CyanideLocalized(@"At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.");
+    }
     if (s == SectionCarrierAlias) {
         return @"Shows your own names for your carriers. A name follows the carrier, not the SIM slot, so it stays right when eSIMs trade places. "
                @"Only the label changes; service and signal are untouched.\n\n"
@@ -18892,9 +18857,6 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     if (s == SectionAppSwitcherGrid) {
         return CyanideLocalized(@"Runtime patch. It changes SpringBoard's app switcher style in memory, writes no system files, and a respring restores stock. Unsupported builds may glitch the app switcher or crash SpringBoard.");
     }
-    if (s == SectionFloatingDock) {
-        return CyanideLocalized(@"SpringBoard's own iPad-style Dock with the App Library button, created in memory for the current SpringBoard session. Writes no system files; it turns on SpringBoard's \"App Library in Dock\" preference while active and off again when you turn the tweak off. Works together with Disable App Library: the App Library is then only in the Dock.\n\nPorted from hxhlb/cyanide (Banana).");
-    }
     if (s == SectionGravityLite) {
         return CyanideLocalized(@"RemoteCall-only core port of Julio Verne's Gravity. Activate applies UIDynamicAnimator gravity, collision, bounce, friction, optional dock physics, and accelerometer steering to SpringBoard icon snapshots right away; there is no Installer package. It can restore the icon layout or fire a manual explosion pulse while the SpringBoard session is active.\n\nNot included in this core port: Activator/Home-button hooks, drag gestures, automatic shake effects, and preference-daemon notifications.");
     }
@@ -18904,11 +18866,10 @@ static BOOL settings_is_mte_hidden_tool(NSDictionary *row)
     if (s == SectionThemer) {
         return CyanideLocalized(@"Legacy icon theme engine settings.\n\n"
                @"Pick a theme before running the icon theme engine.\n\n"
-               @"Compatibility: when Dynamic Stage Lite is enabled, live icon repair is paused to avoid SpringBoard resprings. The selected theme still applies once.\n\n"
                @"Custom themes can be a folder of PNG files named by bundle ID, such as com.apple.mobilesafari.png, or a binary plist mapping bundle IDs to PNG data. Import copies the theme into Cyanide's Documents/Themes folder. Theme Format Guide includes examples and plist exports.");
     }
     if (s == SectionSnowBoardLite) {
-        return CyanideLocalized(@"SnowBoard/IconBundles importer ported from d1y/cyanide-ios. Folder imports are copied into Cyanide's Documents/SnowBoardLite library and applied through the existing icon replacement pipeline.\n\nThe import copies theme assets into Cyanide's local storage so the original theme in Files is not changed.\n\nCompatibility: SnowBoard Lite keeps live icon repair active and reuses the SpringBoard RemoteCall channel between repair ticks. Re-run it after a respring if icons reset.");
+        return CyanideLocalized(@"SnowBoard/IconBundles importer ported from d1y/cyanide-ios. Folder imports are copied into Cyanide's Documents/SnowBoardLite library and applied to your apps' icons.\n\nThe import copies theme assets into Cyanide's local storage so the original theme in Files is not changed.\n\nThe theme is applied once and nothing keeps running. After a respring or after installing new apps, re-apply your tweaks with the arrow at the top of Packages.");
     }
     if (s == SectionLiveWP) {
         return CyanideLocalized(@"Video wallpaper ported from d1y/cyanide-ios. Select an MP4, MOV, or M4V; Cyanide copies it into Documents/LiveWP and plays it in SpringBoard. It keeps running after Cyanide closes until you turn LiveWP off or SpringBoard restarts.");
@@ -19293,7 +19254,6 @@ static NSString *settings_bundle_row_unavailable(NSDictionary *row)
     [d setObject:@"" forKey:kSettingsThemerCustomThemeName];
     if ([d boolForKey:kSettingsThemerEnabled]) {
         [d setBool:NO forKey:kSettingsThemerEnabled];
-        g_themer_live_stop_requested = 1;
     }
     [d synchronize];
     log_user("[THEMER] Cleared selected theme; the icon theme engine is no longer pending activation.\n");
@@ -20890,6 +20850,69 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
     }
 }
 
+- (void)presentNiceBarPositionEditorForSlot:(NSInteger)slot
+{
+    if (slot < 0 || slot >= NiceBarLiteSlotCount) return;
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    NSString *xKey = settings_nicebar_key(kSettingsNiceBarLiteSlotXOffsetPrefix, slot);
+    NSString *yKey = settings_nicebar_key(kSettingsNiceBarLiteSlotYOffsetPrefix, slot);
+    NSInteger x = [d integerForKey:xKey];
+    NSInteger y = [d integerForKey:yKey];
+    UIAlertController *ac = [UIAlertController alertControllerWithTitle:CyanideLocalized(@"Position")
+                                                               message:CyanideLocalized(settings_nicebar_slot_name(slot))
+                                                        preferredStyle:UIAlertControllerStyleAlert];
+    [ac addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"X";
+        field.text = [NSString stringWithFormat:@"%ld", (long)x];
+        field.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
+        field.textAlignment = NSTextAlignmentRight;
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [ac addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"Y";
+        field.text = [NSString stringWithFormat:@"%ld", (long)y];
+        field.keyboardType = UIKeyboardTypeNumbersAndPunctuation;
+        field.textAlignment = NSTextAlignmentRight;
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [ac addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    __weak typeof(self) weakSelf = self;
+    [ac addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *_) {
+        NSArray<UITextField *> *fields = ac.textFields;
+        NSInteger newX = fields.count > 0 ? [fields[0].text integerValue] : 0;
+        NSInteger newY = fields.count > 1 ? [fields[1].text integerValue] : 0;
+        if (newX < -200) newX = -200;
+        if (newX > 200) newX = 200;
+        if (newY < -200) newY = -200;
+        if (newY > 200) newY = 200;
+        [d setInteger:newX forKey:xKey];
+        [d setInteger:newY forKey:yKey];
+        [d synchronize];
+        settings_schedule_live_apply_for_key(xKey);
+        [weakSelf reloadSectionOrAll:SectionNiceBarLite];
+    }]];
+    settings_present_controller(ac, self);
+}
+
+- (void)presentNiceBarPositionPicker
+{
+    UIAlertController *sheet = [UIAlertController
+        alertControllerWithTitle:CyanideLocalized(@"Position")
+                         message:nil
+                  preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    for (NSInteger i = 0; i < NiceBarLiteSlotCount; i++) {
+        NSInteger slot = i;
+        [sheet addAction:[UIAlertAction actionWithTitle:CyanideLocalized(settings_nicebar_slot_name(slot))
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *_) {
+            [weakSelf presentNiceBarPositionEditorForSlot:slot];
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    settings_present_controller(sheet, self);
+}
+
 - (void)presentNiceBarSlotEditor:(NSInteger)slot
 {
     NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
@@ -20942,10 +20965,8 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
     [d setObject:@"" forKey:kSettingsSnowBoardLiteSelectedThemeID];
     if ([d boolForKey:kSettingsSnowBoardLiteEnabled]) {
         [d setBool:NO forKey:kSettingsSnowBoardLiteEnabled];
-        g_themer_live_stop_requested = 1;
     }
     [d synchronize];
-    settings_mark_tweak_applied(kSettingsSnowBoardLiteEnabled, NO);
     settings_notify_package_queue_changed_async();
     [self reloadSectionOrAll:SectionSnowBoardLite];
 }
@@ -21051,7 +21072,7 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
     }];
 }
 
-- (void)showAppIconPicker
+- (void)showAppIconPickerFromRow:(NSIndexPath *)indexPath
 {
     if (![UIApplication sharedApplication].supportsAlternateIcons) {
         UIAlertController *ac = [UIAlertController
@@ -21076,8 +21097,10 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
         [self selectAppIconAtRow:1 inTableView:self.tableView];
     }]];
     [ac addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    ac.popoverPresentationController.sourceView = self.view;
-    ac.popoverPresentationController.sourceRect = CGRectMake(self.view.bounds.size.width / 2, self.view.bounds.size.height / 2, 0, 0);
+    // iOS 26 opens this menu next to its source on iPhone too. Next to the row:
+    // a fixed point in the scrolled list was far above the screen.
+    ac.popoverPresentationController.sourceView = self.tableView;
+    ac.popoverPresentationController.sourceRect = [self.tableView rectForRowAtIndexPath:indexPath];
     [self presentViewController:ac animated:YES completion:nil];
 }
 
@@ -22412,7 +22435,7 @@ void cyanide_present_contact(UIViewController *host)
     }
     if (terminus_backend_needs_reopen() ||
         (TerminusDuoRemoteCallSupported() && TerminusDuoGeneralSessionActive())) {
-        showAlert(kSettingsRunNeedsReopenMessage);
+        showAlert(settings_springboard_session_failure_message(kSettingsRunNeedsReopenMessage));
         return;
     }
     void (^runLift)(void) = ^{
@@ -23132,7 +23155,7 @@ void cyanide_present_contact(UIViewController *host)
                         [self.navigationController pushViewController:docs animated:YES];
                         break;
                     }
-                    case 2: [self showAppIconPicker]; break;
+                    case 2: [self showAppIconPickerFromRow:indexPath]; break;
                     case 3: [self openViewLog]; break;
                     case 4: [self openShareLog]; break;
                     case 5: {
@@ -23599,7 +23622,8 @@ void cyanide_present_contact(UIViewController *host)
                 @synchronized (settings_rc_lock()) {
                     if (!settings_ensure_springboard_remote_call_locked()) {
                         log_user("[FLX] SpringBoard not reachable; cannot send FastLockX Lite request.\n");
-                        flxMessage = @"SpringBoard not reachable; cannot send FastLockX Lite request.";
+                        flxMessage = settings_springboard_session_failure_message(
+                            @"SpringBoard not reachable; cannot send FastLockX Lite request.");
                         return;
                     }
 
@@ -23758,6 +23782,10 @@ void cyanide_present_contact(UIViewController *host)
         if ([action isEqualToString:@"nicebar-traffic-history"]) {
             CyanideNiceBarTrafficHistoryViewController *vc = [[CyanideNiceBarTrafficHistoryViewController alloc] init];
             [self.navigationController pushViewController:vc animated:YES];
+            return;
+        }
+        if ([action isEqualToString:@"nicebar-choose-position"]) {
+            [self presentNiceBarPositionPicker];
             return;
         }
         if ([action isEqualToString:@"nicebar-apply"]) {

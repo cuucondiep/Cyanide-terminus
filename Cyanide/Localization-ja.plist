@@ -315,6 +315,30 @@
 		<string>摂氏</string>
 		<key>Center X offset</key>
 		<string>中央のXオフセット</string>
+		<key>Live tweaks running</key>
+		<string>実行中のライブ Tweak</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Cyanide を終了すると停止します。</string>
+		<key>Turn Off</key>
+		<string>オフにする</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>SpringBoardとの接続を解除中</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>完了するまでCyanideを開いたままにしてください。</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>最大値でアイコンが円になります。値を下げるほど通常の形に近づきますが、通常より角ばらせることはできません。変更後にCyanideを実行してください。</string>
+		<key>Roundness</key>
+		<string>丸み</string>
+		<key>Activate Anyway</key>
+		<string>それでも有効にする</string>
+		<key>No longer part of Cyanide.</key>
+		<string>Cyanideでの提供は終了しました。</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>jinsbが開いている場合は閉じ、respring(または再起動)してからCyanideを開き直してください。jinsbはSpringBoardに例外ハンドラを残します。</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>respring(または再起動)してからCyanideを開き直してください。別のTweakツールがSpringBoardに例外ハンドラを残しています。</string>
+		<key>Background opacity</key>
+		<string>背景の不透明度</string>
 		<key>Change Type</key>
 		<string>型を変更</string>
 		<key>Changes are locked.</key>

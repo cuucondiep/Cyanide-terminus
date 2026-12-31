@@ -1127,8 +1127,14 @@ static int patch_homescreen_list_models_v3(uint64_t mgr, int cols, int rows)
         uint64_t fdc = mgr ? try_msg0(mgr, "floatingDockViewController") : 0;
         if (r_is_objc_ptr(fdc)) {
             if (r_responds(dockListView, "setAutomaticallyAdjustsLayoutMetricsToFit:")) {
-                r_msg2(dockListView, "setAutomaticallyAdjustsLayoutMetricsToFit:", 1, 0, 0, 0);
-                printf("[SBC] v3: floatingDock autoFit=YES\n");
+                // The iPad's Dock shrinks its icons itself. With auto-fit on top
+                // they came out tiny; stock is off, so this also repairs a Dock
+                // that Beta 7 to 9 switched on.
+                bool isPad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;
+                r_msg2_main(dockListView, "setAutomaticallyAdjustsLayoutMetricsToFit:", isPad ? 0 : 1, 0, 0, 0);
+                printf("[SBC] v3: floatingDock autoFit=%s\n", isPad ? "NO (stock)" : "YES");
+                if (isPad && r_responds(dockListView, "setIconsNeedLayout"))
+                    r_msg2_main(dockListView, "setIconsNeedLayout", 0, 0, 0, 0);
             }
         } else {
             disable_list_autofit(dockListView, "dockListView");

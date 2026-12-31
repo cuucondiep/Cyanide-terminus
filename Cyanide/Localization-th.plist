@@ -315,6 +315,30 @@
 		<string>เซลเซียส</string>
 		<key>Center X offset</key>
 		<string>ออฟเซ็ต X ตรงกลาง</string>
+		<key>Live tweaks running</key>
+		<string>ทวีคแบบสดที่กำลังทำงาน</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>จะหยุดเมื่อคุณปิด Cyanide</string>
+		<key>Turn Off</key>
+		<string>ปิด</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>กำลังยกเลิกการเชื่อมต่อกับ SpringBoard</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>อยู่ใน Cyanide จนกว่าจะเสร็จ</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>ที่ค่าสูงสุด ไอคอนจะเป็นวงกลม ค่าที่ต่ำกว่าจะคงรูปทรงปกติไว้มากขึ้น แต่ทำให้เหลี่ยมกว่าปกติไม่ได้ เรียกใช้ Cyanide หลังจากเปลี่ยนค่า</string>
+		<key>Roundness</key>
+		<string>ความโค้งมน</string>
+		<key>Activate Anyway</key>
+		<string>เปิดใช้งานต่อไป</string>
+		<key>No longer part of Cyanide.</key>
+		<string>ไม่ได้เป็นส่วนหนึ่งของ Cyanide แล้ว</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>ปิด jinsb หากเปิดอยู่ จากนั้น respring (หรือรีสตาร์ท) แล้วเปิด Cyanide ใหม่ jinsb ทิ้งตัวจัดการข้อยกเว้นไว้ใน SpringBoard</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>respring (หรือรีสตาร์ท) แล้วเปิด Cyanide ใหม่ เครื่องมือปรับแต่งอื่นทิ้งตัวจัดการข้อยกเว้นไว้ใน SpringBoard</string>
+		<key>Background opacity</key>
+		<string>ความทึบของพื้นหลัง</string>
 		<key>Change Type</key>
 		<string>เปลี่ยนประเภท</string>
 		<key>Changes are locked.</key>

@@ -5,6 +5,8 @@
 
 #import "PackagesViewController.h"
 #import "CYIconBadge.h"
+#import "CYNotice.h"
+#import "LiveTweaksCard.h"
 #import "PackageCatalog.h"
 #import "PackageDetailViewController.h"
 #import "PackageQueue.h"
@@ -17,9 +19,11 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
 
 @interface PackagesViewController () <UISearchResultsUpdating>
 @property (nonatomic, copy) NSArray<Package *> *allPackagesSorted;
+@property (nonatomic, copy) NSArray<Package *> *installedPackages;   // also in the list of all
 @property (nonatomic, copy) NSArray<Package *> *searchResults;
 @property (nonatomic, copy) NSString *searchText;
 @property (nonatomic, strong) UISearchController *searchCtl;
+@property (nonatomic, strong) LiveTweaksCard *liveTweaks;
 @end
 
 @implementation PackagesViewController
@@ -44,6 +48,12 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
     self.searchCtl.searchBar.placeholder = @"Search all tweaks";
     self.navigationItem.searchController = self.searchCtl;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
+
+    self.liveTweaks = [[LiveTweaksCard alloc] init];
+    if (@available(iOS 26.0, *)) self.liveTweaks.layer.cornerRadius = 26.0;   // like the sections below
+    __weak typeof(self) weakSelf = self;
+    self.liveTweaks.onChange = ^(LiveTweaksCard *card) { CYShowCard(weakSelf.tableView, card.hasTweaks ? card : nil); };
+    self.liveTweaks.onChange(self.liveTweaks);
 
     // Re-queue applied tweaks so they can be applied again without a respring.
     // Shown while any enabled tweak is applied and not already queued again,
@@ -76,6 +86,7 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
     [super viewWillAppear:animated];
     [self refreshCatalog];
     [self.tableView reloadData];
+    [self.liveTweaks refresh];
     [self updateReapplyButtonVisibility];
 }
 
@@ -129,6 +140,8 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
     self.allPackagesSorted = [visible sortedArrayUsingComparator:^NSComparisonResult(Package *a, Package *b) {
         return [a.name caseInsensitiveCompare:b.name];
     }];
+    self.installedPackages = [self.allPackagesSorted filteredArrayUsingPredicate:
+        [NSPredicate predicateWithBlock:^BOOL(Package *p, __unused NSDictionary *bindings) { return p.isInstalled; }]];
     [self rebuildSearchResults];
 }
 
@@ -167,19 +180,30 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView
 {
-    return 1;
+    return ![self isSearchActive] && self.installedPackages.count > 0 ? 2 : 1;
+}
+
+// The installed ones first, if there are any, then all.
+- (BOOL)isInstalledSection:(NSInteger)section
+{
+    return section == 0 && [self numberOfSectionsInTableView:self.tableView] == 2;
+}
+
+- (NSArray<Package *> *)packagesInSection:(NSInteger)section
+{
+    if ([self isSearchActive]) return self.searchResults;
+    return [self isInstalledSection:section] ? self.installedPackages : self.allPackagesSorted;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
-    if ([self isSearchActive]) return (NSInteger)self.searchResults.count;
-    return (NSInteger)self.allPackagesSorted.count;
+    return (NSInteger)[self packagesInSection:section].count;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section
 {
     if ([self isSearchActive]) return nil;
-    return CYSectionHeaderView(@"All Packages");
+    return CYSectionHeaderView([self isInstalledSection:section] ? @"Installed" : @"All Packages");
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section
@@ -190,9 +214,10 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    Package *pkg = [self isSearchActive] ? self.searchResults[indexPath.row]
-                                         : self.allPackagesSorted[indexPath.row];
-    return [self packageCellForPackage:pkg colorIndex:(NSUInteger)indexPath.row tableView:tableView];
+    Package *pkg = [self packagesInSection:indexPath.section][indexPath.row];
+    // The same color in both sections.
+    NSUInteger color = [self isSearchActive] ? (NSUInteger)indexPath.row : [self.allPackagesSorted indexOfObjectIdenticalTo:pkg];
+    return [self packageCellForPackage:pkg colorIndex:color tableView:tableView];
 }
 
 - (UITableViewCell *)packageCellForPackage:(Package *)pkg colorIndex:(NSUInteger)colorIndex tableView:(UITableView *)tableView
@@ -285,8 +310,7 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
 {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
 
-    Package *pkg = [self isSearchActive] ? self.searchResults[indexPath.row]
-                                         : self.allPackagesSorted[indexPath.row];
+    Package *pkg = [self packagesInSection:indexPath.section][indexPath.row];
     PackageDetailViewController *detail = [[PackageDetailViewController alloc] initWithPackage:pkg];
     [self.navigationController pushViewController:detail animated:YES];
 }

@@ -63,6 +63,10 @@ int main(void) { @autoreleasepool {
     k = kSettingsDSDoubleTapToLock; gRC = gAlive = 50; settings_mark_tweak_applied(k, YES);
     settings_clear_all_applied_locked(); assert(!settings_tweak_needs_apply(k));
     gRC = 51; assert(settings_tweak_needs_apply(k));
+    // So does a theme: closing and reopening Cyanide does not ask for it again.
+    k = kSettingsSnowBoardLiteEnabled; gRC = gAlive = 50; settings_mark_tweak_applied(k, YES);
+    settings_clear_all_applied_locked(); g_springboard_rc_ready = NO; assert(!settings_tweak_needs_apply(k));
+    gAlive = 51; assert(settings_tweak_needs_apply(k));      // respring
     [d removePersistentDomainForName:NSProcessInfo.processInfo.processName];
 } return 0; }
 '''

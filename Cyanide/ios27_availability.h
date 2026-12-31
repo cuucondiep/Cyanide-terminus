@@ -28,6 +28,10 @@ NSString * _Nullable ios27_unavailable_tool(NSString * _Nullable tool);         
 // at all: they, the Sources tab and the repo packages aren't even listed there.
 // Everything that is applied once stays.
 BOOL ios27_live_tweaks_removed(void);
+// The live tweaks Cyanide no longer offers on any device. Their code is still
+// there: to bring one back, take its key off this list.
+NSArray<NSString *> *ios27_retired_keys(void);
+// Not listed at all, for either reason.
 BOOL ios27_removed_key(NSString * _Nullable enabledKey);
 BOOL ios27_removed_section(NSInteger settingsSection);
 

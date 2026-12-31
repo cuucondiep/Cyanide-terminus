@@ -24,9 +24,9 @@ typedef struct {
     BOOL socketCompatible;
     // Some confirmed carriers return a live program after their mapped store.
     BOOL acceptsCompletedLoad;
-    // 42-bit kernels normally carry an MTE allocation tag in bits 59:56 of a
-    // live heap pointer. The iPad Air 5 M1 is 42-bit without MTE; its top bits
-    // are PAC/sign bits and must be stripped before any kernel access.
+    // True only on device_has_mte() hardware (iPhone18+, iPad17+, M2 iPad Pro
+    // iPad14,3-14,6). Non-MTE 42-bit kernels (all M1 iPads) carry PAC/sign bits
+    // in their top byte and must use plain canonical pointers.
     BOOL kernelUsesMTE;
     // Native and generic read models have different PlanarMap graph shapes.
     KRWReadCarrierKind readCarrierKind;

@@ -124,7 +124,7 @@ UITableViewCell *CYNoticeCell(NSString *text)
 static const CGFloat kCardAbove = 8, kCardBelow = 18;
 
 @interface CYNoticeCard : UIView
-@property (nonatomic, strong) CYNoticeView *notice;
+@property (nonatomic, strong) UIView *notice;
 @end
 
 @implementation CYNoticeCard
@@ -153,21 +153,31 @@ static const CGFloat kCardAbove = 8, kCardBelow = 18;
 
 @end
 
-void CYShowNotice(UITableView *table, NSString *text)
+void CYShowCard(UITableView *table, UIView *view)
 {
-    if (!text.length) {
+    if (!view) {
         if ([table.tableHeaderView isKindOfClass:CYNoticeCard.class]) table.tableHeaderView = nil;
         return;
     }
     CYNoticeCard *card = [[CYNoticeCard alloc] initWithFrame:CGRectMake(0, 0, table.bounds.size.width, 80)];
-    card.notice = [[CYNoticeView alloc] initWithText:text];
-    card.notice.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    card.notice.layer.cornerCurve = kCACornerCurveContinuous;
-    card.notice.layer.cornerRadius = 10;
-    if (@available(iOS 26.0, *)) card.notice.layer.cornerRadius = 26;
-    [card addSubview:card.notice];
+    card.notice = view;
+    [card addSubview:view];
     table.tableHeaderView = card;
     [card layoutIfNeeded];
+}
+
+void CYShowNotice(UITableView *table, NSString *text)
+{
+    if (!text.length) {
+        CYShowCard(table, nil);
+        return;
+    }
+    CYNoticeView *notice = [[CYNoticeView alloc] initWithText:text];
+    notice.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    notice.layer.cornerCurve = kCACornerCurveContinuous;
+    notice.layer.cornerRadius = 10;
+    if (@available(iOS 26.0, *)) notice.layer.cornerRadius = 26;
+    CYShowCard(table, notice);
     // It is about what was just tapped, maybe far down the list.
     if (table.window)
         [table setContentOffset:CGPointMake(table.contentOffset.x, -table.adjustedContentInset.top) animated:YES];

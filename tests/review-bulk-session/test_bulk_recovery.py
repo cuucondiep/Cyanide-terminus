@@ -47,8 +47,8 @@ class BulkRecoveryTests(unittest.TestCase):
 
     def test_bulk_begin_restores_output_pointers_before_prime(self):
         begin = body(self.bulk, "- (BOOL)beginBulkReadSessionWithError:(NSError **)error {")
-        restore = begin.index("composedWrite64AtAddress:control + 0x18")
-        restore_ack = begin.index("composedWrite64AtAddress:ackControl + 0x18")
+        restore = begin.index("write64ExactAtAddress:control + 0x18")
+        restore_ack = begin.index("write64ExactAtAddress:ackControl + 0x18")
         prime = begin.index("BulkHostStatisticsCacheCopy(")
         self.assertLess(restore, prime)
         self.assertLess(restore_ack, prime)

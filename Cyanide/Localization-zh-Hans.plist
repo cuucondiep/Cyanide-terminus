@@ -3968,16 +3968,6 @@ Userspace snapshots take a few seconds; a new capture only starts after the prev
 		<string>导入的主题</string>
 		<key>Importing Originals</key>
 		<string>正在导入原始文件</string>
-		<key>Imports SnowBoard/IconBundles themes into a local library and applies the selected theme through Cyanide's icon replacement pipeline. Supports the bundled iOS 6 theme and local folder imports.
-
-SnowBoard Lite is the main icon-theme entry point in Cyanide.
-
-Ported from d1y/cyanide-ios.</key>
-		<string>将 SnowBoard/IconBundles 主题导入本地资料库，并通过 Cyanide 的图标替换流程应用所选主题。支持内置的 iOS 6 主题，也支持导入本地文件夹。
-
-SnowBoard Lite 是 Cyanide 中图标主题的主要入口。
-
-移植自 d1y/cyanide-ios。</string>
 		<key>In Development</key>
 		<string>开发中</string>
 		<key>In progress</key>
@@ -4182,20 +4172,6 @@ Configure units, visible metrics, and refresh speed in the Settings tab.</key>
 		<string>旧版停用的服务</string>
 		<key>Legacy chip floor</key>
 		<string>旧款芯片下限</string>
-		<key>Legacy icon theme engine settings.
-
-Pick a theme before running the icon theme engine.
-
-Compatibility: when Dynamic Stage Lite is enabled, live icon repair is paused to avoid SpringBoard resprings. The selected theme still applies once.
-
-Custom themes can be a folder of PNG files named by bundle ID, such as com.apple.mobilesafari.png, or a binary plist mapping bundle IDs to PNG data. Import copies the theme into Cyanide's Documents/Themes folder. Theme Format Guide includes examples and plist exports.</key>
-		<string>旧版图标主题引擎设置。
-
-运行图标主题引擎之前，请先选择主题。
-
-兼容性：启用 Dynamic Stage Lite 时，会暂停图标实时修复，以免 SpringBoard 注销。所选主题仍会应用一次。
-
-自定义主题可以是一个文件夹，内含以 Bundle ID 命名的 PNG 文件（例如 com.apple.mobilesafari.png），也可以是将 Bundle ID 映射到 PNG 数据的二进制 plist。导入时，主题会拷贝到 Cyanide 的 Documents/Themes 文件夹。“主题格式指南”中有示例，也可以导出 plist。</string>
 		<key>Lets cyanide://location-services links turn Location Services on or off. Any app can open these links without asking, so this is off by default. The Control Center toggle and the Shortcuts action work without it.</key>
 		<string>允许通过 cyanide://location-services 链接开启或关闭定位服务。任何 App 都可以不经询问直接打开这类链接，因此默认关闭。控制中心开关和快捷指令操作不依赖此选项。</string>
 		<key>Lets cyanide://respring and cyanide://reboot links (for example Open URL in Shortcuts) respring or reboot the device. Any app can open these links without asking, so this is off by default. The Control Center buttons and the Shortcuts actions work without it.</key>
@@ -5294,8 +5270,6 @@ Credits: YangJiiii (@duongduong0908) for EnsWilde and Disable Call Recording, @L
 		<string>软件源中没有通过 HTTPS 提供的有效插件。</string>
 		<key>Required Fields</key>
 		<string>必填字段</string>
-		<key>Required for app-driven live tweaks to persist while minimized, including StatBar receiving fresh live data.</key>
-		<string>由 App 驱动的实时插件需要此选项，才能在 Cyanide 切到后台后继续工作，例如让 StatBar 持续获得最新数据。</string>
 		<key>Reset</key>
 		<string>还原</string>
 		<key>Reset All</key>
@@ -5798,16 +5772,6 @@ Siri 关闭时，车上的语音按钮不起作用。目前测试过的车型不
 		<string>启用 SnowBoard Lite 之前，需要先选择主题。请打开 SnowBoard Lite 设置，选择“iOS 6 主题”，或先导入 SnowBoard/IconBundles 主题。</string>
 		<key>SnowBoard Theme Imported</key>
 		<string>SnowBoard 主题已导入</string>
-		<key>SnowBoard/IconBundles importer ported from d1y/cyanide-ios. Folder imports are copied into Cyanide's Documents/SnowBoardLite library and applied through the existing icon replacement pipeline.
-
-The import copies theme assets into Cyanide's local storage so the original theme in Files is not changed.
-
-Compatibility: SnowBoard Lite keeps live icon repair active and reuses the SpringBoard RemoteCall channel between repair ticks. Re-run it after a respring if icons reset.</key>
-		<string>移植自 d1y/cyanide-ios 的 SnowBoard/IconBundles 导入工具。导入的文件夹会拷贝到 Cyanide 的 Documents/SnowBoardLite 资料库，并通过现有的图标替换流程应用。
-
-导入时会将主题素材拷贝到 Cyanide 的本地储存空间，因此“文件”中的原始主题不会改变。
-
-兼容性：SnowBoard Lite 会持续实时修复图标，并在各次修复之间复用 SpringBoard RemoteCall 通道。如果注销后图标还原，请重新运行。</string>
 		<key>Software</key>
 		<string>软件</string>
 		<key>Software Updates</key>
@@ -7548,6 +7512,82 @@ The effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by t
 		<string>原字体 — 最多 %@</string>
 		<key>It doesn't fit any system font on this iOS version.</key>
 		<string>此 iOS 版本没有任何系统字体放得下它。</string>
+		<key>Live tweaks running</key>
+		<string>正在运行的实时插件</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>关闭 Cyanide 后会停止。</string>
+		<key>Turn Off</key>
+		<string>关闭</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>正在断开与 SpringBoard 的连接</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>完成前请留在 Cyanide 中。</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>数值最大时图标为圆形。数值越低,越接近原本的形状;图标无法比原本更方。更改后请运行 Cyanide。</string>
+		<key>Roundness</key>
+		<string>圆度</string>
+		<key>No longer part of Cyanide.</key>
+		<string>已不再包含在 Cyanide 中。</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>如果 jinsb 已打开，请先关闭它，然后注销（或重启）并重新打开 Cyanide。jinsb 会在 SpringBoard 中留下异常处理程序。</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>请注销（或重启），然后重新打开 Cyanide。另一个插件工具在 SpringBoard 中留下了异常处理程序。</string>
+		<key>Background opacity</key>
+		<string>背景不透明度</string>
+		<key>Gives your apps the icons of a SnowBoard/IconBundles theme on all home screen pages, in the Dock, in folders and in the App Library. Comes with an iOS 6 theme and imports your own.
+
+It is a single change: nothing keeps running afterwards. To theme apps you install later, re-apply your tweaks with the arrow at the top of Packages. Clock's hands don't move while it is themed. Search, Settings and notifications keep the usual icons.
+
+Applied in memory: a respring undoes it until the next Cyanide run.
+
+Ported from d1y/cyanide-ios.</key>
+		<string>让你的 App 在主屏幕各页面、程序坞、文件夹和 App 资源库中使用 SnowBoard/IconBundles 主题的图标。自带 iOS 6 主题，也可导入你自己的主题。
+
+这是一次性更改，之后不会有任何内容持续运行。要为之后安装的 App 换上主题图标，请用“软件包”页面顶部的箭头重新应用插件。使用主题时，“时钟”图标的指针不会走动。搜索、“设置”和通知仍使用原来的图标。
+
+仅在内存中生效：注销后会恢复原状，直到下次运行 Cyanide。
+
+移植自 d1y/cyanide-ios。</string>
+		<key>Cyanide can't get kernel access on this model with this iOS version yet. Trying again won't help. Nothing was changed.</key>
+		<string>Cyanide 目前还无法在此机型的这个 iOS 版本上获得内核访问权限。重试也无济于事。未作任何更改。</string>
+		<key>Lets scripts with timers and longer tasks go on while Cyanide is minimized.</key>
+		<string>让带定时器的脚本和较长的任务在 Cyanide 最小化时继续运行。</string>
+		<key>Transparent background</key>
+		<string>透明背景</string>
+		<key>Legacy icon theme engine settings.
+
+Pick a theme before running the icon theme engine.
+
+Custom themes can be a folder of PNG files named by bundle ID, such as com.apple.mobilesafari.png, or a binary plist mapping bundle IDs to PNG data. Import copies the theme into Cyanide's Documents/Themes folder. Theme Format Guide includes examples and plist exports.</key>
+		<string>旧版图标主题引擎设置。
+
+运行图标主题引擎之前，请先选择主题。
+
+自定义主题可以是一个文件夹，内含以 Bundle ID 命名的 PNG 文件（例如 com.apple.mobilesafari.png），也可以是将 Bundle ID 映射到 PNG 数据的二进制 plist。导入时，主题会拷贝到 Cyanide 的 Documents/Themes 文件夹。“主题格式指南”中有示例，也可以导出 plist。</string>
+		<key>SnowBoard/IconBundles importer ported from d1y/cyanide-ios. Folder imports are copied into Cyanide's Documents/SnowBoardLite library and applied to your apps' icons.
+
+The import copies theme assets into Cyanide's local storage so the original theme in Files is not changed.
+
+The theme is applied once and nothing keeps running. After a respring or after installing new apps, re-apply your tweaks with the arrow at the top of Packages.</key>
+		<string>移植自 d1y/cyanide-ios 的 SnowBoard/IconBundles 导入工具。导入的文件夹会拷贝到 Cyanide 的 Documents/SnowBoardLite 资料库，并应用到你的 App 图标。
+
+导入时会将主题素材拷贝到 Cyanide 的本地储存空间，因此“文件”中的原始主题不会改变。
+
+主题只应用一次，之后不会有任何内容持续运行。注销后或安装新 App 后，请用“软件包”页面顶部的箭头重新应用插件。</string>
+		<key>Circle Icons</key>
+		<string>圆形图标</string>
+		<key>Round icons on the home screen and in the Dock</key>
+		<string>将主屏幕和程序坞中的图标变为圆形</string>
+		<key>Makes the app and folder icons on your home screen pages and in the Dock round. Works with SnowBoard Lite themes and Cylinder.
+
+It is a single change: nothing keeps running afterwards. Icons you add or move later keep the usual shape until you run Cyanide again. Widgets, the App Library, search, icons inside open folders and suggested apps in an iPad's Dock don't change.
+
+Applied in memory: a respring undoes it until the next Cyanide run.</key>
+		<string>将主屏幕各页面和程序坞中的 App 与文件夹图标变为圆形。可与 SnowBoard Lite 主题和 Cylinder 一起使用。
+
+这是一次性更改，之后不会有任何内容持续运行。之后添加或移动的图标会保持原来的形状，直到再次运行 Cyanide。小组件、App 资源库、搜索、打开的文件夹内的图标以及 iPad 程序坞中的建议 App 不会改变。
+
+仅在内存中生效：注销后会恢复原状，直到下次运行 Cyanide。</string>
 	</dict>
 </dict>
 </plist>

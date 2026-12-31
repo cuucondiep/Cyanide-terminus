@@ -271,6 +271,13 @@ static RC_SBIconImageInfo rc_scaled_icon_info(uint64_t cfg, double scale, NSStri
                  rc_info_plausible(&cur);
     bool haveApplied = rc_info_from_defaults(appliedKey, &applied);
     bool havePrev = rc_info_from_defaults(prevKey, &prev);
+    // Circle Icons' corners aren't the native ones; it puts them back afterwards.
+    // Native ones are at most 0.26 of the width, Circle Icons' at least 0.3.
+    if (curOK && cur.cornerRadius > cur.width * 0.28) {
+        if (haveApplied && fabs(applied.width - cur.width) < 0.01) cur.cornerRadius = applied.cornerRadius;
+        else if (havePrev && fabs(prev.width - cur.width) < 0.01) cur.cornerRadius = prev.cornerRadius;
+        else cur.cornerRadius = cur.width * 0.26;     // iOS 26 and 27
+    }
     // Cyanide 1.9.0 and earlier always applied a 60 pt @2x base with a
     // 13.5 radius ratio, recording nothing. Compare against THIS device's
     // expected native width: an iPad's native 76 pt @2x must not be mistaken

@@ -140,12 +140,8 @@ static bool drag_find(drag_t *o)
 // before anything is written relative to it.
 static bool drag_move_to_springboard(drag_t *d)
 {
-    uint64_t name = r_alloc_str(d->name);
-    if (!name) return false;
-    uint64_t entry = r_dlsym_call(R_TIMEOUT, "dlsym", (uint64_t)-2, name, 0, 0, 0, 0, 0, 0);
-    bool found = r_last_call_ok() && entry;
-    r_free(name);
-    if (!found) {
+    uint64_t entry = r_symbol(d->name, "com.apple.UIKitCore", false);
+    if (!entry) {
         printf("[DRAG] %s not found in SpringBoard\n", d->name);
         return false;
     }

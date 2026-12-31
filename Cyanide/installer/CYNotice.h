@@ -24,6 +24,9 @@ UITableViewCell *CYNoticeCell(NSString *text);
 // The same as a card above the first section; nil removes it.
 void CYShowNotice(UITableView *table, NSString *_Nullable text);
 
+// Any other view as that card, sized by its constraints; nil removes it.
+void CYShowCard(UITableView *table, UIView *_Nullable view);
+
 // A tool's screen: what it is doing or has done, or why it can't. Setting one
 // clears the other. `problem` shows itself as a notice at the top; `status` is
 // for the screen to place. Both in English, as everywhere.

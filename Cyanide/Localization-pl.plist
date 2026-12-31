@@ -315,6 +315,30 @@
 		<string>Celsjusz</string>
 		<key>Center X offset</key>
 		<string>Przesunięcie środka w osi X</string>
+		<key>Live tweaks running</key>
+		<string>Działające tweaki na żywo</string>
+		<key>They stop when you close Cyanide.</key>
+		<string>Zatrzymają się po zamknięciu Cyanide.</string>
+		<key>Turn Off</key>
+		<string>Wyłącz</string>
+		<key>Disconnecting from SpringBoard</key>
+		<string>Rozłączanie ze SpringBoardem</string>
+		<key>Stay in Cyanide until it's done.</key>
+		<string>Pozostań w Cyanide, aż się zakończy.</string>
+		<key>At the highest value icons are circles. Lower values keep more of their usual shape; icons can't be squarer than usual. Run Cyanide after changing it.</key>
+		<string>Przy najwyższej wartości ikony są okrągłe. Niższe wartości zachowują więcej ze zwykłego kształtu; ikony nie mogą być bardziej kwadratowe niż zwykle. Po zmianie uruchom Cyanide.</string>
+		<key>Roundness</key>
+		<string>Zaokrąglenie</string>
+		<key>Activate Anyway</key>
+		<string>Aktywuj mimo to</string>
+		<key>No longer part of Cyanide.</key>
+		<string>Nie jest już częścią Cyanide.</string>
+		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
+		<string>Zamknij jinsb, jeśli jest otwarty, zrób respring (lub uruchom urządzenie ponownie) i otwórz ponownie Cyanide. jinsb pozostawia w SpringBoard procedury obsługi wyjątków.</string>
+		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
+		<string>Zrób respring (lub uruchom urządzenie ponownie) i otwórz ponownie Cyanide. Inne narzędzie pozostawiło w SpringBoard procedury obsługi wyjątków.</string>
+		<key>Background opacity</key>
+		<string>Nieprzezroczystość tła</string>
 		<key>Change Type</key>
 		<string>Zmień typ</string>
 		<key>Changes are locked.</key>
