@@ -181,6 +181,8 @@ static NSDictionary<NSString *, NSNumber *> *KernelLayoutRecord(
         @"socket_aperture_count": @(layout->socketApertureCountPointer),
         @"socket_aperture_table": @(layout->socketApertureTablePointer),
         @"socket_debug": @(layout->socketDebug),
+        @"ip_default_ttl": @(layout->ipDefaultTTL),
+        @"ip6_default_hop_limit": @(layout->ip6DefaultHopLimit),
         @"remotecall_lock_return": @(layout->remoteCallTROLockReturn),
         @"remotecall_spill_from_fp": @(layout->remoteCallTROSpillFromFP),
         @"remotecall_thread_mutex": @(layout->remoteCallThreadMutexOffset),
@@ -255,6 +257,10 @@ static BOOL KernelLayoutFromRecord(NSDictionary *record,
         KernelLayoutValue(record, @"socket_aperture_table",
                           &layout->socketApertureTablePointer) &&
         KernelLayoutValue(record, @"socket_debug", &layout->socketDebug) &&
+        KernelLayoutValue(record, @"ip_default_ttl",
+                          &layout->ipDefaultTTL) &&
+        KernelLayoutValue(record, @"ip6_default_hop_limit",
+                          &layout->ip6DefaultHopLimit) &&
         KernelLayoutValue(record, @"remotecall_lock_return",
                           &layout->remoteCallTROLockReturn) &&
         KernelLayoutValue(record, @"remotecall_spill_from_fp",
@@ -563,7 +569,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         return;
     }
     NSMutableDictionary<NSString *, id> *record = [@{
-        @"schema": @4,
+        @"schema": @5,
         @"machine": machine,
         @"build": build,
         @"slide": @(slide),
@@ -767,7 +773,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     uint64_t base = 0;
     BOOL haveSlide = NO;
     KRWKernelLayout cachedLayout = {0};
-    if ([cached[@"schema"] unsignedIntValue] == 4 &&
+    if ([cached[@"schema"] unsignedIntValue] == 5 &&
         [cached[@"machine"] isEqualToString:machine] &&
         [cached[@"build"] isEqualToString:build] &&
         BootBindingMatches(cached, binding) &&

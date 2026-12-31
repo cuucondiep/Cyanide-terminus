@@ -261,10 +261,6 @@
 		<string>تطبيق النمط الآن</string>
 		<key>Apps in use are left alone.</key>
 		<string>يتم تخطّي التطبيقات قيد الاستخدام.</string>
-		<key>Arrange icons by page</key>
-		<string>ترتيب الأيقونات حسب الصفحة</string>
-		<key>Arrange pages</key>
-		<string>ترتيب الصفحات</string>
 		<key>Auto Refresh</key>
 		<string>التحديث التلقائي</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>أغلق jinsb إذا كان مفتوحًا، ثم نفّذ respring (أو أعد التشغيل) وافتح Cyanide من جديد. يترك jinsb معالجات استثناءات في SpringBoard.</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>نفّذ respring (أو أعد التشغيل)، ثم افتح Cyanide من جديد. تركت أداة تعديل أخرى معالجات استثناءات في SpringBoard.</string>
+		<key>Icon Layout Backup</key>
+		<string>نسخة احتياطية لترتيب الأيقونات</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>أعِد أيقوناتك إلى مكانها بعد respring أو إعادة التشغيل</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>يحفظ أماكن أيقوناتك: صفحات الشاشة الرئيسية والمجلدات والأدوات وDock. بعد تشغيل Cyanide مرة واحدة، يُعاد الحفظ في كل مرة تفتح فيها تطبيقًا أو تقفل الجهاز، حتى لو كان Cyanide مغلقًا.
+
+إذا تحركت أيقوناتك بعد respring أو إعادة التشغيل، فشغّل Cyanide قبل تطبيق أي شيء آخر. سيسألك هل تريد استعادة الترتيب المحفوظ أم الإبقاء على الحالي. ويُحتفظ أيضًا بالترتيب السابق للاستعادة لتتمكن من الرجوع إليه.
+
+يتوقف الحفظ عند respring أو إعادة التشغيل ويبدأ من جديد مع تشغيل Cyanide التالي.</string>
+		<key>Restore Icon Layout?</key>
+		<string>هل تريد استعادة ترتيب الأيقونات؟</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>هل تريد استبدال الترتيب المحفوظ؟</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>لدى Cyanide ترتيب أيقونات محفوظ. استعِده إذا تحركت أيقوناتك، أو أبقِ على الترتيب الحالي الذي سيحل محله.</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>توجد أدوات تعديل أخرى نشطة بالفعل، لذا لا يمكن استعادة الترتيب المحفوظ الآن. لاستعادته، نفّذ respring أولًا ثم شغّل Cyanide مرة أخرى.</string>
+		<key>Restore Saved Layout</key>
+		<string>استعادة المحفوظ</string>
+		<key>Keep Current Layout</key>
+		<string>الإبقاء على الحالي</string>
+		<key>Undo Last Restore</key>
+		<string>التراجع عن آخر استعادة</string>
+		<key>Save Current Layout</key>
+		<string>حفظ الحالي</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>زيادة التطبيقات الأخيرة تصغّر الأيقونات عندما يمتلئ Dock. تمتلئ الأماكن الجديدة كلما فتحت تطبيقات.</string>
+		<key>Recent apps</key>
+		<string>التطبيقات الأخيرة</string>
+		<key>Show recent apps</key>
+		<string>إظهار التطبيقات الأخيرة</string>
+		<key>App Library button</key>
+		<string>زر مكتبة التطبيقات</string>
+		<key>Always show the empty slider</key>
+		<string>إظهار شريط التمرير الفارغ دائمًا</string>
+		<key>Empty slider</key>
+		<string>شريط التمرير الفارغ</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>يوضح أين يمكنك السحب للتنقل بسرعة بين صفحاتك، مثل شريط التمرير الفارغ الذي يظهر أثناء تعديل الشاشة الرئيسية. إذا كان زر البحث مفعّلًا في إعدادات iOS فهو ظاهر على أي حال.</string>
 		<key>Background opacity</key>
 		<string>عتامة الخلفية</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>تصفية هذا المجلد</string>
 		<key>Finding Apps</key>
 		<string>جارٍ البحث عن التطبيقات…</string>
-		<key>First page icons</key>
-		<string>أيقونات الصفحة الأولى</string>
 		<key>Folder Size</key>
 		<string>حجم المجلد</string>
 		<key>Folders to Clean</key>
@@ -769,14 +807,10 @@
 		<string>النسخ الأصلية</string>
 		<key>OTA Updates</key>
 		<string>تحديثات OTA</string>
-		<key>Other page icons</key>
-		<string>أيقونات الصفحات الأخرى</string>
 		<key>Overwrite</key>
 		<string>استبدال</string>
 		<key>Packages</key>
 		<string>الحزم</string>
-		<key>Page icon counts</key>
-		<string>عدد الأيقونات في كل صفحة</string>
 		<key>Passcode Style</key>
 		<string>نمط رمز الدخول</string>
 		<key>Performance HUD</key>

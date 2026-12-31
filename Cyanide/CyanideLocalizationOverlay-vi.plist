@@ -590,8 +590,6 @@ Nội dung trước đó của họ đã được sao lưu.</string>
 		<string>APFS chmod nhiệt độ disabled.plist đến %o không thành công (xem [APFS-T])</string>
 		<key>APFS chown of temp disabled.plist to %u:%u failed (see [APFS-T])</key>
 		<string>APFS chọn nhiệt độ disabled.plist đến %u:%u không thành công (xem [APFS-T])</string>
-		<key>Activate Anyway</key>
-		<string>Vẫn bật</string>
 		<key>Activate Tweak</key>
 		<string>Kích hoạt tinh chỉnh</string>
 		<key>Activation Pending</key>

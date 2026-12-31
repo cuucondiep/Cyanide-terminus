@@ -23,6 +23,9 @@ NS_ASSUME_NONNULL_BEGIN
 // to NO re-evaluates the queue and restores previous visibility.
 @property (nonatomic, assign) BOOL suppressed;
 
+// When YES the side bar shows the queue instead, and this one stays hidden.
+@property (nonatomic, assign) BOOL replaced;
+
 // While the changes are being applied: says so, whatever is in the queue.
 @property (nonatomic, assign) BOOL running;
 

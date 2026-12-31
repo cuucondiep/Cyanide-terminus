@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Undo: a change that can't be read or written stays pending; one that something else replaced doesn't.
 
-Runs the real restore loop from darksword_tweaks.m with fake remote calls."""
+Runs the real restore loop from springboard_tweaks.m with fake remote calls."""
 import pathlib, re, subprocess, tempfile
-SRC = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/tweaks/darksword_tweaks.m").read_text()
+SRC = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/tweaks/springboard_tweaks.m").read_text()
 isa = re.search(r"static int ds_isa_matches\(.*?\n}\n", SRC, re.S)[0]
 unhex = re.search(r"static uint64_t ds_unhex\(.*?\n}\n", SRC, re.S)[0]
-undo = re.search(r"bool darksword_tweak_undo_in_session\(DSTweak tweak\)\n{.*?\n}\n", SRC, re.S)[0]
+undo = re.search(r"bool springboard_tweak_undo_in_session\(DSTweak tweak\)\n{.*?\n}\n", SRC, re.S)[0]
 loop = re.search(r"    int restored = 0, kept = 0.*?\n    }\n", undo, re.S)[0]
 # A lost change must return before the journal entry is removed.
 assert undo.index("if (lost > 0)") < undo.index("removeObjectForKey:me")

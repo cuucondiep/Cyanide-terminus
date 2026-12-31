@@ -1,8 +1,8 @@
 //
-//  darksword_ota.m
+//  ota_disabler.m
 //
 
-#import "darksword_ota.h"
+#import "ota_disabler.h"
 #import "file_protection.h"
 #import "../LogTextView.h"
 #import "../TaskRop/RemoteCall.h"
@@ -52,7 +52,7 @@ static void ota_note_error(NSString *fmt, ...)
     log_user("[OTA] %s\n", msg.UTF8String);
 }
 
-NSString *darksword_ota_last_error(void)
+NSString *ota_disabler_last_error(void)
 {
     return gOTALastError;
 }
@@ -337,7 +337,7 @@ static bool ota_end_launchd_dir_redirect(OTADirRedirect *redir);
 // between widening the launchd folder and restoring it must not leave it o+wx
 // until someone happens to perform another OTA write. Uses the folder's own
 // path when it is reachable, else a short-lived redirect, as a write would.
-void darksword_ota_retry_pending_dir_restore(void)
+void ota_disabler_retry_pending_dir_restore(void)
 {
     if (kernel_session_ready()) (void)ota_retry_pending_file_restore();
     if (!ota_pending_dir_restore_mode() || !kernel_session_ready()) return;
@@ -1012,7 +1012,7 @@ static bool ota_prepare_local_root_rw(void)
     return false;
 }
 
-bool darksword_prepare_var_rw(void)
+bool prepare_var_rw(void)
 {
     return ota_prepare_local_root_rw();
 }
@@ -1116,7 +1116,7 @@ static bool ota_set_local_with_launchd_krw(bool disabled, bool *noRootAccess)
     return ota_write_plist_prefer_replace(plist, plistPath, tempPath, dirPath);
 }
 
-int darksword_ota_read_disabled(void)
+int ota_disabler_read_disabled(void)
 {
     if (!ota_prepare_local_root_rw()) {
         log_user("[OTA] status read: no /private/var read access\n");
@@ -1216,7 +1216,7 @@ bool launchd_disabled_apply(NSDictionary<NSString *, NSNumber *> *changes)
     return ok;
 }
 
-bool darksword_ota_set_disabled(bool disabled)
+bool ota_disabler_set_disabled(bool disabled)
 {
     if (!kernel_session_ready()) {
         ota_note_error(@"refusing plist edit: KRW is not active/recovered. Run the chain first.");

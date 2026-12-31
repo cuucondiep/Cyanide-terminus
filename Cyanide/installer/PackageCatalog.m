@@ -124,6 +124,7 @@ static const NSInteger kSecNSBar            = SectionNSBar;
 static const NSInteger kSecNiceBarLite      = SectionNiceBarLite;
 static const NSInteger kSecPowercuff        = SectionPowercuff;
 static const NSInteger kSecDragCoefficient  = SectionDragCoefficient;
+static const NSInteger kSecPageDots         = SectionPageDots;
 static const NSInteger kSecLayoutExtras     = SectionLayoutExtras;
 static const NSInteger kSecSnowBoardLite    = SectionSnowBoardLite;
 static const NSInteger kSecLiveWP           = SectionLiveWP;
@@ -137,6 +138,7 @@ static const NSInteger kSecSwitcherAutoClose = SectionSwitcherAutoClose;
 static const NSInteger kSecCarrierAlias     = SectionCarrierAlias;
 static const NSInteger kSecCylinder         = SectionCylinder;
 static const NSInteger kSecCircleIcons      = SectionCircleIcons;
+static const NSInteger kSecFloatingDock     = SectionFloatingDock;
 
 + (NSArray<Package *> *)allPackages
 {
@@ -160,7 +162,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSString *version = @"1.0";
-        Package *statBar = [[Package alloc] initWithIdentifier:@"com.darksword.statbar"
+        Package *statBar = [[Package alloc] initWithIdentifier:@"com.cyanide.statbar"
                                            name:@"StatBar"
                                shortDescription:@"Battery temperature + free RAM overlay"
                                 longDescription:@"Installs an overlay window in SpringBoard that shows live battery temperature and free RAM next to the system status bar. Refresh timing is adjustable so you can trade live updates for battery life.\n\nConfigure units, visible metrics, and refresh speed in the Settings tab."
@@ -173,7 +175,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:NO];
         statBar.settingsSection = kSecStatBar;
 
-        Package *nsBar = [[Package alloc] initWithIdentifier:@"com.darksword.nsbar"
+        Package *nsBar = [[Package alloc] initWithIdentifier:@"com.cyanide.nsbar"
                                            name:@"NSBar"
                                shortDescription:@"Network speed overlay in the status bar"
                                 longDescription:@"Displays real-time download and upload speed in a compact SpringBoard status-bar overlay. Pick its corner or center position in Settings.\n\nPorted from d1y/cyanide-ios."
@@ -186,7 +188,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:NO];
         nsBar.settingsSection = kSecNSBar;
 
-        Package *niceBarLite = [[Package alloc] initWithIdentifier:@"com.darksword.nicebarlite"
+        Package *niceBarLite = [[Package alloc] initWithIdentifier:@"com.cyanide.nicebarlite"
                                            name:@"NiceBar Lite"
                                shortDescription:@"NiceBar-style status labels"
                                 longDescription:@"Adds configurable text labels around the status bar. Slots can show custom text, date/time formats, and system values such as battery, memory, network speed, uptime, IP address, disk space, thermal state, and traffic counters.\n\nPorted from d1y/cyanide-ios."
@@ -202,10 +204,10 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
 #if CYANIDE_EXPERIMENTAL_TWEAKS_AVAILABLE
 #endif
 
-        Package *sbc = [[Package alloc] initWithIdentifier:@"com.darksword.sbcustomizer"
+        Package *sbc = [[Package alloc] initWithIdentifier:@"com.cyanide.sbcustomizer"
                                            name:@"SBCustomizer"
-                               shortDescription:@"Custom dock, grid, app placement, and page counts"
-                                longDescription:@"Customizes the dock icon count and the home screen icon grid (columns and rows; on iPad also separately for landscape). It can move a selected app into a newly available Dock slot, optionally hide icon labels, and apply separate icon capacities to the first and remaining Home Screen pages.\n\nThe Watusi WhatsApp duplicate is selected by default for the optional Dock move; enter another app's bundle identifier in Settings to change it."
+                               shortDescription:@"Custom dock, grid, and app placement"
+                                longDescription:@"Customizes the dock icon count and the home screen icon grid (columns and rows; on iPad also separately for landscape). It can move a selected app into a newly available Dock slot and optionally hide icon labels. To bring icons back to their places after a respring, use Icon Layout Backup.\n\nThe Watusi WhatsApp duplicate is selected by default for the optional Dock move; enter another app's bundle identifier in Settings to change it."
                                         version:@"1.1"
                                          author:@"zeroxjf / Kolbicz"
                                        category:@"Home Screen"
@@ -215,7 +217,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:NO];
         sbc.settingsSection = kSecSBC;
 
-        Package *powercuff = [[Package alloc] initWithIdentifier:@"com.darksword.powercuff"
+        Package *powercuff = [[Package alloc] initWithIdentifier:@"com.cyanide.powercuff"
                                            name:@"Powercuff"
                                shortDescription:@"Underclock the CPU/GPU thermal pressure"
                                 longDescription:@"Drives thermalmonitord with synthetic thermal pressure to underclock the CPU and GPU. Useful for cooling-sensitive workloads or extending runtime under load. Effects persist until reboot.\n\nNominal is the daily-use default. Light, Moderate, and Heavy intentionally underclock the CPU more, so lag and slower app launches mean it is working as intended. Those levels can be too slow for comfortable day-to-day use, especially on older devices.\n\nPick a level in the Settings tab."
@@ -231,7 +233,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         // Manual tool (DirectTool), like OTA Updates: nothing to install or
         // keep applied. The CarPlay process starts for every connection, so
         // the lift is a one-time action per connection.
-        Package *carPlayWithoutSiri = [[Package alloc] initWithIdentifier:@"com.darksword.carplay-without-siri"
+        Package *carPlayWithoutSiri = [[Package alloc] initWithIdentifier:@"com.cyanide.carplay-without-siri"
                                            name:@"CarPlay without Siri"
                                shortDescription:@"Use CarPlay while Siri is turned off"
                                 longDescription:@"Since iOS 18, CarPlay shows \"CarPlay Not Available — To use CarPlay, enable Siri\" while Siri is off. That screen is drawn by the iPhone itself; this lifts it, and Siri stays off.\n\nThis is a manual tool, not a queued package. CarPlay restarts with every connection, so the lift is done once per connection, while the car is connected: tap Lift CarPlay Lock-out under Open Controls, use the \"CarPlay\" Control Center button, the \"CarPlay without Siri\" Shortcuts action (e.g. in a \"When CarPlay connects\" automation, set to run immediately), or a cyanide://carplay link. It needs kernel access from an earlier Run; without a car connected it does nothing.\n\nThe car's voice button does nothing while Siri is off. Not tested in many cars yet: if it doesn't work, send the Log right after applying."
@@ -244,7 +246,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:YES];
         carPlayWithoutSiri.settingsSection = kSecCarPlay;
 
-        Package *axon = [[Package alloc] initWithIdentifier:@"com.darksword.axonlite"
+        Package *axon = [[Package alloc] initWithIdentifier:@"com.cyanide.axonlite"
                                            name:@"Axon Lite"
                                shortDescription:@"Group Notification Center requests by app"
                                 longDescription:@"Groups visible Notification Center requests by app in a SpringBoard overlay and filters duplicates while Cyanide keeps the RemoteCall session alive.\n\nNo extra configuration."
@@ -261,7 +263,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
 
 
 
-        Package *stageStrip = [[Package alloc] initWithIdentifier:@"com.darksword.stagestrip"
+        Package *stageStrip = [[Package alloc] initWithIdentifier:@"com.cyanide.stagestrip"
                                            name:@"Dynamic Stage Lite"
                                shortDescription:@"Two floating app windows, iPad-style"
                                 longDescription:
@@ -288,7 +290,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         stageStrip.unstableWarning = @"Beta / unstable: First Run takes 1-2 minutes because the picker enumerates every installed app and builds a tile per app. Re-Runs are fast. Touch routing into hosted windows isn't wired yet, so scrolling/typing inside a floating window may not work.";
 #endif
 
-        Package *locationSim = [[Package alloc] initWithIdentifier:@"com.darksword.locationsim"
+        Package *locationSim = [[Package alloc] initWithIdentifier:@"com.cyanide.locationsim"
                                            name:@"Location Simulator"
                                shortDescription:@"CoreLocation static point simulation"
                                 longDescription:@"Spoofs the device's GPS location via Apple's CLSimulationManager. Requires Apple Maps installed and set up — Maps is the RemoteCall host process that drives the simulation.\n\nThis is a manual tool, not an installable package. Open Controls, choose a target, then use Simulate Current Target or Restore Real Location. Each run opens the activity log and marks completion when the request returns. Reset may take a few minutes and may require a reboot plus extra wait time.\n\nSettings exposes the current target plus altitude and accuracy. v1 is static-point only; route playback and alternate daemon hosts are next.\n\nNot all apps respect the simulated location. Apps that use their own location validation or additional signals may ignore it.\n\nCredits: kolbicz provided the GPS spoofer RemoteCall/CLSimulationManager prototype this is based on. ezzuldinSt's LSpoof provided the app-side CLLocationManager spoofing, picker, bookmarks, and route-simulation reference.\n\nSystem-behavior warning: simulated locations can affect more than maps. Features tied to location, including time zone, date/time behavior, weather, automation, reminders, and service checks, may behave unexpectedly. Only use this if you know what you're doing.\n\nLegal and service-use note: simulated locations may violate app terms, platform rules, game rules, ride-share or delivery policies, or local law depending on how they are used. Use only where you have permission. You are responsible for your use and apply or restore this tweak at your own risk."
@@ -303,7 +305,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         locationSim.experimental = NO;
         locationSim.unstableWarning = @"Beta: requires Apple Maps installed and set up. Changes CoreLocation's active simulation state — may affect time zone, date/time, and other location-tied behavior. Some apps and services prohibit or detect simulated locations. Only use this if you know what you're doing.";
 
-        Package *snowboardLite = [[Package alloc] initWithIdentifier:@"com.darksword.snowboardlite"
+        Package *snowboardLite = [[Package alloc] initWithIdentifier:@"com.cyanide.snowboardlite"
                                            name:@"SnowBoard Lite"
                                shortDescription:@"Local SnowBoard-style icon themes"
                                 longDescription:@"Gives your apps the icons of a SnowBoard/IconBundles theme on all home screen pages, in the Dock, in folders and in the App Library. Comes with an iOS 6 theme and imports your own.\n\nIt is a single change: nothing keeps running afterwards. To theme apps you install later, re-apply your tweaks with the arrow at the top of Packages. Clock's hands don't move while it is themed. Search, Settings and notifications keep the usual icons.\n\nApplied in memory: a respring undoes it until the next Cyanide run.\n\nPorted from d1y/cyanide-ios."
@@ -317,7 +319,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         snowboardLite.settingsSection = kSecSnowBoardLite;
         snowboardLite.unstableWarning = @"Preview: import or select a SnowBoard Lite theme before applying.";
 
-        Package *liveWP = [[Package alloc] initWithIdentifier:@"com.darksword.livewp"
+        Package *liveWP = [[Package alloc] initWithIdentifier:@"com.cyanide.livewp"
                                            name:@"LiveWP"
                                shortDescription:@"Video wallpaper for Home and Lock Screen"
                                 longDescription:@"Plays a selected MP4/MOV/M4V video behind SpringBoard's home and lock screen windows while Cyanide keeps the RemoteCall session alive.\n\nPorted from d1y/cyanide-ios."
@@ -330,7 +332,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:NO];
         liveWP.settingsSection = kSecLiveWP;
 
-        Package *layoutExtras = [[Package alloc] initWithIdentifier:@"com.darksword.layoutextras"
+        Package *layoutExtras = [[Package alloc] initWithIdentifier:@"com.cyanide.layoutextras"
                                            name:@"Home Layout Extras"
                                shortDescription:@"Extra home/dock padding and per-icon scaling"
                                 longDescription:@"Adds extra padding around the home grid and the dock, and scales icons up or down. Stacks on top of SBCustomizer.\n\nDial in left/right/top/bottom padding for the home screen, horizontal padding for the dock, and home/dock icon scale in the Settings tab. Defaults match stock (zero padding, 100% scale).\n\nApplied at Run; not persisted across respring.\n\niOS 18: mutates the SBIconController layout configuration directly (upstream kolbicz path).\niOS 26: walks the live SBIconListView/SBIconView hierarchy and adjusts frames + iconImageInfo per icon (the iOS 26 layout class is read-only). One-shot at Run on iOS 26 — rotation/page swipe may force iOS 26's auto-layout to re-fit, so re-Run if that happens."
@@ -349,7 +351,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
             ];
         }
 
-        Package *appSwitcherGrid = [[Package alloc] initWithIdentifier:@"com.darksword.appswitchergrid"
+        Package *appSwitcherGrid = [[Package alloc] initWithIdentifier:@"com.cyanide.appswitchergrid"
                                            name:@"App Switcher Grid"
                                shortDescription:@"Grid-style app switcher"
                                 longDescription:@"Applies a runtime SpringBoard method patch that makes the app switcher use grid/deck style.\n\nThis does not write system files. A respring restores the stock app switcher. If you respring after Hide Home Bar, run App Switcher Grid again because respring resets this live SpringBoard patch.\n\nPorted from d1y/cyanide-ios."
@@ -363,10 +365,10 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         appSwitcherGrid.settingsSection = kSecAppSwitcherGrid;
         appSwitcherGrid.unstableWarning = @"Beta: patches SpringBoard runtime methods in memory. Respring restores stock, but unsupported builds may glitch the app switcher or crash SpringBoard. Re-run after any respring.";
 
-        Package *floatingDock = [[Package alloc] initWithIdentifier:@"com.darksword.floatingdock"
+        Package *floatingDock = [[Package alloc] initWithIdentifier:@"com.cyanide.floatingdock"
                                            name:@"iPad Dock"
                                shortDescription:@"iPad-style Dock with App Library"
-                                longDescription:@"Turns the Dock into SpringBoard's own iPad-style Dock, including the App Library button, for the current SpringBoard session.\n\nWrites no system files. Turning it off brings the stock Dock back; so does a respring. Works together with Disable App Library: the App Library is then only in the Dock.\n\nPorted from hxhlb/cyanide."
+                                longDescription:@"Turns the Dock into SpringBoard's own iPad-style Dock, including the App Library button, for the current SpringBoard session.\n\nIn its options you can choose how many recent apps it shows, from 1 to 8, and turn off the recent apps or the App Library button.\n\nWrites no system files. Turning it off brings the stock Dock back; so does a respring. Works together with Disable App Library: the App Library is then only in the Dock.\n\nPorted from hxhlb/cyanide."
                                         version:version
                                          author:@"Banana"
                                        category:@"SpringBoard"
@@ -374,9 +376,10 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                            kind:PackageInstallKindToggle
                                      enabledKey:kSettingsFloatingDockEnabled
                                           isNew:YES];
+        floatingDock.settingsSection = kSecFloatingDock;
         floatingDock.unstableWarning = @"Uses SpringBoard's private Dock controllers in memory. If the Dock looks wrong, turn it off or respring.";
 
-        Package *lockedPreviews = [[Package alloc] initWithIdentifier:@"com.darksword.locked-previews"
+        Package *lockedPreviews = [[Package alloc] initWithIdentifier:@"com.cyanide.locked-previews"
                                            name:@"Locked App Previews"
                                shortDescription:@"Notification previews for Face ID-locked apps"
                                 longDescription:@"Apps locked with \"Require Face ID\" (iOS 18) show their notifications without content, whatever the preview setting says. This lets the normal preview setting apply to them again: Always, When Unlocked or Never, per app or globally. Opening a locked app still asks for Face ID.\n\nThe restored setting is saved by iOS and stays after a respring. Turning this off hides the previews of locked apps again. iOS 18 and later."
@@ -388,7 +391,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                      enabledKey:kSettingsLockedPreviewsEnabled
                                           isNew:YES];
 
-        Package *autoClose = [[Package alloc] initWithIdentifier:@"com.darksword.switcher-autoclose"
+        Package *autoClose = [[Package alloc] initWithIdentifier:@"com.cyanide.switcher-autoclose"
                                            name:@"Auto-Close Switcher Cards"
                                shortDescription:@"Remove an app's switcher card when it quits"
                                 longDescription:@"When one of the apps you choose quits, SpringBoard removes its App Switcher card, as if you had swiped it away. It works for any app: the card goes as soon as the app's process ends, whether it quits on its own, crashes or is closed by iOS. Apps that are only in the background keep their card.\n\nUseful for apps that open another app and quit, for example a push receiver that opens a chat, which otherwise leave an empty card behind after every use.\n\nChoose the apps in the tweak's settings. Applied in memory: a respring undoes it until the next Cyanide run."
@@ -401,7 +404,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:YES];
         autoClose.settingsSection = kSecSwitcherAutoClose;
 
-        Package *carrierAlias = [[Package alloc] initWithIdentifier:@"com.darksword.carrier-alias"
+        Package *carrierAlias = [[Package alloc] initWithIdentifier:@"com.cyanide.carrier-alias"
                                            name:@"Carrier Alias"
                                shortDescription:@"Your own names for your carriers"
                                 longDescription:@"Shows any name you like in place of your carrier's, wherever SpringBoard shows it. Works with one or two lines.\n\nA name follows the carrier itself, not the SIM slot, so it stays right when eSIMs trade places. Only the label changes: carrier selection, signal and service are untouched.\n\nSet the names in the tweak's settings. The first run finds your carriers, or type a carrier's name as the status bar shows it. Keep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run."
@@ -415,7 +418,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
 
         carrierAlias.settingsSection = kSecCarrierAlias;
 
-        Package *cylinder = [[Package alloc] initWithIdentifier:@"com.darksword.cylinder"
+        Package *cylinder = [[Package alloc] initWithIdentifier:@"com.cyanide.cylinder"
                                            name:@"Cylinder"
                                shortDescription:@"3D effects when you swipe between pages"
                                 longDescription:@"The home screen's pages turn, bend or fly apart as you swipe, and follow your finger both ways. All 62 of Cylinder's effects are here, from Cube to Rubik's Cube, Vortex and Hyperspace, and nine more. See each one before you apply it, or combine several.\n\nThe effect is worked out once for your own icons and then played by SpringBoard itself, so it uses nothing while the home screen is still. New icons and pages get it too.\n\nKeep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run.\n\nThe effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by the authors named in the list. Playing them from the scroll position is ossieandco's idea (lara-f2)."
@@ -428,7 +431,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:YES];
         cylinder.settingsSection = kSecCylinder;
 
-        Package *circleIcons = [[Package alloc] initWithIdentifier:@"com.darksword.circleicons"
+        Package *circleIcons = [[Package alloc] initWithIdentifier:@"com.cyanide.circleicons"
                                            name:@"Circle Icons"
                                shortDescription:@"Round icons on the home screen and in the Dock"
                                 longDescription:@"Makes the app and folder icons on your home screen pages and in the Dock round, or just rounder than usual: choose how much in the tweak's settings. Works with SnowBoard Lite themes and Cylinder.\n\nIt is a single change: nothing keeps running afterwards. Icons you add or move later keep the usual shape until you run Cyanide again. Widgets, the App Library, search, icons inside open folders and suggested apps in an iPad's Dock don't change.\n\nApplied in memory: a respring undoes it until the next Cyanide run."
@@ -441,7 +444,19 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:YES];
         circleIcons.settingsSection = kSecCircleIcons;
 
-        Package *quickLoader = [[Package alloc] initWithIdentifier:@"com.darksword.quickloader"
+        Package *iconLayoutBackup = [[Package alloc] initWithIdentifier:@"com.cyanide.icon-layout-backup"
+                                           name:@"Icon Layout Backup"
+                               shortDescription:@"Bring your icons back after a respring or restart"
+                                longDescription:@"Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.\n\nIf your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.\n\nSaving stops with a respring or restart and starts again with the next Cyanide run."
+                                        version:@"1.0"
+                                         author:@"kolbicz"
+                                       category:@"SpringBoard"
+                                     symbolName:@"square.grid.3x3.square"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsIconLayoutBackupEnabled
+                                          isNew:YES];
+
+        Package *quickLoader = [[Package alloc] initWithIdentifier:@"com.cyanide.quickloader"
                                            name:@"QuickLoader"
                                shortDescription:@"Executes custom .js code"
                                 longDescription:@"Select a local JavaScript file from Files, configure any declared parameters, and run it through Cyanide's SpringBoard RemoteCall bridge.\n\nOnly run scripts you trust. JavaScript tweaks can send private SpringBoard messages and destabilize the device if the script is buggy."
@@ -456,7 +471,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         quickLoader.unstableWarning = @"Runs user-selected JavaScript with access to Cyanide's RemoteCall helpers. Only use scripts you trust; bad scripts can crash SpringBoard.";
 
 #if CYANIDE_EXPERIMENTAL_TWEAKS_AVAILABLE
-        Package *fastLockXLite = [[Package alloc] initWithIdentifier:@"com.darksword.fastlockx-lite"
+        Package *fastLockXLite = [[Package alloc] initWithIdentifier:@"com.cyanide.fastlockx-lite"
                                            name:@"FastLockX Lite"
                                shortDescription:@"Face ID retry + unlock controls"
                                 longDescription:@"RemoteCall-only port of the usable FastLockX primitives recovered from the iOS 15 tweak by Artem Kasper.\n\nCredits: original FastLockX by Artem Kasper; Cyanide FastLockX Lite port by zeroxjf.\n\nIt can pulse SpringBoard's biometric retry path, ask the iOS 26 biometric coordinator to start a Mesa/Face ID unlock, and send the original Lock Screen unlock request as a fallback. Installing it through Apply Tweaks keeps those retry/unlock requests armed with SpringBoard timers so pickup-to-unlock can work after Cyanide closes. The pulse loop pauses again after unlock.\n\nUse Disable, Clean Up, or a respring to stop the timers."
@@ -471,7 +486,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
         fastLockXLite.unstableWarning = @"Beta / unstable: sends private SpringBoard lock-screen and biometric-resource messages. Always On runs SpringBoard timers while the device is locked, so disable it or respring if Face ID feels noisy or unstable.";
 #endif
 
-        Package *disableAppLibrary = [[Package alloc] initWithIdentifier:@"com.darksword.disable-app-library"
+        Package *disableAppLibrary = [[Package alloc] initWithIdentifier:@"com.cyanide.disable-app-library"
                                            name:@"Disable App Library"
                                shortDescription:@"Remove the App Library page"
                                 longDescription:@"Removes the App Library page that sits past your last home-screen page. Swiping past the last page becomes a no-op.\n\nWorks on iOS 17 and later."
@@ -497,7 +512,19 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
 
             disableAppLibrary,
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.disable-icon-flyin"
+            [[Package alloc] initWithIdentifier:@"com.cyanide.disable-today-view"
+                                           name:@"Disable Today View"
+                               shortDescription:@"Remove the widgets page on the left"
+                                longDescription:@"Removes the page with widgets to the left of your first Home Screen page, so swiping right there does nothing. Your widgets are kept, and so are those on the Home Screen itself. The widgets page of the Lock Screen stays. Turn it off to bring the page back; a respring also does."
+                                        version:version
+                                         author:@"LoveRecompWithAI"
+                                       category:@"SpringBoard"
+                                     symbolName:@"sidebar.left"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsDSDisableTodayView
+                                          isNew:YES],
+
+            [[Package alloc] initWithIdentifier:@"com.cyanide.disable-icon-flyin"
                                            name:@"Disable Icon Fly-In"
                                shortDescription:@"Skip the icon spring animation"
                                 longDescription:@"Skips the spring animation that plays when home screen icons appear after unlock or app switch. Icons just appear in their final position."
@@ -521,7 +548,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                      enabledKey:kSettingsSBToolsWithTweaks
                                           isNew:YES],
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.hide-new-app-dots"
+            [[Package alloc] initWithIdentifier:@"com.cyanide.hide-new-app-dots"
                                            name:@"Hide New App Dots"
                                shortDescription:@"No blue dot next to new or updated apps"
                                 longDescription:@"Removes the blue dot iOS shows next to the names of newly installed and recently updated apps, and keeps new ones from appearing until the next respring."
@@ -533,7 +560,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                      enabledKey:kSettingsDSHideNewAppDots
                                           isNew:YES],
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.hide-dock-background"
+            [[Package alloc] initWithIdentifier:@"com.cyanide.hide-dock-background"
                                            name:@"Hide Dock Background"
                                shortDescription:@"No glass or blur behind the Dock icons"
                                 longDescription:@"Hides the bar behind the Dock icons, so they sit directly on the wallpaper. The icons and their layout stay as they are. Turn it off to bring the bar back; a respring also does."
@@ -545,19 +572,23 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                      enabledKey:kSettingsDSHideDockBackground
                                           isNew:YES],
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.hide-page-dots"
+            ({
+                Package *pageDots = [[Package alloc] initWithIdentifier:@"com.cyanide.hide-page-dots"
                                            name:@"Hide Page Dots"
                                shortDescription:@"No page dots on the Home Screen"
-                                longDescription:@"Hides the row of dots above the Dock that shows which Home Screen page you are on. The Search button, if you use it, stays. Tapping or swiping where the dots were still works, for example to move quickly through your pages. Dots inside folders stay. Turn it off to bring the dots back; a respring also does."
+                                longDescription:@"Hides the row of dots above the Dock that shows which Home Screen page you are on. The Search button, if you use it, stays. Tapping or swiping where the dots were still works, for example to move quickly through your pages. Dots inside folders stay. An option in its settings keeps the empty slider on screen, so you can see where it is. Turn it off to bring the dots back; a respring also does."
                                         version:version
                                          author:@"kolbicz"
                                        category:@"SpringBoard"
                                      symbolName:@"ellipsis"
                                            kind:PackageInstallKindToggle
                                      enabledKey:kSettingsDSHidePageDots
-                                          isNew:YES],
+                                          isNew:YES];
+                pageDots.settingsSection = kSecPageDots;
+                pageDots;
+            }),
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.zero-wake-animation"
+            [[Package alloc] initWithIdentifier:@"com.cyanide.zero-wake-animation"
                                            name:@"Zero Wake Animation"
                                shortDescription:@"Snap on instantly when waking"
                                 longDescription:@"Removes the fade-in animation when waking the display. The screen pops on at full brightness immediately."
@@ -569,7 +600,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                      enabledKey:kSettingsDSZeroWakeAnimation
                                           isNew:NO],
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.zero-backlight-fade"
+            [[Package alloc] initWithIdentifier:@"com.cyanide.zero-backlight-fade"
                                            name:@"Zero Backlight Fade"
                                shortDescription:@"Instant lock/unlock backlight"
                                 longDescription:@"Cuts the backlight fade duration to zero so the display switches on or off instantly on lock and unlock."
@@ -581,7 +612,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                      enabledKey:kSettingsDSZeroBacklightFade
                                           isNew:NO],
 
-            [[Package alloc] initWithIdentifier:@"com.darksword.double-tap-to-lock"
+            [[Package alloc] initWithIdentifier:@"com.cyanide.double-tap-to-lock"
                                            name:@"Double-Tap to Lock"
                                shortDescription:@"Lock with a wallpaper double-tap"
                                 longDescription:@"Double-tap an empty area of the Home Screen or Lock Screen background to lock the device. Version 1.1 excludes icons and the passcode screen, fixing accidental locks while opening apps or entering a passcode."
@@ -594,7 +625,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
                                           isNew:NO],
 
             ({
-                Package *drag = [[Package alloc] initWithIdentifier:@"com.darksword.drag-coefficient"
+                Package *drag = [[Package alloc] initWithIdentifier:@"com.cyanide.drag-coefficient"
                                                                name:@"Drag Coefficient"
                                                    shortDescription:@"Custom SpringBoard animation speed multiplier"
                                                     longDescription:@"Overrides _UIAnimationDragCoefficient in SpringBoard to make all UIKit spring animations faster or slower.\n\nSet the coefficient in the Drag Coefficient settings panel. 50% = 0.50× (2× faster), 25% = 0.25× (4× faster), 100% = stock.\n\nOriginally from kolbicz/DarkSword-Tweaks."
@@ -627,6 +658,7 @@ static const NSInteger kSecCircleIcons      = SectionCircleIcons;
             carrierAlias,
             cylinder,
             circleIcons,
+            iconLayoutBackup,
             autoClose,
             carPlayWithoutSiri,
             quickLoader,

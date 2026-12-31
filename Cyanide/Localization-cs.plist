@@ -261,10 +261,6 @@
 		<string>Použít styl nyní</string>
 		<key>Apps in use are left alone.</key>
 		<string>Aktuálně používané aplikace se vynechají.</string>
-		<key>Arrange icons by page</key>
-		<string>Uspořádat ikony po stránkách</string>
-		<key>Arrange pages</key>
-		<string>Uspořádat stránky</string>
 		<key>Auto Refresh</key>
 		<string>Automatické obnovování</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>Pokud je jinsb otevřený, zavřete ho, proveďte respring (nebo restart) a znovu otevřete Cyanide. jinsb po sobě ve SpringBoardu nechává obsluhu výjimek.</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>Proveďte respring (nebo restart) a znovu otevřete Cyanide. Jiný nástroj po sobě ve SpringBoardu nechal obsluhu výjimek.</string>
+		<key>Icon Layout Backup</key>
+		<string>Záloha rozložení ikon</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>Vraťte ikony na místo po respringu nebo restartu</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>Ukládá, kde máte ikony: stránky plochy, složky, widgety a Dock. Po jednom spuštění Cyanide se ukládá znovu při každém otevření aplikace nebo zamknutí zařízení, i když je Cyanide zavřený.
+
+Pokud se ikony po respringu nebo restartu přesunuly, spusťte Cyanide dřív, než použijete cokoli jiného. Zeptá se, zda obnovit uložené rozložení, nebo ponechat aktuální. Uchová se i rozložení z doby před obnovením, takže se k němu můžete vrátit.
+
+Ukládání končí respringem nebo restartem a znovu začne při dalším spuštění Cyanide.</string>
+		<key>Restore Icon Layout?</key>
+		<string>Obnovit rozložení ikon?</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>Nahradit uložené rozložení ikon?</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>Cyanide má uložené rozložení ikon. Obnovte ho, pokud se ikony přesunuly, nebo ponechte aktuální, které ho pak nahradí.</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>Jiné tweaky už jsou aktivní, takže uložené rozložení ikon teď nelze obnovit. Chcete-li ho obnovit, proveďte nejdřív respring a pak znovu spusťte Cyanide.</string>
+		<key>Restore Saved Layout</key>
+		<string>Obnovit uložené</string>
+		<key>Keep Current Layout</key>
+		<string>Ponechat aktuální</string>
+		<key>Undo Last Restore</key>
+		<string>Vrátit poslední obnovení</string>
+		<key>Save Current Layout</key>
+		<string>Uložit aktuální</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>Více nedávných aplikací zmenší ikony, když je Dock plný. Nová místa se zaplní, když otevíráte aplikace.</string>
+		<key>Recent apps</key>
+		<string>Nedávné aplikace</string>
+		<key>Show recent apps</key>
+		<string>Zobrazit nedávné aplikace</string>
+		<key>App Library button</key>
+		<string>Tlačítko Knihovny aplikací</string>
+		<key>Always show the empty slider</key>
+		<string>Vždy ukazovat prázdný posuvník</string>
+		<key>Empty slider</key>
+		<string>Prázdný posuvník</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>Ukazuje, kde můžete přejetím rychle procházet stránky, jako prázdný posuvník při úpravách plochy. Je-li v Nastavení iOS zapnuté tlačítko Hledat, je vidět vždy.</string>
 		<key>Background opacity</key>
 		<string>Neprůhlednost pozadí</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>Filtrovat tuto složku</string>
 		<key>Finding Apps</key>
 		<string>Hledání aplikací</string>
-		<key>First page icons</key>
-		<string>Ikony na první stránce</string>
 		<key>Folder Size</key>
 		<string>Velikost složky</string>
 		<key>Folders to Clean</key>
@@ -767,14 +805,10 @@
 		<string>Původní záloha</string>
 		<key>Originals</key>
 		<string>Originály</string>
-		<key>Other page icons</key>
-		<string>Ikony na ostatních stránkách</string>
 		<key>Overwrite</key>
 		<string>Přepsat</string>
 		<key>Packages</key>
 		<string>Balíčky</string>
-		<key>Page icon counts</key>
-		<string>Počet ikon na stránku</string>
 		<key>Passcode Style</key>
 		<string>Styl kódu zámku</string>
 		<key>Performance HUD</key>

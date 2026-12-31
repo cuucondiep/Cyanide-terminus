@@ -42,12 +42,12 @@ for sig in ("int vnode_apfs_chown(const char* filename, uid_t uid, gid_t gid) {"
     assert b.index("terminus_apfs_") < b.index("get_vnode_for_path_by_open(")
 
 # OTA, supervision, and MobileGestalt still write data-volume files through
-# darksword_prepare_var_rw() and vnode_apfs_*, which now route to Terminus.
-ota_m = (CY / "tweaks/darksword_ota.m").read_text()
+# prepare_var_rw() and vnode_apfs_*, which now route to Terminus.
+ota_m = (CY / "tweaks/ota_disabler.m").read_text()
 assert "patch_sandbox_ext() == 0 && check_sandbox_var_rw() == 0" in ota_m
 assert "S_IWOTH | S_IXOTH" in ota_m
 assert "ota_write_disabled_plist_inplace_terminus" in ota_m
-assert "darksword_ota_last_error" in ota_m
+assert "ota_disabler_last_error" in ota_m
 assert "log_user" in (CY / "kexploit/terminus_sbx.m").read_text()
 
 cr_m = (CY / "tweaks/call_recording_sound.m").read_text()

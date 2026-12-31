@@ -12,11 +12,9 @@
 // sideways (iPad). 0 = the portrait grid turned around.
 bool sbcustomizer_apply(int dockIcons, int hsCols, int hsRows,
                         int landscapeCols, int landscapeRows, bool hideLabels,
-                        bool arrangePages, int firstPageIcons, int otherPageIcons,
                         bool autoDockApp, const char *dockAppBundleID);
 bool sbcustomizer_apply_in_session(int dockIcons, int hsCols, int hsRows,
                                    int landscapeCols, int landscapeRows, bool hideLabels,
-                                   bool arrangePages, int firstPageIcons, int otherPageIcons,
                                    bool autoDockApp, const char *dockAppBundleID);
 
 // Hide home-screen icon labels per SBIconView (setLabelHidden:+_updateLabel).

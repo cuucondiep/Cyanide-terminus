@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """Scaled icon sizes must be a whole, even number of screen pixels.
 
-Compiles the real functions out of darksword_layout.m and runs them for every
+Compiles the real functions out of home_layout.m and runs them for every
 slider value on each native icon size.
 """
 import pathlib, re, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SRC = (ROOT / "Cyanide/tweaks/darksword_layout.m").read_text()
+SRC = (ROOT / "Cyanide/tweaks/home_layout.m").read_text()
 
 
 def take(pattern):
     m = re.search(pattern, SRC, re.S | re.M)
     if not m:
-        sys.exit(f"FAIL not found in darksword_layout.m: {pattern}")
+        sys.exit(f"FAIL not found in home_layout.m: {pattern}")
     return m.group(0)
 
 

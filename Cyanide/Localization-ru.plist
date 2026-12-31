@@ -261,10 +261,6 @@
 		<string>Применить стиль сейчас</string>
 		<key>Apps in use are left alone.</key>
 		<string>Используемые приложения пропускаются.</string>
-		<key>Arrange icons by page</key>
-		<string>Разместить значки по страницам</string>
-		<key>Arrange pages</key>
-		<string>Упорядочить страницы</string>
 		<key>Auto Refresh</key>
 		<string>Автообновление</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>Закройте jinsb, если он открыт, выполните respring (или перезагрузку) и снова откройте Cyanide. jinsb оставляет в SpringBoard обработчики исключений.</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>Выполните respring (или перезагрузку) и снова откройте Cyanide. Другой инструмент оставил в SpringBoard обработчики исключений.</string>
+		<key>Icon Layout Backup</key>
+		<string>Резервная копия расположения значков</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>Верните значки на место после respring или перезагрузки</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>Сохраняет расположение значков: страницы экрана «Домой», папки, виджеты и Dock. После одного запуска Cyanide сохранение повторяется при каждом открытии приложения или блокировке устройства, даже если Cyanide закрыт.
+
+Если после respring или перезагрузки значки сместились, запустите Cyanide, прежде чем применять что-либо ещё. Он спросит, восстановить сохранённое расположение или оставить текущее. Расположение до восстановления тоже сохраняется, и к нему можно вернуться.
+
+Сохранение прекращается после respring или перезагрузки и возобновляется при следующем запуске Cyanide.</string>
+		<key>Restore Icon Layout?</key>
+		<string>Восстановить расположение значков?</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>Заменить сохранённое расположение?</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>В Cyanide есть сохранённое расположение значков. Восстановите его, если значки сместились, или оставьте текущее — тогда оно заменит сохранённое.</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>Другие твики уже активны, поэтому сейчас восстановить сохранённое расположение нельзя. Чтобы восстановить его, сначала выполните respring, а затем снова запустите Cyanide.</string>
+		<key>Restore Saved Layout</key>
+		<string>Восстановить сохранённое</string>
+		<key>Keep Current Layout</key>
+		<string>Оставить текущее</string>
+		<key>Undo Last Restore</key>
+		<string>Отменить последнее восстановление</string>
+		<key>Save Current Layout</key>
+		<string>Сохранить текущее</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>Чем больше недавних приложений, тем меньше значки, когда Dock заполнен. Новые места заполняются по мере открытия приложений.</string>
+		<key>Recent apps</key>
+		<string>Недавние приложения</string>
+		<key>Show recent apps</key>
+		<string>Показывать недавние приложения</string>
+		<key>App Library button</key>
+		<string>Кнопка библиотеки приложений</string>
+		<key>Always show the empty slider</key>
+		<string>Всегда показывать пустой ползунок</string>
+		<key>Empty slider</key>
+		<string>Пустой ползунок</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>Показывает, где провести пальцем, чтобы быстро листать страницы, — как пустой ползунок при редактировании экрана «Домой». Если в Настройках iOS включена кнопка «Поиск», он виден и так.</string>
 		<key>Background opacity</key>
 		<string>Непрозрачность фона</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>Фильтр содержимого папки</string>
 		<key>Finding Apps</key>
 		<string>Поиск приложений…</string>
-		<key>First page icons</key>
-		<string>Значки первой страницы</string>
 		<key>Folder Size</key>
 		<string>Размер папки</string>
 		<key>Folders to Clean</key>
@@ -769,14 +807,10 @@
 		<string>Оригиналы</string>
 		<key>OTA Updates</key>
 		<string>Обновления OTA</string>
-		<key>Other page icons</key>
-		<string>Значки других страниц</string>
 		<key>Overwrite</key>
 		<string>Перезаписать</string>
 		<key>Packages</key>
 		<string>Пакеты</string>
-		<key>Page icon counts</key>
-		<string>Число значков на страницах</string>
 		<key>Passcode Style</key>
 		<string>Стиль код-пароля</string>
 		<key>Performance HUD</key>

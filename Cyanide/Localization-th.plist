@@ -261,10 +261,6 @@
 		<string>ใช้สไตล์ตอนนี้</string>
 		<key>Apps in use are left alone.</key>
 		<string>ข้ามแอปที่ใช้งานอยู่</string>
-		<key>Arrange icons by page</key>
-		<string>จัดเรียงไอคอนตามหน้า</string>
-		<key>Arrange pages</key>
-		<string>จัดเรียงหน้า</string>
 		<key>Auto Refresh</key>
 		<string>รีเฟรชอัตโนมัติ</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>ปิด jinsb หากเปิดอยู่ จากนั้น respring (หรือรีสตาร์ท) แล้วเปิด Cyanide ใหม่ jinsb ทิ้งตัวจัดการข้อยกเว้นไว้ใน SpringBoard</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>respring (หรือรีสตาร์ท) แล้วเปิด Cyanide ใหม่ เครื่องมือปรับแต่งอื่นทิ้งตัวจัดการข้อยกเว้นไว้ใน SpringBoard</string>
+		<key>Icon Layout Backup</key>
+		<string>สำรองการจัดเรียงไอคอน</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>นำไอคอนกลับที่เดิมหลัง respring หรือรีสตาร์ท</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>บันทึกตำแหน่งของไอคอน ได้แก่ หน้าจอโฮมทุกหน้า โฟลเดอร์ วิดเจ็ต และ Dock หลังจากรัน Cyanide หนึ่งครั้ง ระบบจะบันทึกใหม่ทุกครั้งที่คุณเปิดแอปหรือล็อกอุปกรณ์ แม้ปิด Cyanide แล้ว
+
+หากไอคอนย้ายที่หลัง respring หรือรีสตาร์ท ให้รัน Cyanide ก่อนใช้สิ่งอื่น ระบบจะถามว่าจะกู้คืนการจัดเรียงที่บันทึกไว้หรือเก็บแบบปัจจุบัน การจัดเรียงก่อนการกู้คืนก็จะถูกเก็บไว้ด้วย เพื่อให้คุณย้อนกลับได้
+
+การบันทึกจะหยุดเมื่อ respring หรือรีสตาร์ท และเริ่มใหม่เมื่อรัน Cyanide ครั้งถัดไป</string>
+		<key>Restore Icon Layout?</key>
+		<string>กู้คืนการจัดเรียงไอคอนหรือไม่</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>แทนที่การจัดเรียงที่บันทึกไว้หรือไม่</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>Cyanide มีการจัดเรียงไอคอนที่บันทึกไว้ กู้คืนหากไอคอนย้ายที่ หรือเก็บแบบปัจจุบัน ซึ่งจะแทนที่แบบที่บันทึกไว้</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>มี tweak อื่นทำงานอยู่แล้ว จึงกู้คืนการจัดเรียงที่บันทึกไว้ตอนนี้ไม่ได้ หากต้องการกู้คืน ให้ respring ก่อนแล้วรัน Cyanide อีกครั้ง</string>
+		<key>Restore Saved Layout</key>
+		<string>กู้คืนแบบที่บันทึกไว้</string>
+		<key>Keep Current Layout</key>
+		<string>เก็บแบบปัจจุบัน</string>
+		<key>Undo Last Restore</key>
+		<string>เลิกทำการกู้คืนล่าสุด</string>
+		<key>Save Current Layout</key>
+		<string>บันทึกแบบปัจจุบัน</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>แอปล่าสุดที่มากขึ้นทำให้ไอคอนเล็กลงเมื่อ Dock เต็ม ช่องใหม่จะเต็มเมื่อคุณเปิดแอป</string>
+		<key>Recent apps</key>
+		<string>แอปล่าสุด</string>
+		<key>Show recent apps</key>
+		<string>แสดงแอปล่าสุด</string>
+		<key>App Library button</key>
+		<string>ปุ่มคลังแอป</string>
+		<key>Always show the empty slider</key>
+		<string>แสดงแถบเลื่อนเปล่าเสมอ</string>
+		<key>Empty slider</key>
+		<string>แถบเลื่อนเปล่า</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>แสดงตำแหน่งที่ปัดเพื่อเลื่อนผ่านหน้าต่างๆ ได้อย่างรวดเร็ว เหมือนแถบเลื่อนเปล่าที่เห็นขณะแก้ไขหน้าจอโฮม หากเปิดปุ่มค้นหาในการตั้งค่า iOS แถบนี้จะแสดงอยู่แล้ว</string>
 		<key>Background opacity</key>
 		<string>ความทึบของพื้นหลัง</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>กรองโฟลเดอร์นี้</string>
 		<key>Finding Apps</key>
 		<string>กำลังค้นหาแอป…</string>
-		<key>First page icons</key>
-		<string>ไอคอนหน้าแรก</string>
 		<key>Folder Size</key>
 		<string>ขนาดโฟลเดอร์</string>
 		<key>Folders to Clean</key>
@@ -769,14 +807,10 @@
 		<string>ต้นฉบับ</string>
 		<key>OTA Updates</key>
 		<string>การอัปเดต OTA</string>
-		<key>Other page icons</key>
-		<string>ไอคอนหน้าอื่น</string>
 		<key>Overwrite</key>
 		<string>เขียนทับ</string>
 		<key>Packages</key>
 		<string>แพ็กเกจ</string>
-		<key>Page icon counts</key>
-		<string>จำนวนไอคอนต่อหน้า</string>
 		<key>Passcode Style</key>
 		<string>สไตล์รหัส</string>
 		<key>Performance HUD</key>

@@ -38,21 +38,24 @@ bool r_msg2_main_struct_ret(uint64_t o, const char *s, void *out, size_t n, cons
     (void)n; (void)a; (void)an; (void)b; (void)bn; (void)c; (void)cn; (void)d; (void)dn;
     id obj = (__bridge id)(void *)o; SEL sel = sel_registerName(s);
     NSInvocation *i = [NSInvocation invocationWithMethodSignature:[obj methodSignatureForSelector:sel]];
+    if (a && i.methodSignature.numberOfArguments > 2) [i setArgument:(void *)a atIndex:2];
     i.target = obj; i.selector = sel; [i invoke]; [i getReturnValue:out];
     return true;
 }
 uint64_t r_msg2_main_retained(uint64_t o, const char *s) { uint64_t v = r_msg2(o, s, 0, 0, 0, 0); if (v) r_msg2(v, "retain", 0, 0, 0, 0); return v; }
 bool r_responds(uint64_t o, const char *s) { return r_msg2(o, "respondsToSelector:", r_sel(s), 0, 0, 0) & 0xff; }
 void r_release(uint64_t o) { r_msg2(o, "release", 0, 0, 0, 0); }
+bool r_read_nsstring(uint64_t s, char *out, size_t n) { return s && [(__bridge NSString *)(void *)s getCString:out maxLength:n encoding:NSUTF8StringEncoding]; }
 uint64_t r_nsstr_retained(const char *s) { return (uint64_t)CFBridgingRetain([[NSString alloc] initWithUTF8String:s]); }
 void log_user(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vprintf(fmt, ap); va_end(ap); }
 void log_write(const char *msg) { (void)msg; }
 
 NSArray<NSString *> *cyl_all_effects(void) { return @[@"Cube"]; }
 NSString *cyl_effect_title(NSString *effect) { return effect; }
+static CylRecording *(*gRecord)(NSArray<NSValue *> *icons);   // for grid_test.m
 CylRecording *cyl_record(NSArray<NSString *> *effects, CylGeometry geometry,
                                 NSArray<NSValue *> *icons, BOOL onIcons, NSString **error)
-{ (void)effects; (void)geometry; (void)icons; (void)onIcons; (void)error; return nil; }
+{ (void)effects; (void)geometry; (void)onIcons; (void)error; return gRecord ? gRecord(icons) : nil; }
 
 #pragma mark - SpringBoard and display stand-ins
 

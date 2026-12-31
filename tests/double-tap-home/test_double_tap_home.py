@@ -6,7 +6,7 @@ also runs the install code against Apple's SBHomeScreenController there.
 """
 import pathlib, re, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
-SRC = (HERE.parents[1] / "Cyanide/tweaks/darksword_tweaks.m").read_text()
+SRC = (HERE.parents[1] / "Cyanide/tweaks/springboard_tweaks.m").read_text()
 
 
 def func(name):
@@ -18,10 +18,10 @@ install = func("ds_install_home_tap")
 assert install.index('"_longPressToEditGestureRecognizer") != gr') < install.index('"setDelegate:"')
 assert install.index('"setDelegate:"') < install.index('"addGestureRecognizer:"')
 assert "r_release(filter)" not in install, "the filter must never deallocate"
-tweak = func("darksword_tweak_double_tap_to_lock_in_session")
+tweak = func("springboard_tweak_double_tap_to_lock_in_session")
 assert tweak.index("ds_install_home_tap(") < tweak.index("ds_remove_page_catchers(") < tweak.index("ds_install_home_page_catchers(")
 assert "ds_remove_home_tap()" in func("ds_remove_double_tap_to_lock")
-assert "if (ds_home_tap(NULL)) return lockOK;" in func("darksword_tweak_double_tap_refit_in_session")
+assert "if (ds_home_tap(NULL)) return lockOK;" in func("springboard_tweak_double_tap_refit_in_session")
 print("ok  Home Screen gesture: source")
 
 if len(sys.argv) == 3 and sys.argv[1] == "--simulator":

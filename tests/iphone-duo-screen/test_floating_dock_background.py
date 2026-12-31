@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hide Dock Background on the iPhone Duo: both screens' docks lose their glass, never the icons, and the undo brings back the very same views. Runs the shipped code on real Objective-C objects."""
 import pathlib, re, subprocess, tempfile
-M = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/tweaks/darksword_tweaks.m").read_text()
+M = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/tweaks/springboard_tweaks.m").read_text()
 a = M.index("// iPhone Duo (and iPad): a floating dock instead"); b = M.index("static bool ds_set_dock_background_hidden(bool hidden)")
 code = M[a:b]
 body = M[b:M.index("\n}\n", b)]

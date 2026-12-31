@@ -261,10 +261,6 @@
 		<string>今すぐスタイルを適用</string>
 		<key>Apps in use are left alone.</key>
 		<string>使用中のアプリはスキップします。</string>
-		<key>Arrange icons by page</key>
-		<string>ページごとにアイコンを配置</string>
-		<key>Arrange pages</key>
-		<string>ページを並べ替える</string>
 		<key>Auto Refresh</key>
 		<string>自動更新</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>jinsbが開いている場合は閉じ、respring(または再起動)してからCyanideを開き直してください。jinsbはSpringBoardに例外ハンドラを残します。</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>respring(または再起動)してからCyanideを開き直してください。別のTweakツールがSpringBoardに例外ハンドラを残しています。</string>
+		<key>Icon Layout Backup</key>
+		<string>アイコン配置のバックアップ</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>respringや再起動の後にアイコンを元の位置へ</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>ホーム画面のページ、フォルダ、ウィジェット、Dockのアイコンの位置を保存します。Cyanideを一度実行すると、Cyanideを閉じていても、アプリを開くかデバイスをロックするたびに保存し直します。
+
+respringや再起動の後にアイコンが動いていたら、ほかのものを適用する前にCyanideを実行してください。保存した配置を復元するか、現在の配置を維持するかを確認します。復元前の配置も残るので、元に戻せます。
+
+保存はrespringや再起動で止まり、次にCyanideを実行すると再開します。</string>
+		<key>Restore Icon Layout?</key>
+		<string>アイコンの配置を復元しますか？</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>保存した配置を置き換えますか？</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>Cyanideに保存したアイコンの配置があります。アイコンが動いている場合は復元してください。現在の配置を維持すると、保存した配置は置き換えられます。</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>ほかのTweakがすでに有効なため、今は保存した配置を復元できません。復元するには、先にrespringしてからCyanideをもう一度実行してください。</string>
+		<key>Restore Saved Layout</key>
+		<string>保存した配置を復元</string>
+		<key>Keep Current Layout</key>
+		<string>現在の配置を維持</string>
+		<key>Undo Last Restore</key>
+		<string>前回の復元を取り消す</string>
+		<key>Save Current Layout</key>
+		<string>現在の配置を保存</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>最近使ったアプリを増やすと、Dockがいっぱいのときにアイコンが小さくなります。新しい枠はアプリを開くと埋まります。</string>
+		<key>Recent apps</key>
+		<string>最近使ったアプリ</string>
+		<key>Show recent apps</key>
+		<string>最近使ったアプリを表示</string>
+		<key>App Library button</key>
+		<string>アプリライブラリボタン</string>
+		<key>Always show the empty slider</key>
+		<string>空のスライダーを常に表示</string>
+		<key>Empty slider</key>
+		<string>空のスライダー</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>ページをすばやく移動するためにスワイプできる場所を示します。ホーム画面の編集中に表示される空のスライダーと同じものです。iOSの設定で検索ボタンがオンの場合は、もともと表示されています。</string>
 		<key>Background opacity</key>
 		<string>背景の不透明度</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>このフォルダ内を絞り込む</string>
 		<key>Finding Apps</key>
 		<string>アプリを検索中…</string>
-		<key>First page icons</key>
-		<string>最初のページのアイコン</string>
 		<key>Folder Size</key>
 		<string>フォルダサイズ</string>
 		<key>Folders to Clean</key>
@@ -769,14 +807,10 @@
 		<string>オリジナル</string>
 		<key>OTA Updates</key>
 		<string>OTAアップデート</string>
-		<key>Other page icons</key>
-		<string>ほかのページのアイコン</string>
 		<key>Overwrite</key>
 		<string>上書き</string>
 		<key>Packages</key>
 		<string>パッケージ</string>
-		<key>Page icon counts</key>
-		<string>ページごとのアイコン数</string>
 		<key>Passcode Style</key>
 		<string>パスコードのスタイル</string>
 		<key>Performance HUD</key>

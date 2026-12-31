@@ -25,8 +25,8 @@ class CachedTokenReadTests(unittest.TestCase):
     def setUpClass(cls):
         cls.settings = (CY / "SettingsViewController.m").read_text()
         cls.settings_h = (CY / "SettingsViewController.h").read_text()
-        cls.ota = (CY / "tweaks/darksword_ota.m").read_text()
-        cls.ota_h = (CY / "tweaks/darksword_ota.h").read_text()
+        cls.ota = (CY / "tweaks/ota_disabler.m").read_text()
+        cls.ota_h = (CY / "tweaks/ota_disabler.h").read_text()
         cls.tokens = (CY / "kexploit/terminus_sbx.m").read_text()
         cls.nano = (CY / "tweaks/nano_registry.m").read_text()
         cls.lara = (CY / "LaraViewController.m").read_text()
@@ -35,7 +35,7 @@ class CachedTokenReadTests(unittest.TestCase):
         cls.callrec = (CY / "tweaks/call_recording_sound.m").read_text()
 
     def test_ota_and_daemon_reads_do_not_require_krw(self):
-        ota_read = body(self.ota, "int darksword_ota_read_disabled(void)")
+        ota_read = body(self.ota, "int ota_disabler_read_disabled(void)")
         self.assertNotIn("kernel_session_ready()", ota_read)
         self.assertLess(ota_read.index("ota_prepare_local_root_rw()"),
                         ota_read.index("ota_read_disabled_plist_strict("))
@@ -46,7 +46,7 @@ class CachedTokenReadTests(unittest.TestCase):
         self.assertIn("cached root tokens", self.ota_h)
         # The Settings status read tries tokens first, then recovers once.
         status = body(self.settings, "static int settings_read_ota_status(void)")
-        self.assertLess(status.index("darksword_ota_read_disabled();"),
+        self.assertLess(status.index("ota_disabler_read_disabled();"),
                         status.index("settings_ensure_kexploit_for_read()"))
         self.assertIn("if (status != -2) return status;", status)
         # OTA's UI no longer pre-prompts for a run before trying a status read.
@@ -58,7 +58,7 @@ class CachedTokenReadTests(unittest.TestCase):
         self.assertIn("BOOL settings_action_in_flight(void);", self.settings_h)
         helper = body(self.settings, "static BOOL settings_root_file_access_ready(BOOL allowFullExploit, NSString **message)")
         self.assertLess(helper.index("terminus_backend_target_supported()"),
-                        helper.index("darksword_prepare_var_rw()"))
+                        helper.index("prepare_var_rw()"))
         self.assertIn("settings_ensure_kexploit_for_read()", helper)
         # The three read callers use the token-first gate; the write gates remain.
         for signature in ("void settings_daemons_read_async(BOOL allowFullExploit,",

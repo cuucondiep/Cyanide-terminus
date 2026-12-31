@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = (ROOT / "Cyanide/tweaks/darksword_layout.m").read_text()
+SOURCE = (ROOT / "Cyanide/tweaks/home_layout.m").read_text()
 SETTINGS = (ROOT / "Cyanide/SettingsViewController.m").read_text()
 
 start = SOURCE.index("static double rc_outward_limited(")

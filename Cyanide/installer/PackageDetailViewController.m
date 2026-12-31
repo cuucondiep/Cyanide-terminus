@@ -271,19 +271,19 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
 
 - (BOOL)requiresThemeSelection
 {
-    return [self.package.identifier isEqualToString:@"com.darksword.themer"] ||
-           [self.package.identifier isEqualToString:@"com.darksword.snowboardlite"];
+    return [self.package.identifier isEqualToString:@"com.cyanide.themer"] ||
+           [self.package.identifier isEqualToString:@"com.cyanide.snowboardlite"];
 }
 
 - (BOOL)isLiveWPPackage
 {
-    return [self.package.identifier isEqualToString:@"com.darksword.livewp"];
+    return [self.package.identifier isEqualToString:@"com.cyanide.livewp"];
 }
 
 - (BOOL)needsThemeBeforeInstall
 {
     if (![self requiresThemeSelection] || self.package.isInstalled) return NO;
-    if ([self.package.identifier isEqualToString:@"com.darksword.snowboardlite"]) {
+    if ([self.package.identifier isEqualToString:@"com.cyanide.snowboardlite"]) {
         return !settings_snowboardlite_has_selected_theme();
     }
     return !settings_themer_has_selected_theme();
@@ -652,7 +652,7 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
 
 - (void)promptSelectThemeBeforeInstall
 {
-    BOOL snowBoardLite = [self.package.identifier isEqualToString:@"com.darksword.snowboardlite"];
+    BOOL snowBoardLite = [self.package.identifier isEqualToString:@"com.cyanide.snowboardlite"];
     NSString *message = snowBoardLite
         ? @"SnowBoard Lite needs a selected theme before it can be activated. Choose iOS 6 Theme or import a SnowBoard/IconBundles theme first."
         : @"Icon themes need a selected theme before they can be activated. Choose iOS 6 Theme or import a custom theme first.";

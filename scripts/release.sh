@@ -360,9 +360,9 @@ compute_extra_bullets() {
         [ -z "$f" ] && continue
         base=$(basename "$f" .m)
         case "$base" in
-            darksword_layout)  pretty="Home Layout Extras" ;;
-            darksword_ota)     pretty="OTA Disabler" ;;
-            darksword_tweaks)  pretty="DarkSword tweaks" ;;
+            home_layout)  pretty="Home Layout Extras" ;;
+            ota_disabler)     pretty="OTA Disabler" ;;
+            springboard_tweaks)  pretty="SpringBoard tweaks" ;;
             killallapps)       continue ;;     # disabled in UI; don't advertise
             *)                 pretty="$base" ;;
         esac
@@ -382,7 +382,7 @@ compute_extra_bullets() {
         add_bullet "Polish package installer queue, badges, and activity status UI" "installer"
     fi
     if printf '%s\n' "$changed_files" | grep -Fxq 'Cyanide/SettingsViewController.m'; then
-        add_bullet "Track DarkSword toggle apply results independently in Settings" "settings"
+        add_bullet "Track SpringBoard toggle apply results independently in Settings" "settings"
     fi
     if printf '%s\n' "$changed_files" | grep -Fxq 'Cyanide/LogTextView.m'; then
         add_bullet "Tighten Log tab typography for dense verbose traces" "log view"

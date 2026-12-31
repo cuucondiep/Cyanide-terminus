@@ -1,13 +1,13 @@
 //
-//  darksword_ota.h
+//  ota_disabler.h
 //
 
-#ifndef darksword_ota_h
-#define darksword_ota_h
+#ifndef ota_disabler_h
+#define ota_disabler_h
 
 #import <stdbool.h>
 
-bool darksword_ota_set_disabled(bool disabled);
+bool ota_disabler_set_disabled(bool disabled);
 
 // Reads current OTA state from the launchd disabled.plist. Returns:
 //   -2 = no filesystem access (sandbox tokens/hotd0g and live/parked KRW all
@@ -16,16 +16,16 @@ bool darksword_ota_set_disabled(bool disabled);
 //    0 = enabled (none of our update daemons are blocked)
 //    1 = fully disabled (all of our update daemons are blocked)
 //    2 = partially disabled (some but not all)
-int darksword_ota_read_disabled(void);
+int ota_disabler_read_disabled(void);
 
 // Retries a launchd plist folder-mode restore left behind by an interrupted
 // write. No-op when nothing is pending or kernel access is not ready.
-void darksword_ota_retry_pending_dir_restore(void);
+void ota_disabler_retry_pending_dir_restore(void);
 
 // Gives this app read/write access to /private/var (launchd token, sandbox
 // patch or a borrowed daemon extension). Uses this boot's cached root tokens
 // after a Terminus run, so a read does not need a live kernel session.
-bool darksword_prepare_var_rw(void);
+bool prepare_var_rw(void);
 // Byte offset of a MobileGestalt key's value inside the cache's CacheData
 // blob, found through libMobileGestalt's own key table; -1 if not found.
 long ota_find_mobilegestalt_cachedata_offset(const char *mgKey);
@@ -34,7 +34,7 @@ long ota_find_mobilegestalt_cachedata_offset(const char *mgKey);
 #import <Foundation/Foundation.h>
 // Human-readable reason for the most recent OTA write failure (also logged
 // via log_user so it lands in exported live logs). nil when none recorded.
-NSString *darksword_ota_last_error(void);
+NSString *ota_disabler_last_error(void);
 // launchd's disabled.plist for any Daemons-catalog label (daemon_catalog.h).
 // The read needs only sandbox access (cached root tokens suffice); applying a
 // change also needs live kernel access for any APFS owner/mode widening.

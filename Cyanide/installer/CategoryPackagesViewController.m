@@ -25,10 +25,10 @@ static NSString * const kCatPkgCellID = @"CatPkgCell";
 - (BOOL)packageNeedsThemeBeforeInstall:(Package *)pkg
 {
     if (pkg.isInstalled) return NO;
-    if ([pkg.identifier isEqualToString:@"com.darksword.themer"]) {
+    if ([pkg.identifier isEqualToString:@"com.cyanide.themer"]) {
         return !settings_themer_has_selected_theme();
     }
-    if ([pkg.identifier isEqualToString:@"com.darksword.snowboardlite"]) {
+    if ([pkg.identifier isEqualToString:@"com.cyanide.snowboardlite"]) {
         return !settings_snowboardlite_has_selected_theme();
     }
     return NO;
@@ -36,7 +36,7 @@ static NSString * const kCatPkgCellID = @"CatPkgCell";
 
 - (BOOL)packageNeedsLiveWPVideoBeforeInstall:(Package *)pkg
 {
-    return [pkg.identifier isEqualToString:@"com.darksword.livewp"] &&
+    return [pkg.identifier isEqualToString:@"com.cyanide.livewp"] &&
            !pkg.isInstalled &&
            ![SettingsViewController liveWPHasSelectedVideo];
 }

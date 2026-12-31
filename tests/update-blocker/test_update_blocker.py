@@ -115,5 +115,5 @@ S = (ROOT / "Cyanide/SettingsViewController.m").read_text()
 assert "Stasis" in S and "MIT License" in (ROOT / "Cyanide/tweaks/update_blocker.h").read_text()
 # Allowing updates also undoes the service block of earlier versions.
 allow = S[S.index("- (void)runUpdateBlockAction:"):S.index("- (void)readUpdateBlockOfferingRun:(BOOL)offerRun\n{")]
-assert "level == CYUpdateBlockOff && darksword_ota_read_disabled() != 0" in allow and "darksword_ota_set_disabled(false)" in allow
+assert "level == CYUpdateBlockOff && ota_disabler_read_disabled() != 0" in allow and "ota_disabler_set_disabled(false)" in allow
 print("update blocker ok")

@@ -22,8 +22,9 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
     SectionNiceBarLite,
     SectionAxonLite,
     SectionPowercuff,
-    SectionDarkSwordTweaks,
+    SectionSpringBoardTweaks,
     SectionDragCoefficient,
+    SectionPageDots,
     SectionLayoutExtras,
     SectionNanoRegistry,
     SectionThemer,
@@ -50,6 +51,7 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
     SectionFlagOverlay,
     SectionCylinder,
     SectionCircleIcons,
+    SectionFloatingDock,
     SectionCount,
 };
 
@@ -97,9 +99,6 @@ extern NSString * const kSettingsSBCLandscapeCols;
 extern NSString * const kSettingsSBCLandscapeRows;
 extern NSString * const kSettingsSBCHideLabels;
 extern NSString * const kSettingsSBCDockLabels;
-extern NSString * const kSettingsSBCArrangePages;
-extern NSString * const kSettingsSBCFirstPageIcons;
-extern NSString * const kSettingsSBCOtherPageIcons;
 extern NSString * const kSettingsSBCAutoDockApp;
 extern NSString * const kSettingsSBCDockAppBundleID;
 
@@ -108,10 +107,12 @@ extern NSString * const kSettingsCarPlayWithoutSiriEnabled;
 extern NSString * const kSettingsPowercuffLevel;
 
 extern NSString * const kSettingsDSDisableAppLibrary;
+extern NSString * const kSettingsDSDisableTodayView;
 extern NSString * const kSettingsDSDisableIconFlyIn;
 extern NSString * const kSettingsDSHideNewAppDots;
 extern NSString * const kSettingsDSHideDockBackground;
 extern NSString * const kSettingsDSHidePageDots;
+extern NSString * const kSettingsDSPageDotsSlider;
 extern NSString * const kSettingsDSZeroWakeAnimation;
 extern NSString * const kSettingsDSZeroBacklightFade;
 extern NSString * const kSettingsDSDoubleTapToLock;
@@ -157,6 +158,10 @@ extern NSString * const kSettingsCarrierAliasRules;
 extern NSString * const kSettingsCylinderEnabled;
 extern NSString * const kSettingsCylinderEffect;
 extern NSString * const kSettingsCircleIconsEnabled;
+extern NSString * const kSettingsDockRecentsCount;
+extern NSString * const kSettingsDockRecentsShowRecents;
+extern NSString * const kSettingsDockRecentsShowLibrary;
+extern NSString * const kSettingsIconLayoutBackupEnabled;
 extern NSString * const kSettingsCircleIconsRoundness;
 extern NSString * const kSettingsSwitcherAutoCloseBundles;
 // Launch Options: Installer toggles apply at once when kernel access is saved.
@@ -164,6 +169,9 @@ extern NSString * const kSettingsInstallRightAway;
 // Stability-first mode (iPhone16,2 / 24A446 only): defaults to ON there and
 // hides the live tweaks and Cylinder until they are confirmed on the device.
 extern NSString * const kSettingsStabilityFirst;
+// Launch Options: after each apply run, set the default IPv4 TTL and IPv6
+// Hop Limit to 63 when the kernelcache identifies both globals. Off by default.
+extern NSString * const kSettingsHotspotTTL63Enabled;
 extern NSString * const kSettingsFastLockXLiteEnabled;
 
 extern NSString * const kSettingsGravityLiteEnabled;
@@ -309,6 +317,10 @@ NSDictionary *settings_latest_changelog_entry(void);
 extern NSString * const kSettingsBatterySourceLog;
 void settings_run_actions(void);
 void settings_run_pending_actions(void);
+// Before a run the user started: if it includes Icon Layout Backup and there is
+// a saved layout from before, asks what to do with it, then calls `then`. A run
+// that wasn't asked about leaves the saved layout alone. Main thread.
+void settings_ask_icon_layout_then(NSSet<NSString *> *onlyKeys, void (^then)(void));
 // A pending-only run limited to these enabling keys: other enabled tweaks
 // are left alone even when they aren't marked applied in this session.
 void settings_run_pending_actions_for_keys(NSSet<NSString *> *keys);

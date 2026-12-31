@@ -179,6 +179,13 @@
     }
 }
 
+- (void)setReplaced:(BOOL)replaced
+{
+    if (_replaced == replaced) return;
+    _replaced = replaced;
+    [self refreshFromQueueAnimated:NO];
+}
+
 - (void)setRunning:(BOOL)running
 {
     if (_running == running) return;
@@ -188,7 +195,7 @@
 
 - (void)refreshFromQueueAnimated:(BOOL)animated
 {
-    if (self.suppressed) {
+    if (self.suppressed || self.replaced) {
         [self setVisible:NO animated:animated];
         return;
     }

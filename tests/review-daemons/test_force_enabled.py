@@ -17,7 +17,7 @@ CATALOG = ROOT / "Cyanide/tweaks/daemon_catalog.m"
 CATALOG_H = ROOT / "Cyanide/tweaks/daemon_catalog.h"
 DAEMONS = ROOT / "Cyanide/DaemonsViewController.m"
 SETTINGS = ROOT / "Cyanide/SettingsViewController.m"
-OTA = ROOT / "Cyanide/tweaks/darksword_ota.m"
+OTA = ROOT / "Cyanide/tweaks/ota_disabler.m"
 
 # From com.apple.jetsamproperties.D421.plist in iPhone12,3 24B156.
 FORCE_ENABLED = {
@@ -220,7 +220,7 @@ class ForceEnabledUITests(unittest.TestCase):
         self.assertIn('@"OTA Updates Unavailable"', action)
         status = function_body(self.settings, "- (void)runOTAStatusRead", open_char="{")
         self.assertIn("if (!daemon_catalog_ota_disable_supported()) {", status)
-        writer = function_body(self.ota, "bool darksword_ota_set_disabled(bool disabled)")
+        writer = function_body(self.ota, "bool ota_disabler_set_disabled(bool disabled)")
         guard = writer.index("if (disabled && !daemon_catalog_ota_disable_supported())")
         krw = writer.index("if (!kernel_session_ready())")
         self.assertLess(krw, guard, "refuse before any plist or cleanup work")

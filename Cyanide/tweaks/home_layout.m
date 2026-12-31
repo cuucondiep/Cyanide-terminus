@@ -1,5 +1,5 @@
 //
-//  darksword_layout.m
+//  home_layout.m
 //  Verbatim port of kolbicz/DarkSword-Tweaks dock_and_home_spacing.m and
 //  dock_and_homescreen_scaling.m, retargeted to our remote_objc / RemoteCall
 //  helpers. The session is assumed already open (we're called under
@@ -7,7 +7,7 @@
 //  from the original sources are dropped.
 //
 
-#import "darksword_layout.h"
+#import "home_layout.h"
 #import "remote_objc.h"
 #import "sb_walk.h"
 #import "../TaskRop/RemoteCall.h"
@@ -209,12 +209,12 @@ static void rc_info_to_defaults(NSString *key, const RC_SBIconImageInfo *i)
 // The native geometry expected for this device class. Only used to recognize
 // a pre-1.10 applied value and as the last-resort fallback; a readable config
 // is still preferred. Read once on the main thread at launch
-// (darksword_layout_prepare_device_info): the icon resize runs on a
+// (home_layout_prepare_device_info): the icon resize runs on a
 // background thread, where UIKit must not be called. Device type and screen
 // scale don't change while the app runs.
 static RC_SBIconImageInfo g_rc_expected_native;
 
-void darksword_layout_prepare_device_info(void)
+void home_layout_prepare_device_info(void)
 {
     if (!NSThread.isMainThread) return;
     if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad)
@@ -481,7 +481,7 @@ static int rc_refresh_list_view(RCResizeCtx *ctx, uint64_t listView, int *outTot
 
 static DSLayoutProgressHandler g_ds_layout_progress;
 
-void darksword_layout_set_progress_handler(DSLayoutProgressHandler handler)
+void home_layout_set_progress_handler(DSLayoutProgressHandler handler)
 {
     g_ds_layout_progress = [handler copy];
 }
@@ -568,18 +568,18 @@ static int rc_collect_home_list_views(uint64_t mgr, uint64_t *out, int cap, cons
 }
 
 // The spacing setters below take relayout=false when called from
-// darksword_layout_apply_in_session, which forces one relayout after both:
+// home_layout_apply_in_session, which forces one relayout after both:
 // each forced relayout is a synchronous full grid relayout on SpringBoard's
 // main thread, and the home and dock insets don't need one each.
 static bool rc_home_spacing(double exL, double exR, double exT, double exB, bool relayout);
 static bool rc_dock_spacing(double extraLeft, double extraRight, bool relayout);
 
-bool darksword_layout_home_spacing_in_session(double exL, double exR, double exT, double exB)
+bool home_layout_home_spacing_in_session(double exL, double exR, double exT, double exB)
 {
     return rc_home_spacing(exL, exR, exT, exB, true);
 }
 
-bool darksword_layout_dock_spacing_in_session(double extraLeft, double extraRight)
+bool home_layout_dock_spacing_in_session(double extraLeft, double extraRight)
 {
     return rc_dock_spacing(extraLeft, extraRight, true);
 }
@@ -633,7 +633,7 @@ static bool rc_dock_spacing(double extraLeft, double extraRight, bool relayout)
     return ok;
 }
 
-bool darksword_layout_home_scale_in_session(double scale)
+bool home_layout_home_scale_in_session(double scale)
 {
     if (scale <= 0.0 || scale > 2.0) return false;
     printf("[HSSCALE] ios=%d scale=%.2f\n", ds_layout_ios_major(), scale);
@@ -649,7 +649,7 @@ bool darksword_layout_home_scale_in_session(double scale)
 
     // Set the size on the root layout config (async, for persistence + future
     // relayouts), then eagerly resize the live icon views so the change shows
-    // during the run. Right after the SBCustomizer arrange, the first
+    // during the run. Right after SBCustomizer, the first
     // main-thread hop below waits for SpringBoard to finish its grid relayout
     // and the icon re-render this triggers.
     // Review F-29: the setter's dispatch status decides whether the new size
@@ -713,7 +713,7 @@ bool darksword_layout_home_scale_in_session(double scale)
     return cfgOK && resized == resizable;
 }
 
-bool darksword_layout_dock_scale_in_session(double scale)
+bool home_layout_dock_scale_in_session(double scale)
 {
     if (scale <= 0.0 || scale > 2.0) return false;
     printf("[DOCKSCALE] ios=%d scale=%.2f\n", ds_layout_ios_major(), scale);
@@ -1188,7 +1188,7 @@ static bool ds_layout26_apply_shared(uint64_t ctrl, uint64_t mgr,
     return ok;
 }
 
-static bool darksword_layout_apply_in_session_ios26(double exL, double exR, double exT, double exB,
+static bool home_layout_apply_in_session_ios26(double exL, double exR, double exT, double exB,
                                                     double dockExL, double dockExR,
                                                     double homeScale, double dockScale)
 {
@@ -1395,12 +1395,12 @@ static bool darksword_layout_apply_in_session_ios26(double exL, double exR, doub
     return ios27 ? (anyOk && allOk27) : anyOk;
 }
 
-bool darksword_layout_apply_in_session(double exL, double exR, double exT, double exB,
+bool home_layout_apply_in_session(double exL, double exR, double exT, double exB,
                                        double dockExL, double dockExR,
                                        double homeScale, double dockScale)
 {
     if (ds_layout_ios_major() >= 26) {
-        return darksword_layout_apply_in_session_ios26(exL, exR, exT, exB,
+        return home_layout_apply_in_session_ios26(exL, exR, exT, exB,
                                                         dockExL, dockExR, homeScale, dockScale);
     }
     bool homeOK = rc_home_spacing(exL, exR, exT, exB, false);
@@ -1410,12 +1410,12 @@ bool darksword_layout_apply_in_session(double exL, double exR, double exT, doubl
         rc_force_manager_relayout(mgr, r_class("NSInvocation"));
     }
     bool ok = homeOK && dockOK;
-    if (homeScale > 0.0) ok &= darksword_layout_home_scale_in_session(homeScale);
-    if (dockScale > 0.0) ok &= darksword_layout_dock_scale_in_session(dockScale);
+    if (homeScale > 0.0) ok &= home_layout_home_scale_in_session(homeScale);
+    if (dockScale > 0.0) ok &= home_layout_dock_scale_in_session(dockScale);
     return ok;
 }
 
-bool darksword_layout_restore_in_session(void)
+bool home_layout_restore_in_session(void)
 {
     // The pre-iOS-26 path restores the documented native insets (60/27/100/27
     // and 16/16) and uses the native icon-image records captured before the
@@ -1423,6 +1423,6 @@ bool darksword_layout_restore_in_session(void)
     // which deliberately emits identity transforms without touching icon
     // image caches. Saved slider values remain in NSUserDefaults for a later
     // re-enable; only the caller's applied-state marker is cleared.
-    return darksword_layout_apply_in_session(0.0, 0.0, 0.0, 0.0,
+    return home_layout_apply_in_session(0.0, 0.0, 0.0, 0.0,
                                              0.0, 0.0, 1.0, 1.0);
 }

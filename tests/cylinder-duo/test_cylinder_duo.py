@@ -105,10 +105,11 @@ class CylinderDuoCompiledTests(unittest.TestCase):
         self.assertIn("main-controller fallback still works", out)
 
     @unittest.skipUnless(sys.platform == "darwin", "needs Mac Catalyst")
-    def test_effects_wait_while_a_page_crosses_a_two_page_screen(self):
+    def test_a_page_that_crosses_a_two_page_screen_moves_with_the_others(self):
         out = self.run_source("side_by_side_test.m")
         self.assertIn("Duo: two pages, half a screen a turn", out)
-        self.assertEqual(out.count("waits from the right half to the left"), 3)
+        self.assertEqual(out.count("moves with the others from the right half to the left"), 3)
+        self.assertIn("SpringBoard says how far a turn goes", out)
 
     @unittest.skipUnless(sys.platform == "darwin", "needs Mac Catalyst")
     def test_no_effect_starts_while_icons_are_edited(self):
@@ -116,6 +117,12 @@ class CylinderDuoCompiledTests(unittest.TestCase):
         self.assertEqual(out.count("no effect while editing"), 2)
         self.assertEqual(out.count("an effect after it"), 2)
         self.assertEqual(out.count("a swipe that began lets go"), 4)
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs Mac Catalyst")
+    def test_a_place_no_icon_was_at_has_an_effect_too(self):
+        out = self.run_source("grid_test.m")
+        self.assertEqual(out.count("an effect for every place of every page"), 4)
+        self.assertEqual(out.count("also with scaled icons"), 4)
 
 
 if __name__ == "__main__":

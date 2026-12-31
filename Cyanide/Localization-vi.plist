@@ -261,10 +261,6 @@
 		<string>Áp dụng kiểu ngay</string>
 		<key>Apps in use are left alone.</key>
 		<string>Bỏ qua ứng dụng đang được sử dụng.</string>
-		<key>Arrange icons by page</key>
-		<string>Sắp xếp biểu tượng theo trang</string>
-		<key>Arrange pages</key>
-		<string>Sắp xếp các trang</string>
 		<key>Auto Refresh</key>
 		<string>Tự động làm mới</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>Đóng jinsb nếu đang mở, rồi respring (hoặc khởi động lại) và mở lại Cyanide. jinsb để lại trình xử lý ngoại lệ trong SpringBoard.</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>Respring (hoặc khởi động lại), rồi mở lại Cyanide. Một công cụ tweak khác đã để lại trình xử lý ngoại lệ trong SpringBoard.</string>
+		<key>Icon Layout Backup</key>
+		<string>Sao lưu bố cục biểu tượng</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>Đưa biểu tượng về chỗ cũ sau khi respring hoặc khởi động lại</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>Lưu vị trí các biểu tượng: các trang màn hình chính, thư mục, tiện ích và Dock. Sau một lần chạy Cyanide, bố cục được lưu lại mỗi khi bạn mở ứng dụng hoặc khóa thiết bị, kể cả khi Cyanide đã đóng.
+
+Nếu biểu tượng bị xê dịch sau khi respring hoặc khởi động lại, hãy chạy Cyanide trước khi áp dụng bất cứ thứ gì khác. Cyanide sẽ hỏi nên khôi phục bố cục đã lưu hay giữ bố cục hiện tại. Bố cục trước khi khôi phục cũng được giữ lại để bạn có thể quay về.
+
+Việc lưu dừng lại khi respring hoặc khởi động lại và bắt đầu lại ở lần chạy Cyanide tiếp theo.</string>
+		<key>Restore Icon Layout?</key>
+		<string>Khôi phục bố cục biểu tượng?</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>Thay bố cục biểu tượng đã lưu?</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>Cyanide có một bố cục biểu tượng đã lưu. Hãy khôi phục nếu biểu tượng bị xê dịch, hoặc giữ bố cục hiện tại; khi đó nó sẽ thay thế bản đã lưu.</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>Các tweak khác đang hoạt động nên hiện không thể khôi phục bố cục đã lưu. Để khôi phục, hãy respring trước rồi chạy lại Cyanide.</string>
+		<key>Restore Saved Layout</key>
+		<string>Khôi phục bố cục đã lưu</string>
+		<key>Keep Current Layout</key>
+		<string>Giữ bố cục hiện tại</string>
+		<key>Undo Last Restore</key>
+		<string>Hoàn tác lần khôi phục trước</string>
+		<key>Save Current Layout</key>
+		<string>Lưu bố cục hiện tại</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>Nhiều ứng dụng gần đây hơn làm biểu tượng nhỏ lại khi Dock đầy. Các chỗ mới sẽ được lấp đầy khi bạn mở ứng dụng.</string>
+		<key>Recent apps</key>
+		<string>Ứng dụng gần đây</string>
+		<key>Show recent apps</key>
+		<string>Hiện ứng dụng gần đây</string>
+		<key>App Library button</key>
+		<string>Nút Thư viện ứng dụng</string>
+		<key>Always show the empty slider</key>
+		<string>Luôn hiện thanh trượt trống</string>
+		<key>Empty slider</key>
+		<string>Thanh trượt trống</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>Cho biết nơi bạn có thể vuốt để di chuyển nhanh qua các trang, giống thanh trượt trống khi chỉnh sửa Màn hình chính. Nếu nút Tìm kiếm được bật trong Cài đặt iOS thì thanh này vốn đã hiển thị.</string>
 		<key>Background opacity</key>
 		<string>Độ đục của nền</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>Lọc thư mục này</string>
 		<key>Finding Apps</key>
 		<string>Đang tìm ứng dụng…</string>
-		<key>First page icons</key>
-		<string>Biểu tượng trang đầu tiên</string>
 		<key>Folder Size</key>
 		<string>Kích thước thư mục</string>
 		<key>Folders to Clean</key>
@@ -769,14 +807,10 @@
 		<string>Bản gốc</string>
 		<key>OTA Updates</key>
 		<string>Cập nhật OTA</string>
-		<key>Other page icons</key>
-		<string>Biểu tượng các trang khác</string>
 		<key>Overwrite</key>
 		<string>Ghi đè</string>
 		<key>Packages</key>
 		<string>Gói</string>
-		<key>Page icon counts</key>
-		<string>Số biểu tượng mỗi trang</string>
 		<key>Passcode Style</key>
 		<string>Kiểu mật mã</string>
 		<key>Performance HUD</key>

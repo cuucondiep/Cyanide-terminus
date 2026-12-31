@@ -36,7 +36,7 @@ assert '"setNumberOfLandscapeColumns:", (uint64_t)landscapeCols' in grid
 assert '"setNumberOfLandscapeRows:", (uint64_t)landscapeRows' in grid
 assert "(!ownLandscape || landscapeOK)" in grid   # read back before it counts as applied
 V = (T.parent / "SettingsViewController.m").read_text()
-call = body(V, "static bool settings_apply_sbc_from_defaults_locked(")
+call = body(V, "static bool settings_apply_sbc_locked(")
 assert "settings_home_screen_rotates() && [d boolForKey:kSettingsSBCLandscapeEnabled]" in call
 assert call.index("kSettingsSBCLandscapeCols") < call.index("kSettingsSBCLandscapeRows") < call.index("kSettingsSBCHideLabels")
 for key in ("Enabled", "Cols", "Rows"):   # both key lists, so a change re-queues the tweak

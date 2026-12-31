@@ -543,7 +543,7 @@ static NSString * const kFooterID      = @"DocsFooter";
         @{ @"title": @"Porting from Theos / Substrate",
            @"symbol": @"arrow.triangle.2.circlepath",
            @"tint": UIColor.systemPinkColor,
-           @"footer": @"Shipped templates: sbcustomizer (dock layout), darksword_tweaks "
+           @"footer": @"Shipped templates: sbcustomizer (dock layout), springboard_tweaks "
                       @"(SpringBoard state toggles), powercuff (thermalmonitord one-shot), "
                       @"statbar (overlay window), "
                       @"axonlite (cached NC state).",

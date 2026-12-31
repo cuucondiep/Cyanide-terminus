@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "Cyanide/tweaks/daemon_catalog.m"
 CATALOG_H = ROOT / "Cyanide/tweaks/daemon_catalog.h"
 VIEW = ROOT / "Cyanide/DaemonsViewController.m"
-OTA = ROOT / "Cyanide/tweaks/darksword_ota.m"
+OTA = ROOT / "Cyanide/tweaks/ota_disabler.m"
 
 
 class LegacyRecoveryTests(unittest.TestCase):

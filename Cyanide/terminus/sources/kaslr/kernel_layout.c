@@ -13,6 +13,17 @@
 #define KRW_CHAINED_PTR_64_KERNEL_CACHE 8u
 #define KRW_MAX_SEGMENTS 32u
 #define KRW_MAX_STRING_HITS 8u
+#define KRW_SYSCTL_MAX_NAME_SLOTS 64u
+#define KRW_SYSCTL_MAX_PARENT_SLOTS 256u
+#define KRW_SYSCTL_NODE_SIZE 0x50u
+#define KRW_SYSCTL_NODE_PARENT_OFFSET 0x00u
+#define KRW_SYSCTL_NODE_NAME_OFFSET 0x28u
+#define KRW_SYSCTL_NODE_ARG1_OFFSET 0x18u
+#define KRW_SYSCTL_OID_VERSION 1u
+#define KRW_SYSCTL_CTLTYPE_MASK 0x0fu
+#define KRW_SYSCTL_CTLTYPE_NODE 1u
+#define KRW_SYSCTL_CTLTYPE_INT 2u
+#define KRW_SYSCTL_CTLFLAG_RW 0xc0000000u
 
 typedef struct {
     const uint8_t *bytes;
@@ -1554,6 +1565,366 @@ static int KRWResolveChainedPointers(const KRWReader *reader,
                    "required cache pointers are absent from fixups");
 }
 
+static size_t KRWFindExactCStringHits(const KRWReader *reader,
+                                      const KRWImage *image,
+                                      const KRWSection *section,
+                                      const char *string,
+                                      uint64_t addresses[KRW_MAX_STRING_HITS])
+{
+    uint64_t fileoff = 0;
+    const uint64_t length = strlen(string);
+    if (!KRWVMToFile(image, section->address, section->size, &fileoff) ||
+        !KRWRange(reader, fileoff, section->size) ||
+        section->size <= length) return 0;
+    const uint8_t *bytes = reader->bytes + fileoff;
+    size_t count = 0;
+    for (uint64_t offset = 0; offset + length < section->size; ++offset) {
+        if (memcmp(bytes + offset, string, (size_t)length) != 0) continue;
+        if (offset > 0 && bytes[offset - 1] != 0) continue;
+        if (bytes[offset + length] != 0) continue;
+        if (count < KRW_MAX_STRING_HITS) {
+            addresses[count] = section->address + offset;
+        }
+        ++count;
+    }
+    return count;
+}
+
+static int KRWFindChainedSlotsForTarget(const KRWReader *reader,
+                                        const KRWImage *root,
+                                        uint64_t target,
+                                        uint64_t *slots,
+                                        size_t *slotCount,
+                                        size_t slotCapacity,
+                                        char *reason,
+                                        size_t reasonSize)
+{
+    if (!slots || !slotCount || slotCapacity == 0) {
+        return KRWFail(reason, reasonSize,
+                       "invalid chained-pointer target request");
+    }
+    *slotCount = 0;
+    uint64_t dataoff = 0;
+    uint64_t datasize = 0;
+    if (KRWFindFixupCommand(reader, &dataoff, &datasize,
+                            reason, reasonSize) != 0) return -1;
+    uint32_t version = 0;
+    uint32_t startsOffset = 0;
+    if (datasize < 28 || !KRWRead32(reader, dataoff, &version) ||
+        !KRWRead32(reader, dataoff + 4, &startsOffset) || version != 0) {
+        return KRWFail(reason, reasonSize,
+                       "unsupported chained-fixup header");
+    }
+    uint64_t starts = dataoff + startsOffset;
+    uint32_t segmentCount = 0;
+    if (!KRWRead32(reader, starts, &segmentCount) ||
+        segmentCount > root->segmentCount ||
+        !KRWRange(reader, starts + 4, (uint64_t)segmentCount * 4)) {
+        return KRWFail(reason, reasonSize,
+                       "invalid chained starts table");
+    }
+    uint64_t imageBase = UINT64_MAX;
+    for (size_t index = 0; index < root->segmentCount; ++index) {
+        if (root->segments[index].vmaddr < imageBase) {
+            imageBase = root->segments[index].vmaddr;
+        }
+    }
+    for (uint32_t segmentIndex = 0;
+         segmentIndex < segmentCount; ++segmentIndex) {
+        uint32_t relative = 0;
+        if (!KRWRead32(reader, starts + 4 + segmentIndex * 4,
+                       &relative)) return KRWFail(reason, reasonSize,
+                                                  "truncated chained starts");
+        if (relative == 0) continue;
+        uint64_t record = starts + relative;
+        uint32_t recordSize = 0;
+        uint16_t pageSize = 0;
+        uint16_t pointerFormat = 0;
+        uint64_t segmentOffset = 0;
+        uint16_t pageCount = 0;
+        if (!KRWRead32(reader, record, &recordSize) ||
+            !KRWRead16(reader, record + 4, &pageSize) ||
+            !KRWRead16(reader, record + 6, &pointerFormat) ||
+            !KRWRead64(reader, record + 8, &segmentOffset) ||
+            !KRWRead16(reader, record + 20, &pageCount) ||
+            recordSize < 22 + (uint64_t)pageCount * 2 ||
+            !KRWRange(reader, record, recordSize) || pageSize == 0 ||
+            pointerFormat != KRW_CHAINED_PTR_64_KERNEL_CACHE) {
+            return KRWFail(reason, reasonSize,
+                           "unsupported chained segment record");
+        }
+        const KRWSegment *segment = &root->segments[segmentIndex];
+        if (imageBase + segmentOffset != segment->vmaddr) {
+            return KRWFail(reason, reasonSize,
+                           "chained segment offset changed");
+        }
+        for (uint16_t pageIndex = 0; pageIndex < pageCount; ++pageIndex) {
+            uint16_t start = 0;
+            if (!KRWRead16(reader, record + 22 + pageIndex * 2, &start)) {
+                return KRWFail(reason, reasonSize,
+                               "truncated chained page table");
+            }
+            if (start == 0xffffu) continue;
+            if (start & 0x8000u) {
+                return KRWFail(reason, reasonSize,
+                               "multi-start chained page is unsupported");
+            }
+            uint64_t pointer = segment->fileoff +
+                (uint64_t)pageIndex * pageSize + start;
+            uint64_t pageEnd = segment->fileoff +
+                (uint64_t)(pageIndex + 1) * pageSize;
+            uint64_t segmentEnd = segment->fileoff + segment->filesize;
+            if (pageEnd > segmentEnd) pageEnd = segmentEnd;
+            size_t steps = 0;
+            while (pointer < pageEnd && steps++ <= pageSize / 4) {
+                uint64_t raw = 0;
+                if (!KRWRead64(reader, pointer, &raw)) {
+                    return KRWFail(reason, reasonSize,
+                                   "chained pointer exceeds kernelcache");
+                }
+                if (((raw >> 30) & 3u) == 0 &&
+                    imageBase + (raw & 0x3fffffffu) == target) {
+                    if (*slotCount == slotCapacity) {
+                        return KRWFail(reason, reasonSize,
+                                       "too many chained pointers target 0x%llx",
+                                       (unsigned long long)target);
+                    }
+                    slots[(*slotCount)++] =
+                        segment->vmaddr + (pointer - segment->fileoff);
+                }
+                uint64_t next = (raw >> 51) & 0xfffu;
+                if (next == 0) break;
+                pointer += next * 4;
+            }
+            if (steps > pageSize / 4 + 1) {
+                return KRWFail(reason, reasonSize,
+                               "chained pointer loop did not terminate");
+            }
+        }
+    }
+    return 0;
+}
+
+static bool KRWVMStringEquals(const KRWReader *reader,
+                              const KRWImage *image,
+                              uint64_t address,
+                              const char *expected)
+{
+    const uint64_t length = strlen(expected);
+    uint64_t fileoff = 0;
+    if (!KRWVMToFile(image, address, length + 1, &fileoff) ||
+        !KRWRange(reader, fileoff, length + 1)) return false;
+    return memcmp(reader->bytes + fileoff, expected, (size_t)length) == 0 &&
+        reader->bytes[fileoff + length] == 0;
+}
+
+static bool KRWWritableRange(const KRWImage *image,
+                             uint64_t address,
+                             uint64_t size)
+{
+    for (size_t index = 0; index < image->segmentCount; ++index) {
+        const KRWSegment *segment = &image->segments[index];
+        if (!(segment->initprot & VM_PROT_WRITE) ||
+            address < segment->vmaddr) continue;
+        uint64_t delta = address - segment->vmaddr;
+        if (delta <= segment->vmsize && size <= segment->vmsize - delta &&
+            delta <= segment->filesize &&
+            size <= segment->filesize - delta) return true;
+    }
+    return false;
+}
+
+static bool KRWSysctlNodeFields(const KRWReader *reader,
+                                const KRWImage *root,
+                                uint64_t node,
+                                uint32_t *kind,
+                                uint32_t *version,
+                                uint64_t *fileoff)
+{
+    uint64_t offset = 0;
+    uint32_t value = 0;
+    uint32_t versionValue = 0;
+    if (!KRWVMToFile(root, node, KRW_SYSCTL_NODE_SIZE, &offset) ||
+        !KRWRead32(reader, offset + 0x14, &value) ||
+        !KRWRead32(reader, offset + 0x48, &versionValue)) return false;
+    if (kind) *kind = value;
+    if (version) *version = versionValue;
+    if (fileoff) *fileoff = offset;
+    return true;
+}
+
+// The IPv4 TTL and IPv6 hop-limit defaults are local int32 data, so their
+// addresses are not exported in the kernel symbolsets. Their sysctl_oid nodes
+// are static and their names and arg1 pointers survive as chained fixups. Find
+// exactly one matching node for each name, verify the parent chain
+// (net.inet.ip.ttl and net.inet6.ip6.hlim), and return the pointed-to globals.
+static int KRWFindSysctlGlobal(const KRWReader *reader,
+                               const KRWCollection *collection,
+                               const KRWSection *strings,
+                               const char *name,
+                               const char *const parents[],
+                               size_t parentCount,
+                               uint64_t *globalAddress,
+                               char *reason,
+                               size_t reasonSize)
+{
+    uint64_t names[KRW_MAX_STRING_HITS] = {0};
+    size_t nameCount = KRWFindExactCStringHits(
+        reader, &collection->kernel, strings, name, names);
+    if (nameCount == 0 || nameCount > KRW_MAX_STRING_HITS) {
+        return KRWFail(reason, reasonSize,
+                       "sysctl name %s has %zu cstring hits", name, nameCount);
+    }
+    size_t valid = 0;
+    uint64_t found = 0;
+    char detail[160] = {0};
+    for (size_t nameIndex = 0; nameIndex < nameCount; ++nameIndex) {
+        uint64_t slots[KRW_SYSCTL_MAX_NAME_SLOTS] = {0};
+        size_t slotCount = 0;
+        if (KRWFindChainedSlotsForTarget(
+                reader, &collection->root, names[nameIndex], slots,
+                &slotCount, KRW_SYSCTL_MAX_NAME_SLOTS,
+                detail, sizeof(detail)) != 0) {
+            return KRWFail(reason, reasonSize,
+                           "sysctl name %s fixup scan failed: %s",
+                           name, detail);
+        }
+        for (size_t slotIndex = 0; slotIndex < slotCount; ++slotIndex) {
+            if (slots[slotIndex] < KRW_SYSCTL_NODE_NAME_OFFSET) continue;
+            uint64_t node =
+                slots[slotIndex] - KRW_SYSCTL_NODE_NAME_OFFSET;
+            uint32_t kind = 0;
+            uint32_t version = 0;
+            uint64_t nodeFileoff = 0;
+            if (!KRWSysctlNodeFields(reader, &collection->root, node,
+                                     &kind, &version, &nodeFileoff) ||
+                (kind & KRW_SYSCTL_CTLTYPE_MASK) !=
+                    KRW_SYSCTL_CTLTYPE_INT ||
+                (kind & KRW_SYSCTL_CTLFLAG_RW) != KRW_SYSCTL_CTLFLAG_RW ||
+                version != KRW_SYSCTL_OID_VERSION) continue;
+            uint32_t arg2 = 0;
+            if (!KRWRead32(reader, nodeFileoff + 0x20, &arg2) || arg2 != 0) {
+                continue;
+            }
+            const uint64_t fields[2] = {
+                node + KRW_SYSCTL_NODE_ARG1_OFFSET, node,
+            };
+            uint64_t values[2] = {0};
+            if (KRWResolveChainedPointers(
+                    reader, &collection->root, fields, values, 2,
+                    detail, sizeof(detail)) != 0) continue;
+            const uint64_t global = values[0];
+            uint64_t currentList = values[1];
+            if (!KRWWritableRange(&collection->root, global, 4) ||
+                (global & 3u)) continue;
+            uint64_t globalFileoff = 0;
+            uint32_t initial = 0;
+            if (!KRWVMToFile(&collection->root, global, 4,
+                             &globalFileoff) ||
+                !KRWRead32(reader, globalFileoff, &initial) ||
+                initial != 64u) continue;
+
+            uint64_t currentNode = node;
+            bool parentsMatch = true;
+            for (size_t parentIndex = 0;
+                 parentIndex < parentCount; ++parentIndex) {
+                if (parentIndex > 0) {
+                    uint64_t parentList = 0;
+                    const uint64_t field = currentNode +
+                        KRW_SYSCTL_NODE_PARENT_OFFSET;
+                    if (KRWResolveChainedPointers(
+                            reader, &collection->root, &field, &parentList, 1,
+                            detail, sizeof(detail)) != 0) {
+                        parentsMatch = false;
+                        break;
+                    }
+                    currentList = parentList;
+                }
+                uint64_t parentSlots[KRW_SYSCTL_MAX_PARENT_SLOTS] = {0};
+                size_t parentSlotCount = 0;
+                if (KRWFindChainedSlotsForTarget(
+                        reader, &collection->root, currentList, parentSlots,
+                        &parentSlotCount, KRW_SYSCTL_MAX_PARENT_SLOTS,
+                        detail, sizeof(detail)) != 0) {
+                    parentsMatch = false;
+                    break;
+                }
+                size_t matchingParents = 0;
+                uint64_t parentNode = 0;
+                for (size_t parentSlot = 0;
+                     parentSlot < parentSlotCount; ++parentSlot) {
+                    if (parentSlots[parentSlot] <
+                        KRW_SYSCTL_NODE_ARG1_OFFSET) continue;
+                    const uint64_t candidate =
+                        parentSlots[parentSlot] -
+                        KRW_SYSCTL_NODE_ARG1_OFFSET;
+                    uint32_t parentKind = 0;
+                    uint32_t parentVersion = 0;
+                    if (!KRWSysctlNodeFields(
+                            reader, &collection->root, candidate,
+                            &parentKind, &parentVersion, NULL) ||
+                        (parentKind & KRW_SYSCTL_CTLTYPE_MASK) !=
+                            KRW_SYSCTL_CTLTYPE_NODE ||
+                        parentVersion != KRW_SYSCTL_OID_VERSION) continue;
+                    uint64_t nameSlot = candidate +
+                        KRW_SYSCTL_NODE_NAME_OFFSET;
+                    uint64_t nameAddress = 0;
+                    if (KRWResolveChainedPointers(
+                            reader, &collection->root, &nameSlot,
+                            &nameAddress, 1, detail, sizeof(detail)) != 0 ||
+                        !KRWVMStringEquals(
+                            reader, &collection->root, nameAddress,
+                            parents[parentIndex])) continue;
+                    ++matchingParents;
+                    parentNode = candidate;
+                }
+                if (matchingParents != 1) {
+                    parentsMatch = false;
+                    break;
+                }
+                currentNode = parentNode;
+            }
+            if (!parentsMatch) continue;
+            if (++valid > 1) break;
+            found = global;
+        }
+        if (valid > 1) break;
+    }
+    if (valid != 1) {
+        return KRWFail(reason, reasonSize,
+                       "sysctl %s has %zu matching globals", name, valid);
+    }
+    *globalAddress = found;
+    return 0;
+}
+
+static int KRWFindSysctlGlobals(const KRWReader *reader,
+                                const KRWCollection *collection,
+                                const KRWSegment *kernelText,
+                                KRWKernelLayout *layout,
+                                char *reason,
+                                size_t reasonSize)
+{
+    KRWSection strings = {0};
+    if (KRWFindSection(reader, kernelText, "__cstring",
+                       &strings, reason, reasonSize) != 0) return -1;
+    static const char *const ttlParents[] = { "ip", "inet", "net" };
+    static const char *const hlimParents[] = { "ip6", "inet6", "net" };
+    uint64_t ttl = 0;
+    uint64_t hlim = 0;
+    if (KRWFindSysctlGlobal(
+            reader, collection, &strings, "ttl", ttlParents,
+            sizeof(ttlParents) / sizeof(ttlParents[0]), &ttl,
+            reason, reasonSize) != 0 ||
+        KRWFindSysctlGlobal(
+            reader, collection, &strings, "hlim", hlimParents,
+            sizeof(hlimParents) / sizeof(hlimParents[0]), &hlim,
+            reason, reasonSize) != 0) return -1;
+    layout->ipDefaultTTL = ttl;
+    layout->ip6DefaultHopLimit = hlim;
+    return 0;
+}
+
 static int KRWCountScratchOwners(const KRWReader *reader,
                                  uint64_t scratch,
                                  uint64_t scratchSize,
@@ -1864,6 +2235,23 @@ int krw_kernel_layout_validate(const KRWKernelLayout *layout,
         return KRWFail(reason, reasonSize,
                        "socket carrier global exceeds BootKC");
     }
+    const bool haveBothSysctl = layout->ipDefaultTTL &&
+        layout->ip6DefaultHopLimit;
+    const bool haveAnySysctl = layout->ipDefaultTTL ||
+        layout->ip6DefaultHopLimit;
+    if ((haveBothSysctl != haveAnySysctl) ||
+        (haveBothSysctl &&
+         ((layout->ipDefaultTTL & 3u) ||
+          (layout->ip6DefaultHopLimit & 3u) ||
+          !KRWCanonicalStaticRange(layout->staticKernelBase,
+                                   layout->imageSize,
+                                   layout->ipDefaultTTL, 4) ||
+          !KRWCanonicalStaticRange(layout->staticKernelBase,
+                                   layout->imageSize,
+                                   layout->ip6DefaultHopLimit, 4)))) {
+        return KRWFail(reason, reasonSize,
+                       "network sysctl globals are incomplete or invalid");
+    }
     if (layout->remoteCallTROLockReturn &&
         !KRWCanonicalStaticRange(layout->staticKernelBase,
                                  layout->imageSize,
@@ -1985,5 +2373,13 @@ int krw_kernel_layout_resolve(const void *bytes,
                        "host cache code and chained pointer disagree");
     }
 
+    // The Hotspot TTL tool is optional. A changed or ambiguous sysctl table
+    // must leave these zero instead of blocking kernel access.
+    char sysctlReason[160] = {0};
+    if (KRWFindSysctlGlobals(&reader, &collection, kernelText, layout,
+                             sysctlReason, sizeof(sysctlReason)) != 0) {
+        layout->ipDefaultTTL = 0;
+        layout->ip6DefaultHopLimit = 0;
+    }
     return krw_kernel_layout_validate(layout, reason, reasonSize);
 }

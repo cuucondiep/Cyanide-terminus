@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """On iPad the tap catcher covers the page in both orientations; on iPhone it still fits the page."""
 import pathlib, re, subprocess, tempfile
-SRC = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/tweaks/darksword_tweaks.m").read_text()
+SRC = (pathlib.Path(__file__).resolve().parents[2] / "Cyanide/tweaks/springboard_tweaks.m").read_text()
 rect = re.search(r"static DSTCGRect ds_catcher_rect\(.*?\n}\n", SRC, re.S)[0]
 with tempfile.TemporaryDirectory() as tmp:
     c = pathlib.Path(tmp, "t.c")
@@ -26,7 +26,7 @@ assert "gestureAssocKey ?" in SRC
 size = re.search(r"static bool ds_size_lock_page_filler\(.*?\n}\n", SRC, re.S)[0]
 assert size.index('"setAutoresizingMask:", 0') < size.index("ds_size_catcher_verified(filler")
 assert "ds_catcher_rect(bounds)" in size and "return how != NULL;" in size
-refit = re.search(r"bool darksword_tweak_double_tap_refit_in_session\(void\)\n{.*?\n}\n", SRC, re.S)[0]
+refit = re.search(r"bool springboard_tweak_double_tap_refit_in_session\(void\)\n{.*?\n}\n", SRC, re.S)[0]
 assert "ds_size_lock_page_filler(catcherAssocKey)" in refit and "return lockOK &&" in refit
 undo = re.search(r"static int ds_remove_double_tap_to_lock\(void\)\n{.*?\n}\n", SRC, re.S)[0]
 assert "ds_remove_catcher_from_list(lockView, catcherAssocKey" in undo

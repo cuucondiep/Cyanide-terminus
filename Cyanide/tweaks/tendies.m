@@ -13,7 +13,7 @@
 //
 
 #import "tendies.h"
-#import "darksword_ota.h"
+#import "ota_disabler.h"
 #import "../LogTextView.h"
 #import "../SBLArchiveExtractor.h"
 #import "../utils/process.h"
@@ -54,9 +54,9 @@ static BOOL td_prepare_access(void)
 {
     if (file_access_applies() && file_access_ensure(NULL)) return YES;
     // hotd0g is unavailable or failed (signature, carrier, service). Terminus
-    // root tokens are the last resort; darksword_prepare_var_rw() uses them
+    // root tokens are the last resort; prepare_var_rw() uses them
     // once the shared helper has asked for and acquired a session.
-    return darksword_prepare_var_rw();
+    return prepare_var_rw();
 }
 
 static NSString * const kTDStore = @"Library/Application Support/PRBPosterExtensionDataStore";

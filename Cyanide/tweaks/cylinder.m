@@ -11,14 +11,16 @@
 //  Reed Weichler and Ryan Nair, whose scripts cylinder_recorder.m runs. This is
 //  a separate implementation.
 //
-//  Time is measured in points of scrolling. A page whose left edge is at P has
-//  animations that begin at P - W and last 2W "seconds". iPhone Duo's inner
+//  Time is measured in points of scrolling, and is a screen (W) ahead of it. A page
+//  whose left edge is at P has animations that begin at P and last 2W "seconds". iPhone Duo's inner
 //  screen shows two pages and turns one at a time: there W is the distance
-//  between pages, and a page rests in each half, so its animation waits in the
-//  middle for one more W (cyl_hold). While the user swipes,
+//  between pages, and a page rests in each half, so its animation has one more W
+//  in the middle, for the turn that takes it across (cyl_cross). While the user swipes,
 //  the page layers are stopped (speed 0) and their timeOffset is the scroll
-//  view's bounds.origin.x, as is. So a frame costs one key path read and one
-//  setValue:forKey: on the page layers, with nothing to calculate:
+//  view's bounds.origin.x + W. So a frame costs one small sum and one
+//  setValue:forKey: on the page layers. Without the W, time would be negative while
+//  the first page is pulled aside at the left end, and Core Animation doesn't draw
+//  what is in a layer then: the page was empty until it sprang back.
 //
 //    tick    every frame of a swipe, from a UIUpdateLink, after the scroll view
 //            moved and before the frame is committed, so it is never late
@@ -40,6 +42,11 @@
 //  few malloc'd cells: -getReturnValue: writes one, -setArgument:atIndex: reads
 //  it. Conditions pick which array runs. NSExpression only reads and compares.
 //
+//  A home screen that turns with the phone (the inner one of an iPhone Duo) has two
+//  layouts. Each gets an installation of its own, that only runs while the scroll
+//  view has the width it was made for; an icon is given its other animation when
+//  the first swipe after a turn begins.
+//
 //  Everything hangs off the scroll view's layer (CALayer keeps any key), so it
 //  is found again after Cyanide restarts and goes away with SpringBoard.
 //
@@ -57,11 +64,14 @@
 
 #import <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
+#import <stdatomic.h>
 #import <stdio.h>
 
 // Pages with animations ready beyond the last one, for pages added later.
 #define CYL_SPARE_PAGES 2
 #define CYL_MAX_ANIMATIONS 2500
+// Grids with more places than this only get the ones that are in use.
+#define CYL_MAX_CELLS 120
 // With more keyframes than this, they are made again less exactly.
 #define CYL_MANY_KEYFRAMES 20000
 // Layers one bind pass can handle; more are done by the next pass.
@@ -88,7 +98,25 @@
 // Cell numbers.
 enum { C_RUN, C_PAGES, C_X, C_ENUM, C_LAYER, C_KEY, C_ANIM, C_TODO, C_LEVEL, C_ROUGH, C_COUNT };
 // Places in the state array.
-enum { S_KEEP, S_WAKE, S_START, S_SETTLE, S_LINK, S_HANDLING, S_TIDY, S_FINISH, S_COUNT };
+enum { S_KEEP, S_WAKE, S_START, S_SETTLE, S_LINK, S_HANDLING, S_TIDY, S_FINISH, S_MADE_FOR, S_COUNT };
+// Installations a scroll view can have, one for each width.
+#define CYL_SLOTS 2
+// Added to the page number in the second one's keys.
+#define CYL_SLOT_PAGES 4096
+
+// The second installation keeps its things under names of its own, except what is
+// on the icons: they have one animation at a time.
+static NSString *cyl_in_slot(NSString *text, int slot)
+{
+    if (!slot) return text;
+    static NSRegularExpression *names;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        names = [NSRegularExpression regularExpressionWithPattern:
+            @"\\bcyl(Table|Pages|Todo|Loop|Start|Stop|Wake|WakeOnce|None|On|State)\\b" options:0 error:nil];
+    });
+    return [names stringByReplacingMatchesInString:text options:0 range:NSMakeRange(0, text.length) withTemplate:@"$0Turned"];
+}
 
 // The effects in a setting, one per line, without any that don't exist.
 static NSArray<NSString *> *cyl_chosen(NSString *setting)
@@ -116,12 +144,13 @@ static double cyl_key(double x, double y, long page)
     return floor(x + 0.25) + 4096.0 * floor(y + 0.25) + 16777216.0 * page;
 }
 
-static NSString *cyl_key_format(NSString *l, double width, bool perIcon)
+static NSString *cyl_key_format(NSString *l, double width, bool perIcon, int slot)
 {
-    if (!perIcon) return [NSString stringWithFormat:@"(floor:(%@position.x / %.6f))", l, width];
+    const double first = CYL_SLOT_PAGES * slot;
+    if (!perIcon) return [NSString stringWithFormat:@"(floor:(%@position.x / %.6f) + %.1f)", l, width, first];
     return [NSString stringWithFormat:
-        @"(floor:(%@position.x + 0.25) + 4096.0 * floor:(%@position.y + 0.25) + 16777216.0 * floor:(%@superlayer.position.x / %.6f))",
-        l, l, l, width];
+        @"(floor:(%@position.x + 0.25) + 4096.0 * floor:(%@position.y + 0.25) + 16777216.0 * (floor:(%@superlayer.position.x / %.6f) + %.1f))",
+        l, l, l, width, first];
 }
 
 // Left to right, then top to bottom, as Cylinder numbers a page's icons. A
@@ -142,6 +171,8 @@ typedef struct {
     double screenWidth;    // of the scroll view
     double step;           // how far one page turn scrolls
     int visible;           // pages next to each other on the screen
+    double inset;          // from where a page's step begins to its own left edge
+    int slot;              // which installation this is for
 } CylLayout;
 
 // How far apart pages are, from where their middles are, and how many fit on
@@ -167,35 +198,117 @@ static bool cyl_read_steps(CylLayout *layout, NSArray<NSNumber *> *middles, doub
     return fabs(width - layout->visible * step) < 0.15 * step && fabs(off) < 0.001;
 }
 
-// Lets an animation wait in the middle, with the layer as it is, while its page
-// crosses the screen from the last place to the first.
-static void cyl_hold(CAKeyframeAnimation *part, int visible)
+// What a page does while it crosses the screen from one place to the next. It has to
+// begin and end in place, and should look like what the page that leaves and the one
+// that comes in do meanwhile.
+typedef enum {
+    CylCrossBack,     // the first half of leaving, and back
+    CylCrossLeave,    // all of leaving, if that ends in place: a full turn does
+    CylCrossBoth,     // leaving, then coming in, if one ends as the other begins
+} CylCrossing;
+
+static id cyl_in_place(CAKeyframeAnimation *part)
 {
-    if (!part || visible < 2) return;
-    const double all = visible + 1;
-    id rest = part.additive ? [NSValue valueWithCATransform3D:CATransform3DIdentity] : @1;
-    NSMutableArray *values = [NSMutableArray array], *times = [NSMutableArray array];
-    bool held = false;
-    for (NSUInteger i = 0; i < part.values.count; i++) {
-        const double time = 2 * part.keyTimes[i].doubleValue;
-        const bool before = !held && time <= 1;
-        if (!before && !held) {
-            [values addObjectsFromArray:@[rest, rest]];
-            [times addObjectsFromArray:@[@(1 / all), @(visible / all)]];
-            held = true;
+    return part.additive ? [NSValue valueWithCATransform3D:CATransform3DIdentity] : @1;
+}
+
+// Between two values of an animation.
+static id cyl_blend(id a, id b, double part)
+{
+    if ([a isKindOfClass:NSNumber.class]) return @([a doubleValue] + part * ([b doubleValue] - [a doubleValue]));
+    const CATransform3D from = [a CATransform3DValue], to = [b CATransform3DValue];
+    CATransform3D t = from;
+    for (int i = 0; i < 16; i++)
+        ((CGFloat *)&t)[i] = ((const CGFloat *)&from)[i] + part * (((const CGFloat *)&to)[i] - ((const CGFloat *)&from)[i]);
+    return [NSValue valueWithCATransform3D:t];
+}
+
+static id cyl_value_at(CAKeyframeAnimation *part, double time)
+{
+    for (NSUInteger i = 1; i < part.keyTimes.count; i++) {
+        const double from = part.keyTimes[i - 1].doubleValue, to = part.keyTimes[i].doubleValue;
+        if (time <= to && to > from) return cyl_blend(part.values[i - 1], part.values[i], (time - from) / (to - from));
+    }
+    return part.values.lastObject;
+}
+
+// Whether two values look the same: within 3 points for a layer 200 wide.
+static bool cyl_same(id a, id b)
+{
+    if ([a isKindOfClass:NSNumber.class]) return fabs([a doubleValue] - [b doubleValue]) < 0.03;
+    const CATransform3D t[2] = { [a CATransform3DValue], [b CATransform3DValue] };
+    for (int c = 0; c < 4; c++) {
+        const double x = c & 1 ? 100 : -100, y = c & 2 ? 100 : -100;
+        CGPoint at[2];
+        for (int i = 0; i < 2; i++) {
+            const double w = fmax(0.05, x * t[i].m14 + y * t[i].m24 + t[i].m44);
+            at[i] = CGPointMake((x * t[i].m11 + y * t[i].m21 + t[i].m41) / w, (x * t[i].m12 + y * t[i].m22 + t[i].m42) / w);
         }
-        [values addObject:part.values[i]];
-        [times addObject:@(before ? time / all : (time + visible - 1) / all)];
-        // A cut in the middle: its second half belongs after the wait.
-        if (before && time == 1) {
-            [values addObjectsFromArray:@[rest, rest]];
-            [times addObjectsFromArray:@[@(1 / all), @(visible / all)]];
-            held = true;
+        if (hypot(at[0].x - at[1].x, at[0].y - at[1].y) > 3) return false;
+    }
+    return true;
+}
+
+static CylCrossing cyl_crossing(NSArray<CylTrack *> *tracks)
+{
+    bool leavesInPlace = true, goesRound = true, mirrored = true;
+    for (CylTrack *track in tracks) {
+        for (int i = 0; i < 2; i++) {
+            CAKeyframeAnimation *part = i ? track.fade : track.move;
+            if (!part) continue;
+            id last = part.values.lastObject;
+            leavesInPlace = leavesInPlace && cyl_same(last, cyl_in_place(part));
+            goesRound = goesRound && cyl_same(last, part.values.firstObject) && (!i || [last doubleValue] > 0.5);
+            mirrored = mirrored && cyl_same(cyl_value_at(part, 0.25), cyl_value_at(part, 0.75));
         }
     }
+    return leavesInPlace ? CylCrossLeave : goesRound && !mirrored ? CylCrossBoth : CylCrossBack;
+}
+
+// Puts the turns that take a page across the screen between coming in and leaving.
+static void cyl_cross(CAKeyframeAnimation *part, int visible, CylCrossing how)
+{
+    if (!part || visible < 2) return;
+    // Coming in and leaving, each from 0 to 1. A cut in the middle belongs to both.
+    NSMutableArray *in = [NSMutableArray array], *inTimes = [NSMutableArray array];
+    NSMutableArray *out = [NSMutableArray array], *outTimes = [NSMutableArray array];
+    for (NSUInteger i = 0; i < part.values.count; i++) {
+        const double time = 2 * part.keyTimes[i].doubleValue;
+        const bool leaves = time > 1 || (time == 1 && [inTimes.lastObject doubleValue] == 1);
+        [leaves ? out : in addObject:part.values[i]];
+        [leaves ? outTimes : inTimes addObject:@(leaves ? time - 1 : time)];
+    }
+    id rest = cyl_in_place(part), half = cyl_value_at(part, 0.75);
+    NSMutableArray *values = [NSMutableArray array], *times = [NSMutableArray array];
+    void (^add)(id, double) = ^(id value, double time) { [values addObject:value]; [times addObject:@(time / (visible + 1))]; };
+    void (^addAll)(NSArray *, NSArray *, double, double) = ^(NSArray *some, NSArray *at, double from, double length) {
+        for (NSUInteger i = 0; i < some.count; i++) add(some[i], from + length * [at[i] doubleValue]);
+    };
+
+    addAll(in, inTimes, 0, 1);
+    add(rest, 1);
+    for (int turn = 1; turn < visible; turn++) {
+        if (how == CylCrossLeave) {
+            addAll(out, outTimes, turn, 1);
+        } else if (how == CylCrossBoth) {
+            addAll(out, outTimes, turn, 0.5);
+            addAll(in, inTimes, turn + 0.5, 0.5);
+        } else {
+            NSUInteger n = 0;
+            while (n < out.count && [outTimes[n] doubleValue] < 0.5) n++;
+            for (NSUInteger i = 0; i < n; i++) add(out[i], turn + [outTimes[i] doubleValue]);
+            add(half, turn + 0.5);
+            for (NSUInteger i = n; i-- > 0;) add(out[i], turn + 1 - [outTimes[i] doubleValue]);
+        }
+        add(rest, turn + 1);
+    }
+    addAll(out, outTimes, visible, 1);
     part.values = values;
     part.keyTimes = times;
 }
+
+// How far the pages' time is ahead of the scroll offset.
+static double cyl_ahead(double w, int visible) { return visible * w; }
 
 // One layer's animation, for the page number it is on.
 static CAAnimation *cyl_animation(CylTrack *track, long page, double w, int visible)
@@ -220,7 +333,7 @@ static CAAnimation *cyl_animation(CylTrack *track, long page, double w, int visi
         animation = group;
     }
     // Never exactly 0: Core Animation takes that for "now".
-    animation.beginTime = (page - visible) * w + 0.001;
+    animation.beginTime = (page - visible) * w + cyl_ahead(w, visible) + 0.001;
     animation.removedOnCompletion = NO;
     return animation;
 }
@@ -231,17 +344,77 @@ static double cyl_key_of(NSValue *icon, long page)
     return cyl_key(CGRectGetMidX(frame), CGRectGetMidY(frame), page);
 }
 
+// Runs the effects over a page. Icons are in the page's own coordinates; where it
+// is narrower than its step, the scripts see it in the middle of one.
+static CylRecording *cyl_record_page(NSArray<NSString *> *effects, CylLayout layout, NSArray<NSValue *> *icons,
+                                     BOOL onIcons, NSString **problem)
+{
+    if (layout.inset != 0) {
+        NSMutableArray<NSValue *> *moved = [NSMutableArray array];
+        for (NSValue *icon in icons) [moved addObject:[NSValue valueWithCGRect:CGRectOffset(icon.CGRectValue, layout.inset, 0)]];
+        icons = moved;
+        layout.geometry.firstCell.x += layout.inset;
+    }
+    return cyl_record(effects, layout.geometry, icons, onIcons, problem);
+}
+
+static double cyl_middle(NSArray<NSNumber *> *values)
+{
+    return [values sortedArrayUsingSelector:@selector(compare:)][values.count / 2].doubleValue;
+}
+
+// The places of a grid that no icon is at: `cells` are where SpringBoard says an
+// icon goes. The views aren't exactly there (a scaled icon's is bigger than what it
+// shows), but all are off by the same, so the icons in `taken` tell how much. In the
+// column and row of one of them, the exact place is theirs.
+static NSArray<NSValue *> *cyl_free_places(NSArray<NSValue *> *cells, NSArray<NSValue *> *taken, CGSize size)
+{
+    if (!cells.count || !taken.count) return @[];
+    NSMutableArray<NSNumber *> *right = [NSMutableArray array], *down = [NSMutableArray array];
+    for (NSValue *icon in taken) {
+        const CGPoint o = icon.CGRectValue.origin;
+        CGPoint off = { INFINITY, INFINITY };
+        for (NSValue *cell in cells) {
+            const CGPoint d = { o.x - cell.CGPointValue.x, o.y - cell.CGPointValue.y };
+            if (hypot(d.x, d.y) < hypot(off.x, off.y)) off = d;
+        }
+        [right addObject:@(off.x)];
+        [down addObject:@(off.y)];
+    }
+    const double dx = cyl_middle(right), dy = cyl_middle(down);
+
+    NSMutableArray<NSValue *> *found = [NSMutableArray array];
+    for (NSValue *cell in cells) {
+        const CGPoint place = { cell.CGPointValue.x + dx, cell.CGPointValue.y + dy };
+        CGPoint at = place;
+        bool isFree = true;
+        for (NSValue *icon in taken) {
+            const CGPoint other = icon.CGRectValue.origin;
+            const bool column = fabs(other.x - place.x) < 2, row = fabs(other.y - place.y) < 2;
+            if (column) at.x = other.x;
+            if (row) at.y = other.y;
+            if (column && row) isFree = false;
+        }
+        if (isFree) [found addObject:[NSValue valueWithCGRect:(CGRect){ at, size }]];
+    }
+    printf("[CYLINDER] %lu of %lu places are free on every page; icons are %.2f, %.2f off the grid\n",
+           (unsigned long)found.count, (unsigned long)cells.count, dx, dy);
+    return found;
+}
+
 // {key: animation} for every page and place, or nil and why. `pages` has the
-// icons' frames for each page number. An effect can depend on all the icons of
+// icons' frames for each page number, `cells` the origins of the grid's places,
+// empty if not known. An effect can depend on all the icons of
 // a page, so each page is recorded with its own; equal pages share one. A place
 // that is free now gets what it does on a page with every place taken, for icons
 // that are added later.
 static NSDictionary<NSNumber *, CAAnimation *> *cyl_bake(NSArray<NSString *> *effects, CylLayout layout,
                                                          NSDictionary<NSNumber *, NSArray<NSValue *> *> *pages,
-                                                         bool *perIcon, bool *tilts, NSString **problem)
+                                                         NSArray<NSValue *> *cells, bool *perIcon, bool *tilts, NSString **problem)
 {
     const double w = layout.step;
     const int visible = layout.visible;
+    const long first = CYL_SLOT_PAGES * layout.slot;
     // The places of plain icons: those of the most common size.
     NSCountedSet<NSValue *> *sizes = [NSCountedSet set];
     for (NSArray<NSValue *> *icons in pages.allValues)
@@ -252,32 +425,39 @@ static NSDictionary<NSNumber *, CAAnimation *> *cyl_bake(NSArray<NSString *> *ef
     for (NSArray<NSValue *> *icons in pages.allValues)
         for (NSValue *icon in icons)
             if (CGSizeEqualToSize(icon.CGRectValue.size, usual.CGSizeValue)) places[@(cyl_key_of(icon, 0))] = icon;
+    // Also those that are free on every page, like a row nobody uses yet.
+    NSArray<NSValue *> *unused = usual ? cyl_free_places(cells, places.allValues, usual.CGSizeValue) : @[];
+    const long pageCount = layout.lastPage - layout.firstPage + 1 + CYL_SPARE_PAGES;
+    // Each of these can take up to four keys, see below.
+    if ((long)(places.count + 4 * unused.count) * pageCount > CYL_MAX_ANIMATIONS) unused = @[];
+    for (NSValue *place in unused) places[@(cyl_key_of(place, 0))] = place;
     NSArray<NSValue *> *full = cyl_reading_order(places.allValues);
 
     NSArray<NSArray<NSValue *> *> *layouts = [NSSet setWithArray:pages.allValues].allObjects;
-    CylRecording *whole = cyl_record(effects, layout.geometry, full, NO, problem);
+    CylRecording *whole = cyl_record_page(effects, layout, full, NO, problem);
     if (!whole) return nil;
     *perIcon = whole.icons != nil;
     *tilts = whole.tilts;
 
     NSMutableDictionary<NSNumber *, CAAnimation *> *table = [NSMutableDictionary dictionary];
     if (!*perIcon) {
-        cyl_hold(whole.page.move, visible);
-        cyl_hold(whole.page.fade, visible);
+        const CylCrossing how = whole.page ? cyl_crossing(@[whole.page]) : CylCrossBack;
+        cyl_cross(whole.page.move, visible, how);
+        cyl_cross(whole.page.fade, visible, how);
         for (long page = layout.firstPage; page <= layout.lastPage + CYL_SPARE_PAGES; page++)
-            table[@((double)page)] = cyl_animation(whole.page, page, w, visible);
+            table[@((double)(page + first))] = cyl_animation(whole.page, page, w, visible);
         return table;
     }
 
     __block NSString *failed = nil;
     NSMutableDictionary<NSArray *, CylRecording *> *recordings = [NSMutableDictionary dictionary];
     for (int attempt = 0; attempt < 2; attempt++) {
-        CylGeometry geometry = layout.geometry;
-        geometry.looseness = attempt ? 4 : 1;
-        if (attempt) whole = cyl_record(effects, geometry, full, YES, &failed) ?: whole;
+        CylLayout loose = layout;
+        loose.geometry.looseness = attempt ? 4 : 1;
+        if (attempt) whole = cyl_record_page(effects, loose, full, YES, &failed) ?: whole;
         dispatch_apply(layouts.count, DISPATCH_APPLY_AUTO, ^(size_t i) {
             NSString *why = nil;
-            CylRecording *recording = cyl_record(effects, geometry, layouts[i], YES, &why);
+            CylRecording *recording = cyl_record_page(effects, loose, layouts[i], YES, &why);
             @synchronized (recordings) {
                 recordings[layouts[i]] = recording;
                 if (!recording) failed = why;
@@ -289,16 +469,27 @@ static NSDictionary<NSNumber *, CAAnimation *> *cyl_bake(NSArray<NSString *> *ef
         if (failed || keyframes <= CYL_MANY_KEYFRAMES) break;
     }
     if (failed) { *problem = failed; return nil; }
+    // All pages do the same.
+    const CylCrossing how = cyl_crossing(whole.icons);
     for (CylRecording *recording in [recordings.allValues arrayByAddingObject:whole])
-        for (CylTrack *track in recording.icons) { cyl_hold(track.move, visible); cyl_hold(track.fade, visible); }
+        for (CylTrack *track in recording.icons) { cyl_cross(track.move, visible, how); cyl_cross(track.fade, visible, how); }
 
     for (long page = layout.firstPage; page <= layout.lastPage + CYL_SPARE_PAGES; page++) {
         for (NSUInteger i = 0; i < full.count; i++)
-            table[@(cyl_key_of(full[i], page))] = cyl_animation(whole.icons[i], page, w, visible);
+            table[@(cyl_key_of(full[i], page + first))] = cyl_animation(whole.icons[i], page, w, visible);
+        // Where nothing was yet, SpringBoard may round to the next pixel.
+        for (NSValue *place in unused) {
+            CAAnimation *animation = table[@(cyl_key_of(place, page + first))];
+            for (int i = 0; i < 4; i++) {
+                const CGRect moved = CGRectOffset(place.CGRectValue, i & 1 ? 0.5 : -0.5, i & 2 ? 0.5 : -0.5);
+                NSNumber *key = @(cyl_key_of([NSValue valueWithCGRect:moved], page + first));
+                if (!table[key]) table[key] = animation;
+            }
+        }
         NSArray<NSValue *> *icons = pages[@(page)];
         CylRecording *own = icons ? recordings[icons] : nil;
         for (NSUInteger i = 0; i < own.icons.count; i++)
-            table[@(cyl_key_of(icons[i], page))] = cyl_animation(own.icons[i], page, w, visible);
+            table[@(cyl_key_of(icons[i], page + first))] = cyl_animation(own.icons[i], page, w, visible);
     }
     return table;
 }
@@ -486,8 +677,10 @@ static long cyl_grid_value(uint64_t list, const char *sel)
 // Where SpringBoard puts the first cell of a page's grid, and the next ones. The
 // two numbers of a coordinate have changed places between iOS versions, so this
 // looks at which way each one goes. A widget can cover the cells asked for on one
-// page, so others are tried.
-static void cyl_read_grid(uint64_t lists, NSUInteger count, CylGeometry *g, NSArray<NSArray<NSValue *> *> *pages)
+// page, so others are tried. `places` gets the origins of all cells: asked for one by
+// one, since each is rounded to pixels for itself.
+static void cyl_read_grid(uint64_t lists, NSUInteger count, CylGeometry *g, NSArray<NSArray<NSValue *> *> *pages,
+                          NSMutableArray<NSValue *> *places)
 {
     static const uint64_t cells[3][2] = { { 1, 1 }, { 2, 1 }, { 1, 2 } };
     for (NSUInteger p = 0; p < count && p < 4; p++) {
@@ -509,14 +702,52 @@ static void cyl_read_grid(uint64_t lists, NSUInteger count, CylGeometry *g, NSAr
             }
         g->firstCell = at[0];
         g->cellPitch = pitch;
+        if (g->columns * g->rows > CYL_MAX_CELLS) return;
+        for (long i = 0; i < g->columns * g->rows; i++) {
+            const uint64_t c = i % g->columns + 1, r = i / g->columns + 1;
+            const uint64_t cell[2] = { columnFirst ? c : r, columnFirst ? r : c };
+            CGPoint origin = CGPointZero;
+            if (!r_msg2_main_struct_ret(list, "originForIconAtCoordinate:", &origin, sizeof(origin),
+                                        cell, sizeof(cell), NULL, 0, NULL, 0, NULL, 0)) return;
+            // Only what lies on the grid.
+            if (fabs(origin.x - at[0].x - (c - 1.0) * pitch.width) < 0.25 * fabs(pitch.width) &&
+                fabs(origin.y - at[0].y - (r - 1.0) * pitch.height) < 0.25 * pitch.height)
+                [places addObject:[NSValue valueWithCGPoint:origin]];
+        }
         return;
     }
 }
 
+static double cyl_screen_width(const CylHome *home)
+{
+    CGRect scroll = CGRectZero;
+    if (!r_msg2_main_struct_ret(home->layer, "bounds", &scroll, sizeof(scroll),
+                                NULL, 0, NULL, 0, NULL, 0, NULL, 0)) return 0;
+    return scroll.size.width;
+}
+
+// How far SpringBoard scrolls from one page to the next; 0 if it doesn't say. Where
+// the pages are doesn't tell: on the inner screen of an iPhone Duo they are moved
+// closer together while both are on the screen, and further apart next to it.
+static double cyl_page_step(uint64_t folderView)
+{
+    if (!r_responds(folderView, "_scrollOffsetForPageAtIndex:")) return 0;
+    // Any two pages of icons will do; SpringBoard numbers them from 100.
+    CGPoint at[2] = {{0}};
+    for (int i = 0; i < 2; i++) {
+        const int64_t page = 100 + i;
+        if (!r_msg2_main_struct_ret(folderView, "_scrollOffsetForPageAtIndex:", &at[i], sizeof(at[i]),
+                                    &page, sizeof(page), NULL, 0, NULL, 0, NULL, 0)) return 0;
+    }
+    return fabs(at[1].x - at[0].x);
+}
+
 // Where the pages are, and the frames of the icons on each, in reading order.
-static bool cyl_read_layout(const CylHome *home, CylLayout *layout, NSMutableDictionary<NSNumber *, NSArray<NSValue *> *> *pages)
+static bool cyl_read_layout(const CylHome *home, int slot, CylLayout *layout, NSMutableDictionary<NSNumber *, NSArray<NSValue *> *> *pages,
+                            NSMutableArray<NSValue *> *cells)
 {
     memset(layout, 0, sizeof(*layout));
+    layout->slot = slot;
     CGRect scroll = CGRectZero;
     if (!r_msg2_main_struct_ret(home->layer, "bounds", &scroll, sizeof(scroll),
                                 NULL, 0, NULL, 0, NULL, 0, NULL, 0) || scroll.size.width < 100) return false;
@@ -544,12 +775,16 @@ static bool cyl_read_layout(const CylHome *home, CylLayout *layout, NSMutableDic
         pageWidth = fmax(pageWidth, [read[1][p] CGRectValue].size.width);
     }
     layout->screenWidth = scroll.size.width;
+    const double turn = cyl_page_step(home->folderView);
+    if (turn > 50) [middles setArray:@[@0, @(turn)]];
     if (!cyl_read_steps(layout, middles, pageWidth, scroll.origin.x)) {
         printf("[CYLINDER] pages %.1f apart don't fit a screen of %.1f, scrolled to %.1f\n", layout->step, scroll.size.width, scroll.origin.x);
         return false;
     }
-    // Side by side, a page is what the scripts take for the screen.
-    const double step = layout->step, width = layout->visible > 1 ? pageWidth : scroll.size.width;
+    // Side by side, a page's step is what the scripts take for the screen, so that
+    // what they move by the width of it goes as far as a page turn.
+    const double step = layout->step, width = layout->visible > 1 ? step : scroll.size.width;
+    layout->inset = layout->visible > 1 ? (step - pageWidth) / 2 : 0;
     layout->firstPage = LONG_MAX;
     layout->lastPage = LONG_MIN;
     NSMutableSet<NSNumber *> *columns = [NSMutableSet set], *rows = [NSMutableSet set];
@@ -583,7 +818,7 @@ static bool cyl_read_layout(const CylHome *home, CylLayout *layout, NSMutableDic
     g->columns = cyl_grid_value(first, "iconColumnsForCurrentOrientation") ?: MAX(1, (long)columns.count);
     g->rows = cyl_grid_value(first, "iconRowsForCurrentOrientation") ?: MAX(1, (long)rows.count);
     g->maxIcons = cyl_grid_value(first, "maximumIconCount") ?: g->columns * g->rows;
-    cyl_read_grid(lists, read[0].count, g, pages.allValues);
+    cyl_read_grid(lists, read[0].count, g, pages.allValues, cells);
     return layout->lastPage - layout->firstPage < 64;
 }
 
@@ -594,6 +829,7 @@ typedef struct {
     uint64_t cells;      // C_COUNT cells of 8 bytes, then one for arguments
     uint64_t none;       // an empty array
     uint64_t invoke;     // @selector(invoke)
+    int slot;            // which installation this is
     bool failed;
 } CylBuild;
 
@@ -605,9 +841,14 @@ static uint64_t cyl_keep(CylBuild *b, uint64_t obj)
     return obj;
 }
 
+static bool cyl_set_in_slot(uint64_t layer, const char *key, int slot, uint64_t value)
+{
+    return cyl_set(layer, cyl_in_slot(@(key), slot).UTF8String, value);
+}
+
 static uint64_t cyl_string(CylBuild *b, const char *text)
 {
-    uint64_t s = r_nsstr_retained(text);
+    uint64_t s = r_nsstr_retained(cyl_in_slot(@(text), b->slot).UTF8String);
     cyl_keep(b, s);
     if (r_is_objc_ptr(s)) r_release(s);   // `keep` has it
     return s;
@@ -767,9 +1008,14 @@ static void cyl_roughen(uint64_t icons)
     if (r_is_objc_ptr(path)) r_release(path);
 }
 
-static bool cyl_remove(const CylHome *home)
+static uint64_t cyl_state(const CylHome *home, int slot)
 {
-    uint64_t state = cyl_get(home->layer, CYL_STATE);
+    return cyl_get(home->layer, cyl_in_slot(@CYL_STATE, slot).UTF8String);
+}
+
+static bool cyl_remove_slot(const CylHome *home, int slot)
+{
+    uint64_t state = cyl_state(home, slot);
     if (!state) return true;
     uint64_t item[S_COUNT];
     // One that Cyanide 2.0.10 installed has fewer things in it.
@@ -798,7 +1044,7 @@ static bool cyl_remove(const CylHome *home)
     uint64_t name = r_nsstr_retained(CYL_ANIM);
     uint64_t remove = r_sel("removeAnimationForKey:");
     uint64_t zero = cyl_number(0), one = cyl_number(1);
-    uint64_t pages = cyl_get(home->layer, "cylPages");
+    uint64_t pages = cyl_get(home->layer, cyl_in_slot(@"cylPages", slot).UTF8String);
     if (pages) {
         ok = cyl_set(pages, "timeOffset", zero) && cyl_set(pages, "speed", one);
         cyl_main(pages, "makeObjectsPerformSelector:withObject:", remove, name);
@@ -816,8 +1062,28 @@ static bool cyl_remove(const CylHome *home)
     cyl_main(home->folderView, "setIconVisibilityHandling:", cyl_send(item[S_HANDLING], "integerValue", 0, 0), 0);
 
     static const char *const keys[] = { "cylTable", "cylPages", "cylTodo", "cylLoop", "cylStart", "cylStop", "cylWake", "cylWakeOnce", "cylNone", "cylOn", CYL_STATE };
-    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) ok = cyl_set(home->layer, keys[i], 0) && ok;
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) ok = cyl_set_in_slot(home->layer, keys[i], slot, 0) && ok;
     return ok;
+}
+
+static bool cyl_remove(const CylHome *home)
+{
+    bool ok = true;
+    for (int slot = 0; slot < CYL_SLOTS; slot++) ok = cyl_remove_slot(home, slot) && ok;
+    return ok;
+}
+
+// What an installation was made for: its effects and the scroll view's width.
+static NSString *cyl_made_for(NSArray<NSString *> *effects, double screenWidth)
+{
+    return [NSString stringWithFormat:@"%ld\n%@", lround(screenWidth), [effects componentsJoinedByString:@"\n"]];
+}
+
+static NSString *cyl_state_made_for(uint64_t state)
+{
+    char text[2048];
+    if (!state || cyl_send(state, "count", 0, 0) <= S_MADE_FOR) return nil;
+    return r_read_nsstring(cyl_send(state, "objectAtIndex:", S_MADE_FOR, 0), text, sizeof(text)) ? @(text) : nil;
 }
 
 // Runs `inv` after `delay`, in the run loop's default mode: never while a finger
@@ -843,7 +1109,7 @@ static uint64_t cyl_unless_editing(CylBuild *b, const CylHome *home, uint64_t in
     if (b->failed || !r_responds(home->folderView, "isEditing")) return inv;
     uint64_t only = cyl_list(b), list = cyl_list(b);
     cyl_add(b, only, inv);
-    if (b->failed || !cyl_set(home->layer, key, only)) { b->failed = true; return 0; }
+    if (b->failed || !cyl_set_in_slot(home->layer, key, b->slot, only)) { b->failed = true; return 0; }
     cyl_add_result(b, list, cyl_eval(b, [NSString stringWithFormat:
         @"TERNARY(editing == 1, scrollView.layer.cylNone, scrollView.layer.%s)", key], home->folderView), C_RUN);
     uint64_t run = cyl_run(b, 0);
@@ -869,7 +1135,7 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
     uint64_t next = cyl_inv(b, 0, "nextObject", "@@:", 0, 0);
     cyl_add_result(b, step, next, C_LAYER);
     uint64_t key = cyl_eval(b, [NSString stringWithFormat:@"TERNARY(SELF != nil, %@, nil)",
-                                cyl_key_format(@"", width, perIcon)], 0);
+                                cyl_key_format(@"", width, perIcon, layout->slot)], 0);
     cyl_add_load(b, step, key, 2, C_LAYER);
     cyl_add_result(b, step, key, C_KEY);
     uint64_t lookup = cyl_inv(b, table, "objectForKey:", "@@:@", 0, 0);
@@ -897,7 +1163,7 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
     // The first list looks at every page, the second only at those a swipe can
     // reach from here: this one and its neighbours.
     uint64_t binds[2];
-    NSString *k = cyl_key_format(@"$l.", width, perIcon);
+    NSString *k = cyl_key_format(@"$l.", width, perIcon, layout->slot);
     NSString *near = [NSString stringWithFormat:
         @" AND $p.position.x > bounds.origin.x - %.6f AND $p.position.x < bounds.origin.x + %.6f", 1.1 * width, (layout->visible + 1.1) * width];
     uint64_t keepTodo = cyl_inv(b, layer, "setValue:forKey:", "v@:@@", 0, todoKey);
@@ -960,7 +1226,8 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
     cyl_add(b, stop, later);
 
     // --- what the notifications run ---
-    // Baked for this width; another one (a rotated screen) gets no effect.
+    // Baked for this width; another one (a rotated screen) gets no effect, and one
+    // that was on when the screen turned ends.
     NSString *fits = [NSString stringWithFormat:@"bounds.#size.width > %.6f AND bounds.#size.width < %.6f", screen - 0.5, screen + 0.5];
     // A swipe is announced twice when it starts and up to three times when it
     // ends; only the first of each has work to do.
@@ -968,8 +1235,8 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
     cyl_add_if(b, wake, layer, fits, "cylStart");
     cyl_add_if(b, wakeOnce, layer, [fits stringByAppendingString:@" AND cylOn != 1"], "cylStart");
     NSString *onPage = [NSString stringWithFormat:
-        @"cylOn == 1 AND ((bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) < 0.001 OR (bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) > 0.999)",
-        width, width, width, width];
+        @"cylOn == 1 AND (bounds.#size.width < %.6f OR bounds.#size.width > %.6f OR (bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) < 0.001 OR (bounds.origin.x / %.6f - floor:(bounds.origin.x / %.6f)) > 0.999)",
+        screen - 0.5, screen + 0.5, width, width, width, width];
     cyl_add_if(b, over, layer, onPage, "cylStop");
     *finish = cyl_run(b, over);
     cyl_add(b, settle, cyl_not_yet(b, *finish));
@@ -983,7 +1250,7 @@ static void cyl_build_lists(CylBuild *b, const CylHome *home, uint64_t table, ui
         { "cylNone", b->none }, { "cylTable", table }, { "cylLoop", loop }, { "cylStart", start }, { "cylStop", stop },
     };
     for (size_t i = 0; i < sizeof(kept) / sizeof(kept[0]) && !b->failed; i++)
-        if (!cyl_set(layer, kept[i].key, kept[i].value)) b->failed = true;
+        if (!cyl_set_in_slot(layer, kept[i].key, b->slot, kept[i].value)) b->failed = true;
 }
 
 static bool cyl_invoke(uint64_t inv)
@@ -992,9 +1259,10 @@ static bool cyl_invoke(uint64_t inv)
     return r_last_main_ok();
 }
 
-static bool cyl_install(const CylHome *home, NSDictionary *table, const CylLayout *layout, bool perIcon, bool tilts, uint64_t handling)
+static bool cyl_install(const CylHome *home, NSArray<NSString *> *effects, NSDictionary *table, const CylLayout *layout,
+                        bool perIcon, bool tilts, uint64_t handling)
 {
-    CylBuild build = {0}, *b = &build;
+    CylBuild build = { .slot = layout->slot }, *b = &build;
     uint64_t linkClass = r_class("UIUpdateLink"), phaseClass = r_class("UIUpdateActionPhase");
     if (!r_is_objc_ptr(linkClass) || !r_responds(linkClass, "updateLinkForView:") ||
         !r_responds(phaseClass, "beforeCATransactionCommit")) return false;
@@ -1005,9 +1273,10 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, const CylLayou
     b->none = cyl_keep(b, cyl_send(r_class("NSArray"), "array", 0, 0));
     uint64_t remoteTable = cyl_send_table(b, table);
 
-    // --- tick: timeOffset of the pages = the scroll offset ---
+    // --- tick: timeOffset of the pages = the scroll offset, and a screen ---
     uint64_t tickList = cyl_list(b);
-    uint64_t offset = cyl_inv(b, home->layer, "valueForKeyPath:", "@@:@", cyl_string(b, "bounds.origin.x"), 0);
+    uint64_t offset = cyl_eval(b, [NSString stringWithFormat:@"bounds.origin.x + %.6f",
+                                   cyl_ahead(layout->step, layout->visible)], home->layer);
     uint64_t tickSet = cyl_inv(b, 0, "setValue:forKey:", "v@:@@", 0, cyl_string(b, "timeOffset"));
     cyl_add_result(b, tickList, offset, C_X);
     cyl_add_load(b, tickList, tickSet, 2, C_X);
@@ -1026,22 +1295,23 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, const CylLayou
     uint64_t runs[4] = {0}, bind = 0, tidy = 0, finish = 0;
     cyl_build_lists(b, home, remoteTable, link, tick, tickSet, layout, perIcon, tilts, runs, &bind, &tidy, &finish);
 
+    uint64_t madeFor = cyl_string(b, cyl_made_for(effects, layout->screenWidth).UTF8String);
     uint64_t state = b->failed ? 0 : cyl_send(r_class("NSMutableArray"), "new", 0, 0);
     if (!r_is_objc_ptr(state)) b->failed = true;
     if (b->failed) {
         log_user("[CYLINDER] SpringBoard didn't accept the animations. Nothing changed.\n");
         static const char *const keys[] = { "cylTable", "cylLoop", "cylStart", "cylStop", "cylWake", "cylWakeOnce", "cylNone" };
-        for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) cyl_set(home->layer, keys[i], 0);
+        for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) cyl_set_in_slot(home->layer, keys[i], b->slot, 0);
         r_release(b->keep);
         return false;
     }
     const uint64_t items[S_COUNT] = {
         [S_KEEP] = b->keep, [S_WAKE] = runs[0], [S_START] = runs[1], [S_SETTLE] = runs[2],
         [S_LINK] = link, [S_HANDLING] = cyl_number((double)handling), [S_TIDY] = tidy,
-        [S_FINISH] = finish,
+        [S_FINISH] = finish, [S_MADE_FOR] = madeFor,
     };
     for (int i = 0; i < S_COUNT; i++) cyl_send(state, "addObject:", items[i], 0);
-    bool ok = cyl_send(state, "count", 0, 0) == S_COUNT && cyl_set(home->layer, CYL_STATE, state);
+    bool ok = cyl_send(state, "count", 0, 0) == S_COUNT && cyl_set_in_slot(home->layer, CYL_STATE, b->slot, state);
     r_release(state);     // the scroll layer has it, and it has `keep`
     r_release(b->keep);
     if (!ok) return false;
@@ -1050,7 +1320,7 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, const CylLayou
     ok = cyl_invoke(runs[3]);
     for (int i = 0; ok && i < 16; i++) {
         ok = cyl_invoke(bind);
-        uint64_t todo = cyl_get(home->layer, "cylTodo");
+        uint64_t todo = cyl_get(home->layer, cyl_in_slot(@"cylTodo", b->slot).UTF8String);
         if (cyl_send(todo, "count", 0, 0) == 0) break;
     }
     ok = ok && cyl_invoke(tidy) && cyl_invoke(finish);
@@ -1072,28 +1342,42 @@ static bool cyl_install(const CylHome *home, NSDictionary *table, const CylLayou
         ok = r_last_main_ok();
         if (r_is_objc_ptr(name)) r_release(name);
     }
-    if (!ok) cyl_remove(home);
+    if (!ok) cyl_remove_slot(home, b->slot);
     return ok;
 }
 
 static bool cyl_apply_home(NSArray<NSString *> *effects, const CylHome *home)
 {
-    if (!cyl_remove(home)) {
-        log_user("[CYLINDER] The previous effect couldn't be removed. Respring, then run again.\n");
-        return false;
+    // The same effects for the screen turned the other way can stay.
+    const double screenWidth = cyl_screen_width(home);
+    uint64_t other = 0;
+    int slot = 0;
+    for (int i = 0; i < CYL_SLOTS; i++) {
+        uint64_t state = cyl_state(home, i);
+        NSString *madeFor = other || !screenWidth ? nil : cyl_state_made_for(state);
+        if (madeFor && [madeFor isEqualToString:cyl_made_for(effects, madeFor.doubleValue)] && fabs(madeFor.doubleValue - screenWidth) > 1) {
+            other = state;
+            slot = !i;
+        } else if (!cyl_remove_slot(home, i)) {
+            log_user("[CYLINDER] The previous effect couldn't be removed. Respring, then run again.\n");
+            return false;
+        }
     }
 
     // Build the icons of every page before their places are read.
     uint64_t handling = cyl_main(home->folderView, "iconVisibilityHandling", 0, 0) & 0xff;
     if (!r_last_main_ok()) return false;
     if (handling > CYL_ALL_PAGES_VISIBLE) handling = 1;
+    const uint64_t before = handling;
+    if (other) handling = cyl_send(cyl_send(other, "objectAtIndex:", S_HANDLING, 0), "integerValue", 0, 0);
     cyl_main(home->folderView, "setIconVisibilityHandling:", CYL_ALL_PAGES_VISIBLE, 0);
     uint64_t lists = cyl_main(home->folderView, "iconListViews", 0, 0);
     cyl_main(lists, "makeObjectsPerformSelector:", r_sel("layoutIconsIfNeeded"), 0);
 
     CylLayout layout;
     NSMutableDictionary<NSNumber *, NSArray<NSValue *> *> *pages = [NSMutableDictionary dictionary];
-    bool ok = r_last_main_ok() && cyl_read_layout(home, &layout, pages);
+    NSMutableArray<NSValue *> *cells = [NSMutableArray array];
+    bool ok = r_last_main_ok() && cyl_read_layout(home, slot, &layout, pages, cells);
     if (!ok) log_user("[CYLINDER] The home screen's layout could not be read. Nothing changed.\n");
     if (ok) {
         const CylGeometry g = layout.geometry;
@@ -1106,7 +1390,7 @@ static bool cyl_apply_home(NSArray<NSString *> *effects, const CylHome *home)
                    g.cellPitch.width, g.cellPitch.height);
         bool perIcon = false, tilts = false;
         NSString *problem = nil;
-        NSDictionary *table = cyl_bake(effects, layout, pages, &perIcon, &tilts, &problem);
+        NSDictionary *table = cyl_bake(effects, layout, pages, cells, &perIcon, &tilts, &problem);
         if (table.count == 0 || table.count > CYL_MAX_ANIMATIONS) {
             if (problem) printf("[CYLINDER] %s\n", problem.UTF8String);
             log_user("[CYLINDER] %s\n", table.count ? "Too many icons for this effect; pick one that moves whole pages, like Cube."
@@ -1114,14 +1398,24 @@ static bool cyl_apply_home(NSArray<NSString *> *effects, const CylHome *home)
                                                : "This effect has nothing to move here; pick another one.");
             ok = false;
         } else {
-            ok = cyl_install(home, table, &layout, perIcon, tilts, handling);
+            ok = cyl_install(home, effects, table, &layout, perIcon, tilts, handling);
         }
     }
     if (!ok) {
-        cyl_main(home->folderView, "setIconVisibilityHandling:", handling, 0);
+        cyl_main(home->folderView, "setIconVisibilityHandling:", before, 0);
         return false;
     }
     return true;
+}
+
+// What is on, where there is a home screen that may turn with the phone.
+static NSArray<NSString *> *gTurning;
+static atomic_bool gMayTurn;      // the same, for any thread
+
+static void cyl_set_turning(NSArray<NSString *> *effects)
+{
+    gTurning = effects;
+    atomic_store(&gMayTurn, effects != nil);
 }
 
 bool cylinder_apply_in_session(NSString *setting)
@@ -1129,6 +1423,7 @@ bool cylinder_apply_in_session(NSString *setting)
     NSArray<NSString *> *effects = cyl_chosen(setting);
     CylHome homes[8];
     int count = cyl_find_homes(homes, 8);
+    cyl_set_turning(nil);
     if (count == 0) {
         log_user("[CYLINDER] The home screen could not be found on this iOS build. Nothing changed.\n");
         return false;
@@ -1139,11 +1434,38 @@ bool cylinder_apply_in_session(NSString *setting)
         if (cyl_apply_home(effects, &homes[i])) applied++;
     }
     if (applied == 0) return false;
+    if (count > 1) cyl_set_turning(effects);
     if (applied < count) {
         log_user("[CYLINDER] The effect was not taken by every home screen. Try again, or respring first.\n");
     }
     log_user("[CYLINDER] %s is on. Swipe between home screen pages.\n", cylinder_effect_summary(setting).UTF8String);
+    if (gTurning) log_user("[CYLINDER] To have it in both orientations, turn the open phone once while Cyanide is open.\n");
     return true;
+}
+
+bool cylinder_may_turn(void) { return atomic_load(&gMayTurn); }
+
+bool cylinder_fit_turned_in_session(void)
+{
+    NSArray<NSString *> *effects = gTurning;
+    if (!effects) return true;
+    CylHome homes[8];
+    const int count = cyl_find_homes(homes, 8);
+    bool ok = true;
+    for (int i = 0; i < count; i++) {
+        const long width = lround(cyl_screen_width(&homes[i]));
+        bool on = false, fits = false;
+        for (int slot = 0; slot < CYL_SLOTS; slot++) {
+            NSString *madeFor = cyl_state_made_for(cyl_state(&homes[i], slot));
+            on = on || madeFor;
+            fits = fits || (madeFor && labs(lround(madeFor.doubleValue) - width) <= 1);
+        }
+        if (!on || fits || !width) continue;
+        const bool fitted = cyl_apply_home(effects, &homes[i]);
+        if (fitted) log_user("[CYLINDER] It works in this orientation too now.\n");
+        ok = ok && fitted;
+    }
+    return ok;
 }
 
 bool cylinder_stop_in_session(void)
@@ -1152,8 +1474,9 @@ bool cylinder_stop_in_session(void)
     int count = cyl_find_homes(homes, 8);
     if (count == 0) return false;
     bool had = false, ok = true;
+    cyl_set_turning(nil);
     for (int i = 0; i < count; i++) {
-        had = had || cyl_get(homes[i].layer, CYL_STATE) != 0;
+        for (int slot = 0; slot < CYL_SLOTS; slot++) had = had || cyl_state(&homes[i], slot) != 0;
         if (!cyl_remove(&homes[i])) ok = false;
     }
     if (!ok) log_user("[CYLINDER] The effect couldn't be removed cleanly; a respring clears it.\n");
@@ -1163,5 +1486,6 @@ bool cylinder_stop_in_session(void)
 
 void cylinder_forget_remote_state(void)
 {
-    // Nothing is cached in Cyanide; the state lives on SpringBoard's own layer.
+    // The state lives on SpringBoard's own layer.
+    cyl_set_turning(nil);
 }

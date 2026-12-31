@@ -91,8 +91,8 @@ class NanoNoTerminusTests(unittest.TestCase):
     def test_tendies_and_passcode_keep_a_terminus_last_resort(self):
         td = body(self.tendies, "static BOOL td_prepare_access(void)")
         self.assertIn("file_access_ensure(NULL)", td)
-        self.assertIn("darksword_prepare_var_rw()", td)
-        self.assertLess(td.index("file_access_ensure(NULL)"), td.index("darksword_prepare_var_rw()"))
+        self.assertIn("prepare_var_rw()", td)
+        self.assertLess(td.index("file_access_ensure(NULL)"), td.index("prepare_var_rw()"))
 
         pt = body(self.passcode, "static bool pt_prepare_sandbox(void)")
         self.assertIn("hotd0g file access failed", pt)

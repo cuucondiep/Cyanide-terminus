@@ -261,10 +261,6 @@
 		<string>Stil jetzt anwenden</string>
 		<key>Apps in use are left alone.</key>
 		<string>Aktive Apps werden übersprungen.</string>
-		<key>Arrange icons by page</key>
-		<string>Symbole nach Seite anordnen</string>
-		<key>Arrange pages</key>
-		<string>Seiten anordnen</string>
 		<key>Auto Refresh</key>
 		<string>Automatisch aktualisieren</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>Schließe jinsb, falls es geöffnet ist. Führe dann einen Respring (oder Neustart) aus und öffne Cyanide erneut. jinsb lässt Exception-Handler in SpringBoard zurück.</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>Führe einen Respring (oder Neustart) aus und öffne Cyanide erneut. Ein anderes Tweak-Tool hat Exception-Handler in SpringBoard zurückgelassen.</string>
+		<key>Icon Layout Backup</key>
+		<string>Backup der Symbolanordnung</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>Symbole nach einem Respring oder Neustart zurückholen</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>Sichert, wo deine Symbole liegen: Home-Bildschirm-Seiten, Ordner, Widgets und das Dock. Nach einem Cyanide-Lauf wird bei jedem Öffnen einer App und jedem Sperren des Geräts erneut gesichert, auch wenn Cyanide geschlossen ist.
+
+Haben sich deine Symbole nach einem Respring oder Neustart verschoben, führe Cyanide aus, bevor du etwas anderes anwendest. Es fragt, ob die gesicherte Anordnung wiederhergestellt oder die aktuelle behalten werden soll. Auch die Anordnung von vor einer Wiederherstellung bleibt erhalten, sodass du zu ihr zurückkehren kannst.
+
+Das Sichern endet mit einem Respring oder Neustart und beginnt mit dem nächsten Cyanide-Lauf wieder.</string>
+		<key>Restore Icon Layout?</key>
+		<string>Symbolanordnung wiederherstellen?</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>Gesicherte Symbolanordnung ersetzen?</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>Cyanide hat eine gesicherte Symbolanordnung. Stelle sie wieder her, wenn sich deine Symbole verschoben haben, oder behalte die aktuelle, die sie dann ersetzt.</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>Andere Tweaks sind bereits aktiv, daher kann die gesicherte Symbolanordnung jetzt nicht wiederhergestellt werden. Führe dafür zuerst einen Respring aus und starte Cyanide dann erneut.</string>
+		<key>Restore Saved Layout</key>
+		<string>Gesicherte wiederherstellen</string>
+		<key>Keep Current Layout</key>
+		<string>Aktuelle behalten</string>
+		<key>Undo Last Restore</key>
+		<string>Letzte Wiederherstellung rückgängig</string>
+		<key>Save Current Layout</key>
+		<string>Aktuelle sichern</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>Mehr letzte Apps machen die Symbole im vollen Dock kleiner. Neue Plätze füllen sich, wenn du Apps öffnest.</string>
+		<key>Recent apps</key>
+		<string>Letzte Apps</string>
+		<key>Show recent apps</key>
+		<string>Letzte Apps zeigen</string>
+		<key>App Library button</key>
+		<string>App-Mediathek-Taste</string>
+		<key>Always show the empty slider</key>
+		<string>Leeren Schieberegler immer zeigen</string>
+		<key>Empty slider</key>
+		<string>Leerer Schieberegler</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>Zeigt, wo du wischen kannst, um schnell durch deine Seiten zu gehen – wie der leere Schieberegler beim Bearbeiten des Home-Bildschirms. Ist die Suchen-Taste in den iOS-Einstellungen eingeschaltet, ist er ohnehin da.</string>
 		<key>Background opacity</key>
 		<string>Hintergrunddeckkraft</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>Diesen Ordner filtern</string>
 		<key>Finding Apps</key>
 		<string>Apps werden gesucht …</string>
-		<key>First page icons</key>
-		<string>Symbole auf der ersten Seite</string>
 		<key>Folder Size</key>
 		<string>Ordnergröße</string>
 		<key>Folders to Clean</key>
@@ -767,14 +805,10 @@
 		<string>Original-Backup</string>
 		<key>Originals</key>
 		<string>Originale</string>
-		<key>Other page icons</key>
-		<string>Symbole auf anderen Seiten</string>
 		<key>Overwrite</key>
 		<string>Überschreiben</string>
 		<key>Packages</key>
 		<string>Pakete</string>
-		<key>Page icon counts</key>
-		<string>Symbolanzahl pro Seite</string>
 		<key>Passcode Style</key>
 		<string>Code-Stil</string>
 		<key>Performance HUD</key>

@@ -12,7 +12,7 @@ CASES = [
     ("[RUN 2/6] Themer", "INFO", "RUN 2/6", "Themer"),
     ("[DONE] All requested changes finished", "OK", "RUN", None),
     ("[DONE] Finished with warnings \u2014 did not apply: X. They stay pending and are retried", "WARN", "RUN", None),
-    ("[SETTINGS] kexploit_opa334 failed: -1", "ERROR", "SETTINGS", None),
+    ("[SETTINGS] kernel session failed: -1", "ERROR", "SETTINGS", None),
     ("[SETTINGS] restored=3 failed=0", "INFO", "SETTINGS", None),
     ("[SBC] 0 failures, 12 icons", "INFO", "SBC", None),
     ("[RC] release=1 error=none", "INFO", "RC", None),

@@ -261,10 +261,6 @@
 		<string>Zastosuj styl teraz</string>
 		<key>Apps in use are left alone.</key>
 		<string>Używane aplikacje są pomijane.</string>
-		<key>Arrange icons by page</key>
-		<string>Rozmieść ikony według stron</string>
-		<key>Arrange pages</key>
-		<string>Uporządkuj strony</string>
 		<key>Auto Refresh</key>
 		<string>Automatyczne odświeżanie</string>
 		<key>Auto-add Dock app</key>
@@ -337,6 +333,50 @@
 		<string>Zamknij jinsb, jeśli jest otwarty, zrób respring (lub uruchom urządzenie ponownie) i otwórz ponownie Cyanide. jinsb pozostawia w SpringBoard procedury obsługi wyjątków.</string>
 		<key>Respring (or reboot), then reopen Cyanide. Another tweak tool left SpringBoard exception handlers behind.</key>
 		<string>Zrób respring (lub uruchom urządzenie ponownie) i otwórz ponownie Cyanide. Inne narzędzie pozostawiło w SpringBoard procedury obsługi wyjątków.</string>
+		<key>Icon Layout Backup</key>
+		<string>Kopia układu ikon</string>
+		<key>Bring your icons back after a respring or restart</key>
+		<string>Przywróć ikony po respringu lub ponownym uruchomieniu</string>
+		<key>Saves where your icons are: home screen pages, folders, widgets and the Dock. After one Cyanide run it saves again each time you open an app or lock the device, even with Cyanide closed.
+
+If your icons have moved after a respring or restart, run Cyanide before you apply anything else. It asks whether to restore the saved layout or keep the current one. The layout from before a restore is kept too, so you can go back to it.
+
+Saving stops with a respring or restart and starts again with the next Cyanide run.</key>
+		<string>Zapisuje położenie ikon: strony ekranu początkowego, foldery, widżety i Dock. Po jednym uruchomieniu Cyanide zapis powtarza się przy każdym otwarciu aplikacji lub blokadzie urządzenia, nawet gdy Cyanide jest zamknięty.
+
+Jeśli po respringu lub ponownym uruchomieniu ikony się przesunęły, uruchom Cyanide, zanim zastosujesz cokolwiek innego. Zapyta, czy przywrócić zapisany układ, czy zachować bieżący. Układ sprzed przywrócenia też jest przechowywany, więc możesz do niego wrócić.
+
+Zapisywanie kończy się wraz z respringiem lub ponownym uruchomieniem i zaczyna znowu przy następnym uruchomieniu Cyanide.</string>
+		<key>Restore Icon Layout?</key>
+		<string>Przywrócić układ ikon?</string>
+		<key>Replace Saved Icon Layout?</key>
+		<string>Zastąpić zapisany układ ikon?</string>
+		<key>Cyanide has a saved icon layout. Restore it if your icons have moved, or keep the current one, which then replaces it.</key>
+		<string>Cyanide ma zapisany układ ikon. Przywróć go, jeśli ikony się przesunęły, albo zachowaj bieżący, który go wtedy zastąpi.</string>
+		<key>Other tweaks are already active, so the saved icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>Inne tweaki są już aktywne, więc zapisanego układu ikon nie można teraz przywrócić. Aby go przywrócić, najpierw zrób respring, a potem ponownie uruchom Cyanide.</string>
+		<key>Restore Saved Layout</key>
+		<string>Przywróć zapisany</string>
+		<key>Keep Current Layout</key>
+		<string>Zachowaj bieżący</string>
+		<key>Undo Last Restore</key>
+		<string>Cofnij ostatnie przywrócenie</string>
+		<key>Save Current Layout</key>
+		<string>Zapisz bieżący</string>
+		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
+		<string>Więcej ostatnich aplikacji zmniejsza ikony, gdy Dock jest pełny. Nowe miejsca zapełniają się, gdy otwierasz aplikacje.</string>
+		<key>Recent apps</key>
+		<string>Ostatnie aplikacje</string>
+		<key>Show recent apps</key>
+		<string>Pokazuj ostatnie aplikacje</string>
+		<key>App Library button</key>
+		<string>Przycisk Biblioteki aplikacji</string>
+		<key>Always show the empty slider</key>
+		<string>Zawsze pokazuj pusty suwak</string>
+		<key>Empty slider</key>
+		<string>Pusty suwak</string>
+		<key>Shows where you can swipe to move quickly through your pages, like the empty slider you see while editing the Home Screen. With the Search button turned on in iOS Settings, it is there anyway.</key>
+		<string>Pokazuje, gdzie przesunąć palcem, aby szybko przechodzić między stronami, tak jak pusty suwak widoczny podczas edycji ekranu początkowego. Gdy przycisk Szukaj jest włączony w Ustawieniach iOS, i tak jest widoczny.</string>
 		<key>Background opacity</key>
 		<string>Nieprzezroczystość tła</string>
 		<key>Change Type</key>
@@ -527,8 +567,6 @@
 		<string>Filtruj ten folder</string>
 		<key>Finding Apps</key>
 		<string>Wyszukiwanie aplikacji…</string>
-		<key>First page icons</key>
-		<string>Ikony pierwszej strony</string>
 		<key>Folder Size</key>
 		<string>Rozmiar folderu</string>
 		<key>Folders to Clean</key>
@@ -769,14 +807,10 @@
 		<string>Oryginały</string>
 		<key>OTA Updates</key>
 		<string>Aktualizacje OTA</string>
-		<key>Other page icons</key>
-		<string>Ikony pozostałych stron</string>
 		<key>Overwrite</key>
 		<string>Zastąp</string>
 		<key>Packages</key>
 		<string>Pakiety</string>
-		<key>Page icon counts</key>
-		<string>Liczba ikon na stronach</string>
 		<key>Passcode Style</key>
 		<string>Styl kodu dostępu</string>
 		<key>Performance HUD</key>

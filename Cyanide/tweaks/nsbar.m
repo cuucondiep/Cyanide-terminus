@@ -569,7 +569,7 @@ static bool nsbar_install_overlay(NSString *text, NSBarPosition position, bool t
     }
 
     double assocStart = nsbar_now_seconds();
-    uint64_t assocKey = r_sel("darkswordNSBarOverlayWindow");
+    uint64_t assocKey = r_sel("cyanideNSBarOverlayWindow");
     if (!assocKey) {
         nsbar_release_remote_obj(textObj);
         printf("[NSBAR] overlay: assoc key failed\n");
@@ -802,7 +802,7 @@ bool nsbar_stop_in_session(void)
         return false;
     }
 
-    uint64_t assocKey = r_sel("darkswordNSBarOverlayWindow");
+    uint64_t assocKey = r_sel("cyanideNSBarOverlayWindow");
     if (!assocKey) {
         NSBAR_DEBUG_LOG("[NSBAR][DEBUG][stop] end ok=0 reason=assoc-key total=%llums\n",
                         nsbar_elapsed_ms_since(start));

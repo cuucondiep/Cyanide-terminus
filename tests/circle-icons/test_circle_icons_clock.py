@@ -89,7 +89,7 @@ class RoundnessTests(unittest.TestCase):
         self.assertLess(self.number("CIRCLE_USUAL_CORNER", SOURCE), most_usual)
         self.assertLess(most_usual, least)
         # Home Layout must not take them for the icons' own corners either.
-        layout = (self.ROOT / "tweaks/darksword_layout.m").read_text()
+        layout = (self.ROOT / "tweaks/home_layout.m").read_text()
         self.assertIn("cur.cornerRadius > cur.width * %g)" % most_usual, layout)
 
     def test_a_circle_is_the_default(self):

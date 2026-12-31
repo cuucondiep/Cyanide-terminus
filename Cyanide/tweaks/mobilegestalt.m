@@ -22,7 +22,7 @@
 //
 
 #import "mobilegestalt.h"
-#import "darksword_ota.h"
+#import "ota_disabler.h"
 #import "../LogTextView.h"
 #import "../kexploit/vnode.h"
 #import "../kexploit/terminus_backend.h"
@@ -293,7 +293,7 @@ static BOOL mg_keep_backup(NSData *current)
 
 NSMutableDictionary *mg_load(NSString **error)
 {
-    if (!darksword_prepare_var_rw()) {
+    if (!prepare_var_rw()) {
         if (error) *error = @"No access to /private/var (the sandbox could not be lifted).";
         return nil;
     }
@@ -902,7 +902,7 @@ static NSData *mg_checked_data(NSDictionary *plist, NSData *current, NSString **
 
 static BOOL mg_write_data_checked(NSDictionary *plist, NSString **error)
 {
-    if (!darksword_prepare_var_rw()) {
+    if (!prepare_var_rw()) {
         if (error) *error = @"No access to /private/var (the sandbox could not be lifted).";
         return NO;
     }

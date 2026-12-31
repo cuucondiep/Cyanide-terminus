@@ -27,10 +27,14 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
 @property (nonatomic, strong) QueuePopupBar *popupBar;
 @property (nonatomic, copy) NSArray<NSLayoutConstraint *> *popupBarConstraints;
 @property (nonatomic, strong) NSLayoutConstraint *popupBarBottomConstraint;
-// iOS 26 and later: holds popupBar, in the same glass as the tab bar.
+// iOS 26 and later: holds popupBar, in the same glass as the tab bar. Nil where
+// the system doesn't show accessories (see useOwnPopupBarIfAccessoryIsMissing).
 @property (nonatomic, strong) UITabAccessory *popupAccessory API_AVAILABLE(ios(26.0));
+@property (nonatomic) BOOL accessoryWorks;
 // iOS 26 and later: replaces the tab bar and popupBar on a phone in landscape.
 @property (nonatomic, strong) SideTabBar *sideBar API_AVAILABLE(ios(26.0));
+// Room for popupBar at the bottom of every tab, where it isn't an accessory.
+@property (nonatomic) CGFloat popupInset;
 @property (nonatomic, strong) UINavigationController *queueSheet;
 @property (nonatomic, strong) NSTimer *sourcesRefreshTimer;
 // Kept while the Repo sources switch hides it, so turning it back on restores
@@ -49,14 +53,11 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
     if (@available(iOS 26.0, *)) {
         self.popupBar = [[QueuePopupBar alloc] initForTabAccessory];
         self.popupAccessory = [[UITabAccessory alloc] initWithContentView:self.popupBar];
+        __weak typeof(self) weakSelf = self;
+        self.popupBar.onTap = ^{ [weakSelf showQueueReview]; };
     } else {
-        self.popupBar = [[QueuePopupBar alloc] initWithFrame:CGRectZero];
-        self.popupBar.translatesAutoresizingMaskIntoConstraints = NO;
-        [self.view addSubview:self.popupBar];
-        [self installPopupBarConstraintsIfReady];
+        [self addOwnPopupBar];
     }
-    __weak typeof(self) weakSelf = self;
-    self.popupBar.onTap = ^{ [weakSelf showQueueReview]; };
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(queueDidChange:)
@@ -181,6 +182,49 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
     self.selectedIndex = 0;
 }
 
+- (void)addOwnPopupBar
+{
+    self.popupBar = [[QueuePopupBar alloc] initWithFrame:CGRectZero];
+    self.popupBar.translatesAutoresizingMaskIntoConstraints = NO;
+    __weak typeof(self) weakSelf = self;
+    self.popupBar.onTap = ^{ [weakSelf showQueueReview]; };
+    [self.view addSubview:self.popupBar];
+    [self installPopupBarConstraintsIfReady];
+}
+
+// With the design from before iOS 26 (UIDesignRequiresCompatibility, which some
+// signing tools add), the system takes an accessory but never shows it. It puts
+// a shown one in the window at once, so one that isn't there won't come.
+- (void)useOwnPopupBarIfAccessoryIsMissing API_AVAILABLE(ios(26.0))
+{
+    if (!self.popupAccessory || !self.bottomAccessory || self.accessoryWorks) return;
+    if (self.popupBar.window) {
+        self.accessoryWorks = YES;
+        return;
+    }
+    if (!self.viewIfLoaded.window || self.tabBarHidden || [self usesSideBar]) return;
+    // A screen without a tab bar has no accessory either, and neither has the
+    // way back from it.
+    UINavigationController *tab = self.selectedViewController;
+    if ([tab isKindOfClass:UINavigationController.class]) {
+        if (tab.topViewController.hidesBottomBarWhenPushed) return;
+        if (tab.transitionCoordinator) {
+            __weak typeof(self) weakSelf = self;
+            [tab.transitionCoordinator animateAlongsideTransition:nil completion:^(id context) {
+                [weakSelf useOwnPopupBarIfAccessoryIsMissing];
+            }];
+            return;
+        }
+    }
+    BOOL suppressed = self.popupBar.suppressed;
+    [self setBottomAccessory:nil animated:NO];
+    self.popupAccessory = nil;
+    [self addOwnPopupBar];
+    self.popupBar.suppressed = suppressed;
+    [self.popupBar refreshFromQueueAnimated:NO];
+    [self refreshChildInsetsAnimated:NO];
+}
+
 #pragma mark - Landscape
 
 - (BOOL)usesSideBar
@@ -229,7 +273,7 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
         [self refreshChildInsetsAnimated:NO];
     }
 
-    UIEdgeInsets insets = UIEdgeInsetsZero;
+    UIEdgeInsets insets = UIEdgeInsetsMake(0.0, 0.0, self.popupInset, 0.0);
     if (side) {
         // Landscape left has the camera at the right, landscape right at the left.
         BOOL onLeft = self.view.window.windowScene.effectiveGeometry.interfaceOrientation == UIInterfaceOrientationLandscapeLeft;
@@ -282,6 +326,7 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
 - (void)viewDidLayoutSubviews
 {
     [super viewDidLayoutSubviews];
+    if (@available(iOS 26.0, *)) [self useOwnPopupBarIfAccessoryIsMissing];
     [self installPopupBarConstraintsIfReady];
     [self updatePopupBarBottomOffset];
     if (self.popupBar.superview == self.view) [self.view bringSubviewToFront:self.popupBar];
@@ -304,7 +349,7 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
 
 - (void)installPopupBarConstraintsIfReady
 {
-    if (@available(iOS 26.0, *)) return;
+    if (self.popupBar.superview != self.view) return;   // the accessory's: the system places it
     if (self.popupBarConstraints.count > 0) return;
 
     self.popupBarBottomConstraint =
@@ -401,17 +446,21 @@ static NSString * const kSourcesLastRefreshKey = @"RepoTweaksLastRefreshTimestam
         BOOL side = [self usesSideBar];
         [self.sideBar showQueueCount:visible && side ? count : 0 running:visible && side && running animated:animated];
         visible = visible && !side;
-        // The system makes room for an accessory itself.
-        if (!self.popupAccessory || visible == (self.bottomAccessory != nil)) return;
-        [self setBottomAccessory:visible ? self.popupAccessory : nil animated:animated];
-        return;
+        if (self.popupAccessory) {
+            // The system makes room for an accessory itself.
+            if (visible == (self.bottomAccessory != nil)) return;
+            [self setBottomAccessory:visible ? self.popupAccessory : nil animated:animated];
+            [self useOwnPopupBarIfAccessoryIsMissing];
+            return;
+        }
+        self.popupBar.replaced = side;
     }
-    UIEdgeInsets insets = UIEdgeInsetsZero;
-    if (visible) {
-        insets.bottom = kPopupHeight + kPopupGap + kPopupPadding;
-    }
+    self.popupInset = visible ? kPopupHeight + kPopupGap + kPopupPadding : 0.0;
     void (^apply)(void) = ^{
         for (UIViewController *vc in self.viewControllers) {
+            // The sides belong to the side bar.
+            UIEdgeInsets insets = vc.additionalSafeAreaInsets;
+            insets.bottom = self.popupInset;
             vc.additionalSafeAreaInsets = insets;
         }
     };

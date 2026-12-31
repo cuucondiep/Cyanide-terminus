@@ -4,7 +4,7 @@
 
 #import "supervision.h"
 #import "file_protection.h"
-#import "darksword_ota.h"
+#import "ota_disabler.h"
 #import "../LogTextView.h"
 #import "../kexploit/vnode.h"
 #import "../kexploit/terminus_backend.h"
@@ -337,7 +337,7 @@ static SupervisionState sup_state_of(NSDictionary *plist)
 
 SupervisionState supervision_read_state(void)
 {
-    if (!darksword_prepare_var_rw()) {
+    if (!prepare_var_rw()) {
         printf("[SUPERVISION] no /private/var access\n");
         return SupervisionStateUnknown;
     }
@@ -359,7 +359,7 @@ static void sup_put(NSMutableDictionary *plist, NSString *key, id value)
 
 bool supervision_set(bool supervised)
 {
-    if (!darksword_prepare_var_rw()) {
+    if (!prepare_var_rw()) {
         log_user("[SUPERVISION] No /private/var access (sandbox could not be lifted).\n");
         return false;
     }

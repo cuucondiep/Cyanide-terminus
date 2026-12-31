@@ -418,6 +418,8 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
     configured.socketApertureTablePointer =
         layout->socketApertureTablePointer;
     configured.socketDebug = layout->socketDebug;
+    configured.ipDefaultTTL = layout->ipDefaultTTL;
+    configured.ip6DefaultHopLimit = layout->ip6DefaultHopLimit;
     configured.remoteCallTROLockReturn = layout->remoteCallTROLockReturn;
     configured.remoteCallTROSpillFromFP =
         layout->remoteCallTROSpillFromFP;

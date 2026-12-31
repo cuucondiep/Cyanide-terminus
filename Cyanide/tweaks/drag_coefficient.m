@@ -1,5 +1,5 @@
 //
-//  darksword_drag.m
+//  drag_coefficient.m
 //
 //  Adapted from kolbicz/DarkSword-Tweaks override_drag_coefficient.m
 //  (licensed for use in projects including Cyanide per the upstream README).
@@ -9,10 +9,10 @@
 //  The SpringBoard RemoteCall session must be open before calling this.
 //
 
-#import "darksword_drag.h"
+#import "drag_coefficient.h"
 #import "../TaskRop/RemoteCall.h"
 #import "../LogTextView.h"   // mirror printf into the chain log
-#import "darksword_tweaks.h"
+#import "springboard_tweaks.h"
 #import "remote_objc.h"
 
 #import <dlfcn.h>
@@ -164,9 +164,9 @@ static bool drag_move_to_springboard(drag_t *d)
     return true;
 }
 
-bool darksword_drag_coefficient_apply(double coefficient)
+bool drag_coefficient_apply(double coefficient)
 {
-    darksword_journal_begin(DSTweakDragCoefficient);
+    springboard_journal_begin(DSTweakDragCoefficient);
     drag_t d = {0};
     if (!drag_find(&d)) {
         printf("[DRAG] find failed\n");
@@ -186,16 +186,16 @@ bool darksword_drag_coefficient_apply(double coefficient)
         ok = remote_read(d.revVar, &rv, 4);
         if (ok && (int)rv < 1) {
             uint32_t one = 1;
-            darksword_journal_write(d.revVar, &one, 4, 0, 0);
+            springboard_journal_write(d.revVar, &one, 4, 0, 0);
             ok = remote_write(d.revVar, &one, 4) && remote_read(d.revVar, &rv, 4) && rv == 1;
         }
 
         union { double dv; uint64_t u; } b = { .dv = coefficient };
         uint32_t sentinel = 0x7fffffff;
 
-        if (ok) darksword_journal_write(d.g + d.revOff, &sentinel, 4, 0, 0);
+        if (ok) springboard_journal_write(d.g + d.revOff, &sentinel, 4, 0, 0);
         ok = ok && remote_write(d.g + d.revOff, &sentinel, 4);
-        if (ok) darksword_journal_write(d.g + d.valOff, &b.u, 8, 0, 0);
+        if (ok) springboard_journal_write(d.g + d.valOff, &b.u, 8, 0, 0);
         ok = ok && remote_write(d.g + d.valOff, &b.u, 8);
 
         double chk = 0; uint32_t sr = 0;
@@ -206,14 +206,14 @@ bool darksword_drag_coefficient_apply(double coefficient)
     } else if (d.isFloat) {
         float f = (float)coefficient;
         float chk = 0;
-        darksword_journal_write(d.g + d.valOff, &f, 4, 0, 0);
+        springboard_journal_write(d.g + d.valOff, &f, 4, 0, 0);
         ok = remote_write(d.g + d.valOff, &f, 4) && remote_read(d.g + d.valOff, &chk, 4) && chk == f;
         printf("[DRAG] f32 g=0x%llx+0x%x value=%.4f%s\n",
                (unsigned long long)d.g, d.valOff, (double)chk, ok ? "" : " (NOT verified)");
     } else {
         union { double dv; uint64_t u; } b = { .dv = coefficient };
         double chk = 0;
-        darksword_journal_write(d.g + d.valOff, &b.u, 8, 0, 0);
+        springboard_journal_write(d.g + d.valOff, &b.u, 8, 0, 0);
         ok = remote_write(d.g + d.valOff, &b.u, 8) && remote_read(d.g + d.valOff, &chk, 8) && chk == coefficient;
         printf("[DRAG] f64 g=0x%llx+0x%x value=%.4f%s\n",
                (unsigned long long)d.g, d.valOff, chk, ok ? "" : " (NOT verified)");
