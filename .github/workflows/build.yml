@@ -35,6 +35,12 @@ jobs:
       - name: Run flag overlay test
         run: python3 tests/ios27-flag-overlay/test_flag_overlay.py
 
+      - name: Run Font Overwrite test
+        run: python3 tests/ios27-font-overwrite/test_font_overwrite_ios27.py
+
+      - name: Run stability-first test
+        run: python3 tests/ios27-stability/test_stability_first.py
+
       - name: Build unsigned Release IPA
         id: build
         run: |
@@ -68,7 +74,8 @@ jobs:
           - Thiết bị ưu tiên: iPhone 15 Pro Max (iPhone16,2) chạy iOS 27.0.1. Đã giới hạn bộ nhớ cho KASLR và điều chỉnh cách tìm tiến trình SpringBoard khi PID cũ không còn đúng.
           - Lớp phủ cờ Việt Nam: QuickLoader ghi nhớ lựa chọn hiển thị cờ tròn 50 × 50. Cờ không cần bộ hẹn giờ hay Keep Alive và sẽ biến mất khi SpringBoard khởi động lại.
           - QuickLoader trên iOS 27: tập lệnh .js cục bộ và gói từ kho đều chạy một lần ở chế độ an toàn. Bộ hẹn giờ bị tắt và phiên kết thúc sau khi chạy.
-          - Ghi đè phông chữ (Font Overwrite): đã bật lại trên iOS 27. Thay phông hệ thống/thuần ảo bằng file .ttf/.otf/.ttc, xóa cache nhãn SpringBoard và khởi động lại fontd; respring để áp dụng, khởi động lại máy trả phông gốc.
+          - Ghi đè phông chữ (Font Overwrite): đã bật lại trên iOS 27. Thay phông hệ thống/nghiêng/đơn cách, đồng hồ màn hình khóa, Keycaps, thanh trạng thái và các phông tĩnh (SF Rounded/Compact/Soft, Arial, Georgia, Verdana, Trebuchet, LockClock) bằng file .ttf/.otf/.ttc; danh sách chia nhóm, hiển thị kích thước/trạng thái và chỉ cho chọn đích vừa kích thước; bộ sưu tập TTC được ghép phông theo từng mặt. Xóa cache nhãn SpringBoard và cache bàn phím rồi khởi động lại fontd; respring để áp dụng, khởi động lại máy trả phông gốc. Một số đích có thể không có trên phiên bản iOS hoặc vượt giới hạn kích thước (ví dụ Monospaced 219 KB trên 24A446).
+          - Chế độ ưu tiên ổn định (bật sẵn trên iPhone 15 Pro Max chạy iOS 27.0.1 bản 24A446): tạm ẩn và bỏ qua các tweak trực tiếp chưa xác nhận trên máy (StatBar, NSBar, NiceBar Lite, Axon Lite, Gravity Lite, Themer, SnowBoard Lite, LiveWP, Stage Strip) cùng Cylinder. QuickLoader, RepoTweaks, Font Overwrite, lớp phủ cờ Việt Nam và các thay đổi một lần vẫn chạy. Tắt trong Cài đặt > Tùy chọn khởi động để tự kiểm tra các tweak đó.
           - Đồng hồ thử nghiệm: có thể hiện giây và ngày trên lớp phủ riêng như bản 22. Ở bản 24, ngày biến mất sau một giây khi dùng chung nhãn với đồng hồ. Chế độ màu 5 tự đổi độ tương phản chưa được kiểm chứng trên thiết bị thật.
 
           Tải tệp $(basename "$IPA") bên dưới. Đây là IPA chưa ký từ nhánh cuucondiep, không phải bản phát hành chính thức của dự án gốc. Hãy kiểm tra trên thiết bị trước khi dùng thường xuyên.

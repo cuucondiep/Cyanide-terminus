@@ -115,23 +115,39 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
 - (void)fontsChooseTargetFor:(NSString *)fontPath at:(NSIndexPath *)indexPath
 {
     unsigned long long fontSize = [NSFileManager.defaultManager attributesOfItemAtPath:fontPath error:nil].fileSize;
+    NSMutableArray<NSNumber *> *fitting = [NSMutableArray array];
+    // Same order as the screen: system, Lock Screen, keyboard, status bar,
+    // then the bundled static families.
+    for (FontOWGroup g = 0; g < FontOWGroupCount; g++) {
+        for (NSUInteger i = 0; i < fontow_group_target_count(g); i++) {
+            FontOWTarget t = fontow_group_target_at(g, i);
+            unsigned long long max = fontow_target_size(t);
+            if (max && fontSize <= max) [fitting addObject:@(t)];
+        }
+    }
+    if (!fitting.count) {
+        UIAlertController *none = [UIAlertController alertControllerWithTitle:fontPath.lastPathComponent
+            message:CyanideLocalized(@"It doesn't fit any system font on this iOS version.")
+            preferredStyle:UIAlertControllerStyleAlert];
+        [none addAction:[UIAlertAction actionWithTitle:CyanideLocalized(@"OK") style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:none animated:YES completion:nil];
+        return;
+    }
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:fontPath.lastPathComponent
         message:[NSString stringWithFormat:@"%@. Replace which system font? It has to be the same size or smaller.",
                  [NSByteCountFormatter stringFromByteCount:(long long)fontSize countStyle:NSByteCountFormatterCountStyleFile]]
         preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) weakSelf = self;
-    for (FontOWTarget t = 0; t < FontOWTargetCount; t++) {
+    for (NSNumber *number in fitting) {
+        FontOWTarget t = (FontOWTarget)number.integerValue;
         unsigned long long max = fontow_target_size(t);
-        if (!max) continue;
         NSString *title = [NSString stringWithFormat:CyanideLocalized(@"%@ (up to %@)"), CyanideLocalized(fontow_target_title(t)),
                            [NSByteCountFormatter stringFromByteCount:(long long)max countStyle:NSByteCountFormatterCountStyleFile]];
-        UIAlertAction *a = [UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
             [weakSelf fontsRun:YES target:t font:fontPath];
-        }];
-        a.enabled = fontSize <= max;
-        [sheet addAction:a];
+        }]];
     }
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [sheet addAction:[UIAlertAction actionWithTitle:CyanideLocalized(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
     sheet.popoverPresentationController.sourceView = cell ?: self.view;
     sheet.popoverPresentationController.sourceRect = cell ? cell.bounds : self.view.bounds;
@@ -409,7 +425,7 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView
 {
-    if (self.tool == LaraToolFonts) return 2;   // your fonts, system fonts
+    if (self.tool == LaraToolFonts) return 1 + FontOWGroupCount;   // your fonts, then target groups
     // App limit: action, then the apps. Decrypt: finished IPAs, then the apps.
     if (self.tool == LaraToolSpringBoard) return 1 + (NSInteger)[self sbItemCount];   // Apply/Reset, then one per item
     return (self.tool == LaraToolAppLimit || self.tool == LaraToolDecrypt) ? 2 : 1;
@@ -535,7 +551,8 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
         case LaraToolPerformanceHUD: return kLaraHUDModeCount;
         case LaraToolDebugOverlay:
         case LaraToolUpsideDown:     return 1;
-        case LaraToolFonts:          return section == 0 ? (NSInteger)self.fonts.count + 1 : FontOWTargetCount;
+        case LaraToolFonts:          return section == 0 ? (NSInteger)self.fonts.count + 1
+                                                         : (NSInteger)fontow_group_target_count((FontOWGroup)(section - 1));
         case LaraToolSpringBoard: {
             if (section == 0) return 3;   // Apply, Reset All, Apply with Tweaks
             const SBMatItem *item = [self sbItemForSection:section];
@@ -556,7 +573,10 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
 {
-    if (self.tool == LaraToolFonts) return CyanideLocalized(section == 0 ? @"Your Fonts" : @"System Fonts");
+    if (self.tool == LaraToolFonts) {
+        if (section == 0) return CyanideLocalized(@"Your Fonts");
+        return CyanideLocalized(fontow_group_title((FontOWGroup)(section - 1)));
+    }
     if (self.tool == LaraToolSpringBoard) {
         const SBMatItem *item = [self sbItemForSection:section];
         return item ? CyanideLocalized(@(item->title)) : nil;
@@ -649,11 +669,15 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
                 cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
                 break;
             }
-            FontOWTarget t = (FontOWTarget)indexPath.row;
+            FontOWTarget t = fontow_group_target_at((FontOWGroup)(indexPath.section - 1), (NSUInteger)indexPath.row);
+            if (t >= FontOWTargetCount) break;
             bool replaced = fontow_is_replaced(t);
+            unsigned long long max = fontow_target_size(t);
             c.text = CyanideLocalized(fontow_target_title(t));
-            c.secondaryText = CyanideLocalized(!fontow_target_size(t) ? @"Not on this iOS version"
-                            : replaced ? @"Replaced — tap to restore the original" : @"Original");
+            if (!max) c.secondaryText = CyanideLocalized(@"Not on this iOS version");
+            else if (replaced) c.secondaryText = CyanideLocalized(@"Replaced — tap to restore the original");
+            else c.secondaryText = [NSString stringWithFormat:CyanideLocalized(@"Original — up to %@"),
+                                    [NSByteCountFormatter stringFromByteCount:(long long)max countStyle:NSByteCountFormatterCountStyleFile]];
             c.secondaryTextProperties.color = replaced ? UIColor.systemOrangeColor : UIColor.secondaryLabelColor;
             if (!replaced) cell.selectionStyle = UITableViewCellSelectionStyleNone;
             break;
@@ -837,8 +861,9 @@ static const NSInteger kLaraHUDModeCount = sizeof(kLaraHUDModes) / sizeof(kLaraH
             if (indexPath.section == 0) {
                 if (indexPath.row == (NSInteger)self.fonts.count) [self fontsImport];
                 else [self fontsChooseTargetFor:self.fonts[indexPath.row] at:indexPath];
-            } else if (fontow_is_replaced((FontOWTarget)indexPath.row)) {
-                [self fontsRun:NO target:(FontOWTarget)indexPath.row font:nil];
+            } else {
+                FontOWTarget t = fontow_group_target_at((FontOWGroup)(indexPath.section - 1), (NSUInteger)indexPath.row);
+                if (t < FontOWTargetCount && fontow_is_replaced(t)) [self fontsRun:NO target:t font:nil];
             }
             break;
         case LaraToolHiddenSettings:

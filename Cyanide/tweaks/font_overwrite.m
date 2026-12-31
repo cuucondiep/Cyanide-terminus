@@ -21,28 +21,121 @@
 
 #pragma mark - Targets and files
 
+// One table keeps the title, path, group and unique key of every target in
+// one place. The unique key is what backups and "replaced since boot" markers
+// use, so two files with the same name (e.g. Core/SFCompact.ttf and
+// Watch/SFCompact.ttf) can never overwrite each other's backup.
+typedef struct {
+    FontOWTarget target;
+    FontOWGroup group;
+    const char *identifier;
+    const char *title;
+    const char *path;
+} FontOWTargetInfo;
+
+static const FontOWTargetInfo kFontOWTargets[] = {
+    { FontOWTargetSystem, FontOWGroupSystem, "system", "System Font", "/System/Library/Fonts/Core/SFUI.ttf" },
+    { FontOWTargetItalic, FontOWGroupSystem, "italic", "Italic", "/System/Library/Fonts/Core/SFUIItalic.ttf" },
+    { FontOWTargetMono, FontOWGroupSystem, "mono", "Monospaced", "/System/Library/Fonts/Core/SFUIMono.ttf" },
+    { FontOWTargetClock, FontOWGroupLockScreen, "clock", "Lock Screen Clock", "/System/Library/Fonts/Core/ADTNumeric.ttc" },
+    { FontOWTargetKeycaps, FontOWGroupKeyboard, "keycaps", "Keycaps", "/System/Library/Fonts/CoreUI/Keycaps.ttc" },
+    { FontOWTargetSFUIRounded, FontOWGroupSystem, "sfui-rounded", "SF UI Rounded", "/System/Library/Fonts/Core/SFUIRounded.ttf" },
+    { FontOWTargetSFCompact, FontOWGroupSystem, "sf-compact", "SF Compact", "/System/Library/Fonts/Core/SFCompact.ttf" },
+    { FontOWTargetSFCompactRounded, FontOWGroupSystem, "sf-compact-rounded", "SF Compact Rounded", "/System/Library/Fonts/Core/SFCompactRounded.ttf" },
+    { FontOWTargetSFUISoft, FontOWGroupSystem, "sfui-soft", "SF UI Soft", "/System/Library/Fonts/CoreUI/SFUISoft.ttc" },
+    { FontOWTargetLockClock, FontOWGroupLockScreen, "lockclock", "LockClock", "/System/Library/Fonts/AppFonts/LockClock.ttf" },
+    { FontOWTargetStatusBar, FontOWGroupStatusBar, "status-bar", "Status Bar", "/System/Library/PrivateFrameworks/UIKitCore.framework/SFProRoundedStatusBar.ttf" },
+    { FontOWTargetKeycapsPad, FontOWGroupKeyboard, "keycaps-pad", "Keycaps Pad", "/System/Library/Fonts/CoreAddition/KeycapsPad.ttc" },
+    { FontOWTargetPhoneKeyCaps, FontOWGroupKeyboard, "phone-keycaps", "Phone KeyCaps", "/System/Library/Fonts/CoreAddition/PhoneKeyCaps.ttf" },
+    { FontOWTargetArial, FontOWGroupArial, "arial", "Arial", "/System/Library/Fonts/CoreAddition/Arial.ttf" },
+    { FontOWTargetArialBold, FontOWGroupArial, "arial-bold", "Arial Bold", "/System/Library/Fonts/CoreAddition/ArialBold.ttf" },
+    { FontOWTargetArialBoldItalic, FontOWGroupArial, "arial-bold-italic", "Arial Bold Italic", "/System/Library/Fonts/CoreAddition/ArialBoldItalic.ttf" },
+    { FontOWTargetArialItalic, FontOWGroupArial, "arial-italic", "Arial Italic", "/System/Library/Fonts/CoreAddition/ArialItalic.ttf" },
+    { FontOWTargetArialRounded, FontOWGroupArial, "arial-rounded", "Arial Rounded MT Bold", "/System/Library/Fonts/CoreAddition/ArialRoundedMTBold.ttf" },
+    { FontOWTargetGeorgia, FontOWGroupGeorgia, "georgia", "Georgia", "/System/Library/Fonts/CoreAddition/Georgia.ttf" },
+    { FontOWTargetGeorgiaBold, FontOWGroupGeorgia, "georgia-bold", "Georgia Bold", "/System/Library/Fonts/CoreAddition/GeorgiaBold.ttf" },
+    { FontOWTargetGeorgiaBoldItalic, FontOWGroupGeorgia, "georgia-bold-italic", "Georgia Bold Italic", "/System/Library/Fonts/CoreAddition/GeorgiaBoldItalic.ttf" },
+    { FontOWTargetGeorgiaItalic, FontOWGroupGeorgia, "georgia-italic", "Georgia Italic", "/System/Library/Fonts/CoreAddition/GeorgiaItalic.ttf" },
+    { FontOWTargetVerdana, FontOWGroupVerdana, "verdana", "Verdana", "/System/Library/Fonts/CoreAddition/Verdana.ttf" },
+    { FontOWTargetVerdanaBold, FontOWGroupVerdana, "verdana-bold", "Verdana Bold", "/System/Library/Fonts/CoreAddition/VerdanaBold.ttf" },
+    { FontOWTargetVerdanaBoldItalic, FontOWGroupVerdana, "verdana-bold-italic", "Verdana Bold Italic", "/System/Library/Fonts/CoreAddition/VerdanaBoldItalic.ttf" },
+    { FontOWTargetVerdanaItalic, FontOWGroupVerdana, "verdana-italic", "Verdana Italic", "/System/Library/Fonts/CoreAddition/VerdanaItalic.ttf" },
+    { FontOWTargetTrebuchet, FontOWGroupTrebuchet, "trebuchet", "Trebuchet MS", "/System/Library/Fonts/CoreUI/TrebuchetMS.ttf" },
+    { FontOWTargetTrebuchetBold, FontOWGroupTrebuchet, "trebuchet-bold", "Trebuchet MS Bold", "/System/Library/Fonts/CoreUI/TrebuchetMSBold.ttf" },
+    { FontOWTargetTrebuchetBoldItalic, FontOWGroupTrebuchet, "trebuchet-bold-italic", "Trebuchet MS Bold Italic", "/System/Library/Fonts/CoreUI/TrebuchetMSBoldItalic.ttf" },
+    { FontOWTargetTrebuchetItalic, FontOWGroupTrebuchet, "trebuchet-italic", "Trebuchet MS Italic", "/System/Library/Fonts/CoreUI/TrebuchetMSItalic.ttf" },
+};
+
+static const FontOWTargetInfo *fontow_info(FontOWTarget target)
+{
+    for (size_t i = 0; i < sizeof(kFontOWTargets) / sizeof(kFontOWTargets[0]); i++) {
+        if (kFontOWTargets[i].target == target) return &kFontOWTargets[i];
+    }
+    return NULL;
+}
+
+static NSString *fontow_string_from_c(const char *value)
+{
+    return value ? [NSString stringWithUTF8String:value] : nil;
+}
+
 NSString *fontow_target_title(FontOWTarget target)
 {
-    switch (target) {
-        case FontOWTargetSystem: return @"System Font";
-        case FontOWTargetItalic: return @"Italic";
-        case FontOWTargetMono:   return @"Monospaced";
-        case FontOWTargetClock:  return @"Lock Screen Clock";
-        default:                 return @"?";
-    }
+    const FontOWTargetInfo *info = fontow_info(target);
+    return info ? fontow_string_from_c(info->title) : @"?";
 }
 
 NSString *fontow_target_path(FontOWTarget target)
 {
-    switch (target) {
-        case FontOWTargetSystem: return @"/System/Library/Fonts/Core/SFUI.ttf";
-        case FontOWTargetItalic: return @"/System/Library/Fonts/Core/SFUIItalic.ttf";
-        case FontOWTargetMono:   return @"/System/Library/Fonts/Core/SFUIMono.ttf";
-        // Every clock style's font (".SF Soft Numeric" for the default one,
-        // Rounded, Stencil, Rail, New York, ...): one collection.
-        case FontOWTargetClock:  return @"/System/Library/Fonts/Core/ADTNumeric.ttc";
-        default:                 return nil;
+    const FontOWTargetInfo *info = fontow_info(target);
+    return info ? fontow_string_from_c(info->path) : nil;
+}
+
+NSString *fontow_target_identifier(FontOWTarget target)
+{
+    const FontOWTargetInfo *info = fontow_info(target);
+    return info ? fontow_string_from_c(info->identifier) : @"?";
+}
+
+FontOWGroup fontow_target_group(FontOWTarget target)
+{
+    const FontOWTargetInfo *info = fontow_info(target);
+    return info ? info->group : FontOWGroupCount;
+}
+
+NSString *fontow_group_title(FontOWGroup group)
+{
+    switch (group) {
+        case FontOWGroupSystem:     return @"System Fonts";
+        case FontOWGroupLockScreen: return @"Lock Screen";
+        case FontOWGroupKeyboard:   return @"Keyboard";
+        case FontOWGroupStatusBar:  return @"Status Bar";
+        case FontOWGroupArial:      return @"Arial";
+        case FontOWGroupGeorgia:    return @"Georgia";
+        case FontOWGroupVerdana:    return @"Verdana";
+        case FontOWGroupTrebuchet:  return @"Trebuchet MS";
+        default:                    return @"?";
     }
+}
+
+NSUInteger fontow_group_target_count(FontOWGroup group)
+{
+    NSUInteger count = 0;
+    for (size_t i = 0; i < sizeof(kFontOWTargets) / sizeof(kFontOWTargets[0]); i++) {
+        if (kFontOWTargets[i].group == group) count++;
+    }
+    return count;
+}
+
+FontOWTarget fontow_group_target_at(FontOWGroup group, NSUInteger index)
+{
+    NSUInteger seen = 0;
+    for (size_t i = 0; i < sizeof(kFontOWTargets) / sizeof(kFontOWTargets[0]); i++) {
+        if (kFontOWTargets[i].group != group) continue;
+        if (seen == index) return kFontOWTargets[i].target;
+        seen++;
+    }
+    return FontOWTargetCount;
 }
 
 unsigned long long fontow_target_size(FontOWTarget target)
@@ -60,9 +153,37 @@ static NSString *fontow_dir(NSString *sub)
     return dir;
 }
 
-static NSString *fontow_backup_path(FontOWTarget target)
+// The four targets that shipped in 2.0.11 build 39 stored their backups and
+// markers under the original file name. Those names stay readable so an
+// update does not lose a pending Restore.
+static bool fontow_is_build39_target(FontOWTarget target)
+{
+    return target == FontOWTargetSystem || target == FontOWTargetItalic ||
+           target == FontOWTargetMono || target == FontOWTargetClock;
+}
+
+static NSString *fontow_unique_backup_path(FontOWTarget target)
+{
+    NSString *name = fontow_target_identifier(target);
+    NSString *ext = fontow_target_path(target).pathExtension;
+    if (ext.length) name = [name stringByAppendingPathExtension:ext];
+    return [fontow_dir(@"Fonts/Originals") stringByAppendingPathComponent:name];
+}
+
+static NSString *fontow_legacy_backup_path(FontOWTarget target)
 {
     return [fontow_dir(@"Fonts/Originals") stringByAppendingPathComponent:fontow_target_path(target).lastPathComponent];
+}
+
+static NSString *fontow_backup_path(FontOWTarget target)
+{
+    NSString *unique = fontow_unique_backup_path(target);
+    if ([NSFileManager.defaultManager fileExistsAtPath:unique]) return unique;
+    if (fontow_is_build39_target(target)) {
+        NSString *legacy = fontow_legacy_backup_path(target);
+        if ([NSFileManager.defaultManager fileExistsAtPath:legacy]) return legacy;
+    }
+    return unique;
 }
 
 NSArray<NSString *> *fontow_imported_fonts(void)
@@ -109,20 +230,33 @@ static long long fontow_boot_epoch(void)
 
 static NSString *fontow_marker_key(FontOWTarget target)
 {
+    return [@"FontOverwriteReplacedBoot_" stringByAppendingString:fontow_target_identifier(target)];
+}
+
+static NSString *fontow_legacy_marker_key(FontOWTarget target)
+{
     return [@"FontOverwriteReplacedBoot_" stringByAppendingString:fontow_target_path(target).lastPathComponent];
 }
 
 bool fontow_is_replaced(FontOWTarget target)
 {
     long long boot = fontow_boot_epoch();
-    return boot && [NSUserDefaults.standardUserDefaults integerForKey:fontow_marker_key(target)] == boot;
+    if (!boot) return false;
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    if ([d integerForKey:fontow_marker_key(target)] == boot) return true;
+    return fontow_is_build39_target(target) && [d integerForKey:fontow_legacy_marker_key(target)] == boot;
 }
 
 static void fontow_set_replaced(FontOWTarget target, bool replaced)
 {
     NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
-    if (replaced) [d setInteger:(NSInteger)fontow_boot_epoch() forKey:fontow_marker_key(target)];
-    else [d removeObjectForKey:fontow_marker_key(target)];
+    if (replaced) {
+        [d setInteger:(NSInteger)fontow_boot_epoch() forKey:fontow_marker_key(target)];
+        if (fontow_is_build39_target(target)) [d removeObjectForKey:fontow_legacy_marker_key(target)];
+    } else {
+        [d removeObjectForKey:fontow_marker_key(target)];
+        if (fontow_is_build39_target(target)) [d removeObjectForKey:fontow_legacy_marker_key(target)];
+    }
 }
 
 #pragma mark - Writing into the file cache
@@ -233,22 +367,52 @@ static void fontow_clear_springboard_label_caches(void)
     printf("[FONTOW] SpringBoard label cache cleared=%d\n", removed);
 }
 
+// The keyboard keeps its own glyph cache; after Keycaps.ttc changes it has to
+// be dropped or the old keycap faces stay on screen until the cache expires.
+static void fontow_clear_keyboard_caches(void)
+{
+    (void)terminus_sbx_escape(nil);   // read-write access to /private/var
+    NSString *cacheDir = @"/var/mobile/Library/Caches/com.apple.keyboards";
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSArray<NSString *> *items = [fm contentsOfDirectoryAtPath:cacheDir error:nil];
+    if (!items) return;
+    int removed = 0;
+    for (NSString *item in items) {
+        if ([fm removeItemAtPath:[cacheDir stringByAppendingPathComponent:item] error:nil]) removed++;
+    }
+    printf("[FONTOW] keyboard cache cleared=%d\n", removed);
+}
+
 static void fontow_flush_font_caches(void)
 {
     fontow_clear_springboard_label_caches();
+    fontow_clear_keyboard_caches();
     fontow_restart_font_users();
 }
 
 #pragma mark - Apply and restore
 
-// Apple's system fonts: the SF families (".SF UI", "SF Pro", ...) and the
-// clock's (".SF Numeric", ".ADT Slab Numeric", ".New York Numeric") -- and
-// not adapted by Cyanide, which keeps a collection's names.
+// Apple's system fonts: the SF families (".SF UI", "SF Pro", ...), the
+// system's own "System Font", the clock's (".SF Numeric", ".ADT Slab Numeric",
+// ".New York Numeric"), the keycap font (".Keycaps") and the bundled static
+// families (Arial, Georgia, Verdana, Trebuchet, LockClock) -- and not adapted
+// by Cyanide, which keeps a collection's names.
 static bool fontow_is_apple_font(NSData *font, NSString *family)
 {
     NSString *f = [family stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@". "]];
-    bool apple = [f hasPrefix:@"SF"] || [f hasPrefix:@"San Francisco"] || [f hasPrefix:@"ADT"] || [f hasPrefix:@"New York"];
+    bool apple = [f hasPrefix:@"SF"] || [f hasPrefix:@"San Francisco"] || [f hasPrefix:@"System Font"] ||
+                 [f hasPrefix:@"ADT"] || [f hasPrefix:@"New York"] || [f hasPrefix:@"Keycaps"] ||
+                 [f hasPrefix:@"PhoneKeyCaps"] || [f hasPrefix:@"Arial"] || [f hasPrefix:@"Georgia"] ||
+                 [f hasPrefix:@"Verdana"] || [f hasPrefix:@"Trebuchet"] || [f hasPrefix:@"LockClock"];
     return apple && !fontpatch_is_adapted(font);
+}
+
+// Keycaps.ttc sits on the sealed system volume; an unadapted file there is
+// Apple's original, whatever family name its faces use.
+static bool fontow_is_original_target_font(FontOWTarget target, NSData *font, NSString *family)
+{
+    if (fontow_is_apple_font(font, family)) return true;
+    return target == FontOWTargetKeycaps && font.length > 0 && !fontpatch_is_adapted(font);
 }
 
 bool fontow_apply(FontOWTarget target, NSString *fontPath, FontOWProgress progress, NSString **result)
@@ -269,7 +433,7 @@ bool fontow_apply(FontOWTarget target, NSString *fontPath, FontOWProgress progre
         NSData *current = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
         NSString *family = fontpatch_family_name(current);
         printf("[FONTOW] %s is now '%s'\n", path.UTF8String, (family ?: @"?").UTF8String);
-        if (!fontow_is_apple_font(current, family)) {
+        if (!fontow_is_original_target_font(target, current, family)) {
             *result = [NSString stringWithFormat:@"%@ is '%@'%@ right now, not Apple's font, so it isn't backed up as the original. Restart the device, then try again.",
                        path.lastPathComponent, family ?: @"unknown", fontpatch_is_adapted(current) ? @" from Cyanide" : @""];
             log_user("[FONTOW] %s\n", (*result).UTF8String);
@@ -289,7 +453,8 @@ bool fontow_apply(FontOWTarget target, NSString *fontPath, FontOWProgress progre
 
     // A plain font in place of a variable system font: iOS wouldn't find the
     // weights it asks for and fall back to another font; in place of a
-    // collection, it wouldn't find the other faces. Adapt it first,
+    // collection (ADTNumeric.ttc, Keycaps.ttc), it wouldn't find the other
+    // faces. Adapt it first,
     // against the original (the file itself may hold a replaced font now).
     NSString *note = nil;
     NSData *originalForPatch = [NSData dataWithContentsOfFile:backup options:NSDataReadingMappedIfSafe error:nil];
@@ -357,7 +522,7 @@ bool fontow_restore(FontOWTarget target, FontOWProgress progress, NSString **res
                                                                           options:NSDataReadingMappedIfSafe error:nil]);
     printf("[FONTOW] restore %s: file is '%s', backup is '%s'\n", fontow_target_path(target).UTF8String,
            (currentFamily ?: @"?").UTF8String, (backupFamily ?: @"?").UTF8String);
-    if (!fontow_is_apple_font(original, backupFamily)) {
+    if (!fontow_is_original_target_font(target, original, backupFamily)) {
         *result = [NSString stringWithFormat:@"The backup isn't Apple's font ('%@'). Restart the device: that always brings the original back.",
                    backupFamily ?: @"unknown"];
         return false;

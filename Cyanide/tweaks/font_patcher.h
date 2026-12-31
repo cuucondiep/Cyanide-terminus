@@ -18,7 +18,9 @@
 //
 //  A collection (the Lock Screen clock's ADTNumeric.ttc: one font per clock
 //  style) is adapted face by face, each keeping its own identity and names,
-//  with the new glyph tables shared between them.
+//  with the new glyph tables shared between them. A collection source (a
+//  set of clock styles, keycap sets, ...) is paired face by face with the
+//  target's faces -- by name, then by index -- instead of face 0 for all.
 //
 
 #import <Foundation/Foundation.h>

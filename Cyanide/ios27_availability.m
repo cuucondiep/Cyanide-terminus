@@ -11,11 +11,13 @@
 #import "kexploit/terminus_a13_legacy.h"
 #import "kexploit/machine_info.h"
 #import <sys/sysctl.h>
+#import <string.h>
 
 static NSString * const kLive    = @"Live tweaks aren't available on this device yet.";
 static NSString * const kProcess = @"Needs access to another system process, which isn't available on iOS 27 yet.";
 static NSString * const kProcessA13 = @"Not tested on this device with iOS 27 yet.";
 static NSString * const kAdapt   = @"Not adapted to iOS 27 yet.";
+static NSString * const kStable  = @"Turned off by Stability-first mode on this device. Switch it off in Settings > Launch Options to use this feature.";
 
 static BOOL ios27_applies(void)
 {
@@ -25,6 +27,34 @@ static BOOL ios27_applies(void)
         applies = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27;
     });
     return applies;
+}
+
+// Stability-first mode is only offered on the model and iOS build it was
+// tuned for, so it can't silently stick on another device.
+BOOL ios27_stability_target(void)
+{
+    static BOOL target;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        if (!ios27_applies()) { target = NO; return; }
+        char machine[64] = {0};
+        size_t machineSize = sizeof(machine);
+        char osversion[64] = {0};
+        size_t osversionSize = sizeof(osversion);
+        target = sysctlbyname("hw.machine", machine, &machineSize, NULL, 0) == 0 &&
+                 sysctlbyname("kern.osversion", osversion, &osversionSize, NULL, 0) == 0 &&
+                 strcmp(machine, "iPhone16,2") == 0 &&
+                 strcmp(osversion, "24A446") == 0;
+    });
+    return target;
+}
+
+BOOL ios27_stability_first(void)
+{
+    if (!ios27_stability_target()) return NO;
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if ([defaults objectForKey:kSettingsStabilityFirst] == nil) return YES; // default ON on the target
+    return [defaults boolForKey:kSettingsStabilityFirst];
 }
 
 BOOL ios27_live_tweaks_removed(void)
@@ -42,14 +72,45 @@ BOOL ios27_live_tweaks_removed(void)
 }
 
 // kLive marks the live tweaks; anything else that is off stays listed.
+// kStable items are held back by Stability-first mode and are hidden from the
+// lists while it is on, so turning it off brings them straight back.
 BOOL ios27_removed_key(NSString *enabledKey)
 {
-    return ios27_live_tweaks_removed() && [ios27_unavailable_key(enabledKey) isEqualToString:kLive];
+    NSString *reason = ios27_unavailable_key(enabledKey);
+    if (ios27_live_tweaks_removed() && [reason isEqualToString:kLive]) return YES;
+    return [reason isEqualToString:kStable];
 }
 
 BOOL ios27_removed_section(NSInteger settingsSection)
 {
-    return ios27_live_tweaks_removed() && [ios27_unavailable_section(settingsSection) isEqualToString:kLive];
+    NSString *reason = ios27_unavailable_section(settingsSection);
+    if (ios27_live_tweaks_removed() && [reason isEqualToString:kLive]) return YES;
+    return [reason isEqualToString:kStable];
+}
+
+// Live tweaks and Cylinder stay off in Stability-first mode until they have
+// been confirmed on this device/build. QuickLoader, RepoTweaks, Font Overwrite,
+// Vietnam Flag Overlay and the one-time changes stay available.
+static BOOL ios27_stability_holds_key(NSString *enabledKey)
+{
+    if (!enabledKey) return NO;
+    static NSSet<NSString *> *keys;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        keys = [NSSet setWithArray:@[
+            kSettingsStatBarEnabled,
+            kSettingsNSBarEnabled,
+            kSettingsNiceBarLiteEnabled,
+            kSettingsAxonLiteEnabled,
+            kSettingsGravityLiteEnabled,
+            kSettingsThemerEnabled,
+            kSettingsSnowBoardLiteEnabled,
+            kSettingsLiveWPEnabled,
+            kSettingsStageStripEnabled,
+            kSettingsCylinderEnabled,
+        ]];
+    });
+    return [keys containsObject:enabledKey];
 }
 
 NSString *ios27_unavailable_key(NSString *enabledKey)
@@ -91,7 +152,10 @@ NSString *ios27_unavailable_key(NSString *enabledKey)
     if (([enabledKey isEqualToString:kSettingsPowercuffEnabled] ||
          [enabledKey isEqualToString:kSettingsCarPlayWithoutSiriEnabled]) &&
         !TerminusDuoRemoteCallSupported() && !TerminusA13LegacyDevice()) return kProcessA13;
-    return blocked[enabledKey];
+    NSString *reason = blocked[enabledKey];
+    if (reason) return reason;
+    if (ios27_stability_first() && ios27_stability_holds_key(enabledKey)) return kStable;
+    return nil;
 }
 
 NSString *ios27_unavailable_section(NSInteger settingsSection)
@@ -106,6 +170,7 @@ NSString *ios27_unavailable_section(NSInteger settingsSection)
         case SectionThemer:          return ios27_unavailable_key(kSettingsThemerEnabled);
         case SectionSnowBoardLite:   return ios27_unavailable_key(kSettingsSnowBoardLiteEnabled);
         case SectionLiveWP:          return ios27_unavailable_key(kSettingsLiveWPEnabled);
+        case SectionCylinder:        return ios27_unavailable_key(kSettingsCylinderEnabled);
         case SectionQuickLoader:     return ios27_unavailable_key(kSettingsQuickLoaderEnabled);
         case SectionRepoTweaks:      return ios27_unavailable_key(kSettingsRepoTweaksEnabled);
         case SectionPowercuff:       return ios27_unavailable_key(kSettingsPowercuffEnabled);

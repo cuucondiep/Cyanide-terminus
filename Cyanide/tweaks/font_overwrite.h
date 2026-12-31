@@ -19,15 +19,62 @@
 #import <stdbool.h>
 
 typedef NS_ENUM(NSInteger, FontOWTarget) {
+    // The four targets shipped in 2.0.11 build 39 keep their old indexes so
+    // existing markers and backups still match.
     FontOWTargetSystem,
     FontOWTargetItalic,
     FontOWTargetMono,
     FontOWTargetClock,      // the Lock Screen clock's styles
+    FontOWTargetKeycaps,    // keyboard keycap glyphs
+    FontOWTargetSFUIRounded,
+    FontOWTargetSFCompact,
+    FontOWTargetSFCompactRounded,
+    FontOWTargetSFUISoft,
+    FontOWTargetLockClock,
+    FontOWTargetStatusBar,
+    FontOWTargetKeycapsPad,
+    FontOWTargetPhoneKeyCaps,
+    FontOWTargetArial,
+    FontOWTargetArialBold,
+    FontOWTargetArialBoldItalic,
+    FontOWTargetArialItalic,
+    FontOWTargetArialRounded,
+    FontOWTargetGeorgia,
+    FontOWTargetGeorgiaBold,
+    FontOWTargetGeorgiaBoldItalic,
+    FontOWTargetGeorgiaItalic,
+    FontOWTargetVerdana,
+    FontOWTargetVerdanaBold,
+    FontOWTargetVerdanaBoldItalic,
+    FontOWTargetVerdanaItalic,
+    FontOWTargetTrebuchet,
+    FontOWTargetTrebuchetBold,
+    FontOWTargetTrebuchetBoldItalic,
+    FontOWTargetTrebuchetItalic,
     FontOWTargetCount,
+};
+
+typedef NS_ENUM(NSInteger, FontOWGroup) {
+    FontOWGroupSystem,
+    FontOWGroupLockScreen,
+    FontOWGroupKeyboard,
+    FontOWGroupStatusBar,
+    FontOWGroupArial,
+    FontOWGroupGeorgia,
+    FontOWGroupVerdana,
+    FontOWGroupTrebuchet,
+    FontOWGroupCount,
 };
 
 NSString *fontow_target_title(FontOWTarget target);
 NSString *fontow_target_path(FontOWTarget target);
+// A stable, filesystem-safe key for a target, used by backups and markers.
+NSString *fontow_target_identifier(FontOWTarget target);
+FontOWGroup fontow_target_group(FontOWTarget target);
+NSString *fontow_group_title(FontOWGroup group);
+NSUInteger fontow_group_target_count(FontOWGroup group);
+// Returns FontOWTargetCount for an out-of-range index.
+FontOWTarget fontow_group_target_at(FontOWGroup group, NSUInteger index);
 // Size of the system's file (the limit for a replacement), 0 if missing.
 unsigned long long fontow_target_size(FontOWTarget target);
 

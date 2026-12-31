@@ -31,6 +31,13 @@ BOOL ios27_live_tweaks_removed(void);
 BOOL ios27_removed_key(NSString * _Nullable enabledKey);
 BOOL ios27_removed_section(NSInteger settingsSection);
 
+// Stability-first mode: only offered on the iPhone 16 Pro / 16 Pro Max
+// (iPhone16,2) build 24A446 (iOS 27.0.1), where live tweaks and Cylinder
+// aren't confirmed yet. On that target it defaults to ON; the user can
+// switch it off in Launch Options to try the held-back features.
+BOOL ios27_stability_target(void);
+BOOL ios27_stability_first(void);
+
 NS_ASSUME_NONNULL_END
 
 #endif /* ios27_availability_h */

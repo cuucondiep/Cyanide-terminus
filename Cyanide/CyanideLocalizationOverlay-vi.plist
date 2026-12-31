@@ -4274,6 +4274,28 @@ Ghi công: Facet của huamidev, Nugget của leminlimez.</string>
 		<string>🔥 Nóng bỏng</string>
 		<key>🚨 Critical</key>
 		<string>🚨 Quan trọng</string>
+		<key>Stability-first mode</key>
+		<string>Chế độ ưu tiên ổn định</string>
+		<key>Keeps live tweaks not yet confirmed on this device turned off until you switch it off here. QuickLoader, RepoTweaks, Font Overwrite, Vietnam Flag Overlay and one-time changes keep working.</key>
+		<string>Giữ tắt các tweak trực tiếp chưa được xác nhận trên thiết bị này cho đến khi bạn tắt chế độ ở đây. QuickLoader, RepoTweaks, Font Overwrite, Vietnam Flag Overlay và các thay đổi một lần vẫn hoạt động.</string>
+		<key>Turned off by Stability-first mode on this device. Switch it off in Settings &gt; Launch Options to use this feature.</key>
+		<string>Đã bị tắt bởi chế độ ưu tiên ổn định trên thiết bị này. Hãy tắt chế độ trong Cài đặt &gt; Tùy chọn khởi động để dùng tính năng này.</string>
+		<key>Keycaps</key>
+		<string>Keycaps (bàn phím)</string>
+		<key>Lock Screen</key>
+		<string>Màn hình khóa</string>
+		<key>Keyboard</key>
+		<string>Bàn phím</string>
+		<key>Original — up to %@</key>
+		<string>Bản gốc — tối đa %@</string>
+		<key>It doesn't fit any system font on this iOS version.</key>
+		<string>Không vừa với bất kỳ phông chữ hệ thống nào trên phiên bản iOS này.</string>
+		<key>Original</key>
+		<string>Bản gốc</string>
+		<key>Italic</key>
+		<string>Nghiêng</string>
+		<key>Monospaced</key>
+		<string>Đơn cách</string>
 	</dict>
 </dict>
 </plist>

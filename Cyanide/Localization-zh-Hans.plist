@@ -7532,6 +7532,22 @@ The effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by t
 运行结束前，请保持 Cyanide 打开且屏幕点亮。效果仅在内存中生效，注销后会失效，直到下次运行 Cyanide。
 
 这些效果来自 Reed Weichler 和 Ryan Nair 的 Cylinder（MIT 许可证），各效果的作者见列表。根据滚动位置播放效果是 ossieandco 的创意 (lara-f2)。</string>
+		<key>Stability-first mode</key>
+		<string>稳定优先模式</string>
+		<key>Keeps live tweaks not yet confirmed on this device turned off until you switch it off here. QuickLoader, RepoTweaks, Font Overwrite, Vietnam Flag Overlay and one-time changes keep working.</key>
+		<string>会保持关闭这台设备上尚未确认的实时插件，直到你在这里关闭此模式。QuickLoader、RepoTweaks、Font Overwrite、Vietnam Flag Overlay 和一次性更改仍可正常使用。</string>
+		<key>Turned off by Stability-first mode on this device. Switch it off in Settings &gt; Launch Options to use this feature.</key>
+		<string>已被这台设备的稳定优先模式关闭。要使用此功能，请在“设置”&gt;“启动选项”中关闭该模式。</string>
+		<key>Keycaps</key>
+		<string>键帽字体</string>
+		<key>Lock Screen</key>
+		<string>锁定屏幕</string>
+		<key>Keyboard</key>
+		<string>键盘</string>
+		<key>Original — up to %@</key>
+		<string>原字体 — 最多 %@</string>
+		<key>It doesn't fit any system font on this iOS version.</key>
+		<string>此 iOS 版本没有任何系统字体放得下它。</string>
 	</dict>
 </dict>
 </plist>

@@ -639,6 +639,7 @@ NSString * const kSettingsCylinderEnabled = @"CylinderEnabled";
 NSString * const kSettingsCylinderEffect = @"CylinderEffect";
 NSString * const kSettingsSwitcherAutoCloseBundles = @"SwitcherAutoCloseBundles";
 NSString * const kSettingsInstallRightAway = @"InstallRightAway";
+NSString * const kSettingsStabilityFirst = @"StabilityFirst";
 NSString * const kSettingsFastLockXLiteEnabled = @"FastLockXLiteEnabled";
 static NSString * const kSettingsFastLockXLiteBlockMusic = @"FastLockXLiteBlockMusic";
 static NSString * const kSettingsFastLockXLiteBlockFlashlight = @"FastLockXLiteBlockFlashlight";
@@ -1579,6 +1580,7 @@ NSString * const kSettingsFileBrowserShowInaccessible = @"FileBrowserShowInacces
 NSString * const kSettingsFileBrowserRootAccess = @"FileBrowserRootAccess";
 NSString * const kSettingsActionsDidCompleteMessageKey = @"message";
 static NSString * const kSettingsCleanupStateDidChangeNotification = @"SettingsCleanupStateDidChangeNotification";
+static NSString * const kSettingsStabilityDidChangeNotification = @"SettingsStabilityDidChangeNotification";
 
 static void settings_notify_cleanup_state_changed(void)
 {
@@ -10682,6 +10684,7 @@ void settings_register_defaults(void)
         kSettingsRemoteSettleMode:   @2,
 
         kSettingsKeepAlive:          @YES,
+        kSettingsStabilityFirst:     @(ios27_stability_target()),
 
         kSettingsSBCEnabled:    @NO,
         kSettingsSBCDockIcons:  @(kSBCDefaultDockIcons),
@@ -16393,6 +16396,10 @@ BOOL settings_root_remove_xattr(NSString *path, const char *name, NSString **err
                                              selector:@selector(remoteCallInitWedged:)
                                                  name:kRemoteCallInitWedgedNotification
                                                object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(stabilityModeDidChange:)
+                                                 name:kSettingsStabilityDidChangeNotification
+                                               object:nil];
 
     if (!self.detailMode) CYUseTabTitle(self);
     // No nav-bar Respring button: the Actions section already has a Respring row,
@@ -17371,6 +17378,13 @@ static NSUInteger settings_tab_index_for_title(UITabBarController *tab, NSString
         rows = [rows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *row, NSDictionary *_) {
             return ![row[@"key"] isEqual:kRepoSourcesEnabledKey];
         }]];
+    }
+    if (ios27_stability_target()) {
+        // Only offered on the model/build this mode is tuned for.
+        NSDictionary *stabilityRow = @{ @"key": kSettingsStabilityFirst,
+                                        @"title": @"Stability-first mode",
+                                        @"subtitle": @"Keeps live tweaks not yet confirmed on this device turned off until you switch it off here. QuickLoader, RepoTweaks, Font Overwrite, Vietnam Flag Overlay and one-time changes keep working." };
+        rows = [@[ stabilityRow ] arrayByAddingObjectsFromArray:rows];
     }
     return rows;
 }
@@ -22092,6 +22106,14 @@ void cyanide_present_contact(UIViewController *host)
     [self presentViewController:nav animated:YES completion:completion];
 }
 
+- (void)stabilityModeDidChange:(NSNotification *)note
+{
+    if (!self.isViewLoaded) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self.tableView reloadData];
+    });
+}
+
 - (void)toggleChanged:(UISwitch *)sender
 {
     if (!settings_device_supported()) {
@@ -22113,6 +22135,12 @@ void cyanide_present_contact(UIViewController *host)
     [[NSUserDefaults standardUserDefaults] setBool:sender.isOn forKey:key];
     printf("[SETTINGS] toggle %s=%d\n", key.UTF8String, sender.isOn);
     if (row[@"switch"]) return;   // only a choice; its page has an Apply button
+    if ([key isEqualToString:kSettingsStabilityFirst]) {
+        // Only changes which tweaks are listed and queued; nothing to apply.
+        [[NSNotificationCenter defaultCenter] postNotificationName:kSettingsStabilityDidChangeNotification object:nil];
+        settings_notify_package_queue_changed_async();
+        return;
+    }
     // Switching a DarkSword patch off undoes it right away with an open
     // SpringBoard session (the live key handler), otherwise with the next run.
     if (!sender.isOn && settings_key_is_dark_tweak(key) && !g_springboard_rc_ready &&

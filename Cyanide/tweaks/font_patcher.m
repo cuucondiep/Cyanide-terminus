@@ -77,6 +77,85 @@ static NSMutableDictionary<NSString *, NSData *> *fp_tables(NSData *font, NSStri
     return fp_face_tables(font, 0, why);
 }
 
+// One table of a face, without copying the others.
+static NSData *fp_face_table(NSData *font, uint32_t index, const char *wanted)
+{
+    const uint8_t *b = font.bytes;
+    size_t n = font.length;
+    if (n < 12) return nil;
+    size_t base = 0;
+    if (memcmp(b, "ttcf", 4) == 0) {
+        uint32_t count = rd32(b + 8);
+        if (12 + (size_t)count * 4 > n || index >= count) return nil;
+        base = rd32(b + 12 + index * 4);
+    } else if (index != 0) {
+        return nil;
+    }
+    if (base + 12 > n) return nil;
+    uint16_t numTables = rd16(b + base + 4);
+    if (base + 12 + (size_t)numTables * 16 > n) return nil;
+    for (uint16_t i = 0; i < numTables; i++) {
+        const uint8_t *r = b + base + 12 + i * 16;
+        if (memcmp(r, wanted, 4) != 0) continue;
+        uint32_t off = rd32(r + 8), len = rd32(r + 12);
+        if ((size_t)off + len > n) return nil;
+        return [font subdataWithRange:NSMakeRange(off, len)];
+    }
+    return nil;
+}
+
+// One name record of a face: Unicode (UTF-16BE) first, then MacRoman.
+static NSString *fp_face_name(NSData *font, uint32_t index, uint16_t nameID)
+{
+    NSData *name = fp_face_table(font, index, "name");
+    if (name.length < 6) return nil;
+    const uint8_t *n = name.bytes;
+    uint16_t count = rd16(n + 2), storage = rd16(n + 4);
+    for (int pass = 0; pass < 2; pass++) {
+        for (uint16_t i = 0; i < count; i++) {
+            size_t r = 6 + (size_t)i * 12;
+            if (r + 12 > name.length) break;
+            uint16_t platform = rd16(n + r), nameId = rd16(n + r + 6), len = rd16(n + r + 8), off = rd16(n + r + 10);
+            if (nameId != nameID || (size_t)storage + off + len > name.length) continue;
+            if (pass == 0 && platform != 0 && platform != 3) continue;
+            if (pass == 1 && platform != 1) continue;
+            NSData *bytes = [name subdataWithRange:NSMakeRange(storage + off, len)];
+            NSString *s = pass == 0 ? [[NSString alloc] initWithData:bytes encoding:NSUTF16BigEndianStringEncoding]
+                                    : [[NSString alloc] initWithData:bytes encoding:NSMacOSRomanStringEncoding];
+            if (s.length) return s;
+        }
+    }
+    return nil;
+}
+
+// Which face of `source` stands in for face `targetIndex` of a collection
+// target. Fonts built for the target have the same named faces (often in the
+// same order); find the one with the same full name, PostScript name or
+// family + style first, then the same index (wrapping around).
+static uint32_t fp_source_face_for(NSData *target, uint32_t targetIndex, NSData *source, uint32_t srcCount)
+{
+    if (srcCount <= 1) return 0;
+    static const uint16_t kNameIDs[] = { 4, 6, 3 };
+    for (size_t k = 0; k < sizeof(kNameIDs) / sizeof(kNameIDs[0]); k++) {
+        NSString *want = fp_face_name(target, targetIndex, kNameIDs[k]);
+        if (!want.length) continue;
+        for (uint32_t s = 0; s < srcCount; s++) {
+            NSString *candidate = fp_face_name(source, s, kNameIDs[k]);
+            if (candidate.length && [want caseInsensitiveCompare:candidate] == NSOrderedSame) return s;
+        }
+    }
+    NSString *family = fp_face_name(target, targetIndex, 1), *style = fp_face_name(target, targetIndex, 2);
+    if (family.length && style.length) {
+        for (uint32_t s = 0; s < srcCount; s++) {
+            NSString *sf = fp_face_name(source, s, 1), *ss = fp_face_name(source, s, 2);
+            if (sf.length && ss.length && [sf caseInsensitiveCompare:family] == NSOrderedSame &&
+                [ss caseInsensitiveCompare:style] == NSOrderedSame) return s;
+        }
+    }
+    uint32_t targetCount = fp_face_count(target);
+    return targetCount == srcCount ? targetIndex : targetIndex % srcCount;
+}
+
 BOOL fontpatch_needed(NSData *target, NSData *source)
 {
     NSString *why = nil;
@@ -561,14 +640,27 @@ NSData *fontpatch_adapt(NSData *target, NSData *source, NSString **errorOut, NSS
     if (!s) { *errorOut = why; return nil; }
     uint32_t count = fp_face_count(target);
     if (count < 1) { *errorOut = @"System font: empty font collection."; return nil; }
+    uint32_t srcCount = fp_face_count(source);
+    if (srcCount < 1) { *errorOut = @"Source font: empty font collection."; return nil; }
     BOOL collection = memcmp(target.bytes, "ttcf", 4) == 0;
     NSMutableArray<NSString *> *notes = [NSMutableArray arrayWithObject:collection
         ? [NSString stringWithFormat:@"adapted to all %u system fonts", count] : @"adapted to the system font"];
+    // A collection target takes each face of a collection source in turn
+    // (the clock styles, keyboard keycap sets, ...), not face 0 for all.
+    NSMutableDictionary<NSNumber *, NSDictionary<NSString *, NSData *> *> *sourceFaces = [NSMutableDictionary dictionary];
+    sourceFaces[@0] = s;
     NSMutableArray<NSDictionary<NSString *, NSData *> *> *faces = [NSMutableArray array];
     for (uint32_t f = 0; f < count; f++) {
         NSDictionary<NSString *, NSData *> *t = fp_face_tables(target, f, &why);
         if (!t) { *errorOut = [@"System font: " stringByAppendingString:why]; return nil; }
-        NSDictionary *face = fp_adapt_tables(t, s, collection, errorOut, notes);
+        uint32_t si = collection ? fp_source_face_for(target, f, source, srcCount) : 0;
+        NSDictionary<NSString *, NSData *> *sf = sourceFaces[@(si)];
+        if (!sf) {
+            sf = fp_face_tables(source, si, &why);
+            if (!sf) { *errorOut = [@"Source font: " stringByAppendingString:why]; return nil; }
+            sourceFaces[@(si)] = sf;
+        }
+        NSDictionary *face = fp_adapt_tables(t, sf, collection, errorOut, notes);
         if (!face) return nil;
         [faces addObject:face];
     }

@@ -158,6 +158,9 @@ extern NSString * const kSettingsCylinderEffect;
 extern NSString * const kSettingsSwitcherAutoCloseBundles;
 // Launch Options: Installer toggles apply at once when kernel access is saved.
 extern NSString * const kSettingsInstallRightAway;
+// Stability-first mode (iPhone16,2 / 24A446 only): defaults to ON there and
+// hides the live tweaks and Cylinder until they are confirmed on the device.
+extern NSString * const kSettingsStabilityFirst;
 extern NSString * const kSettingsFastLockXLiteEnabled;
 
 extern NSString * const kSettingsGravityLiteEnabled;
