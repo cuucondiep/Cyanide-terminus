@@ -75,5 +75,8 @@
     "source": "PR13's runtime-validated iPhone17,5 / 24A446 H17 layout, with addresses derived from the exact iPhone17,1 kernelcache"
   },
   "runtime_validated": false,
-  "templates_validated": true
+  "templates_validated": true,
+  "kernel_uuid": "E575AB61-4149-373F-8E0E-A7AD26E41C12",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

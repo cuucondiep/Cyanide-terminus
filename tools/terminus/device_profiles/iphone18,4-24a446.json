@@ -98,5 +98,8 @@
   },
   "schema": 1,
   "status": "community-submitted; KRW proof reported on a physical iPhone Air by the author (Terminus PR #48); SpringBoard demo reported by Cheese333334/terminus-iphone-air; not run with Cyanide",
-  "templates_validated": true
+  "templates_validated": true,
+  "kernel_uuid": "A5A62616-FA9C-337E-9C97-41BB2D427C63",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

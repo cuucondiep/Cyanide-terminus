@@ -138,5 +138,8 @@
       "reboot": "target_handler_retained=1 reason=threads-ro-rotated reboot_required=1",
       "scope": "One successful animated overlay run on physical iPhone16,1/24A446; no long-term reliability claim."
     }
-  }
+  },
+  "kernel_uuid": "0FC41696-47D6-3A58-8C01-FF693B9B546B",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

@@ -6,6 +6,7 @@
 #import "build_alias.h"
 #import "../../../kexploit/os_version_gate.h"
 #import "kernel_manifest.h"
+#import "kernel_identity.h"
 
 #import <CommonCrypto/CommonDigest.h>
 #import <errno.h>
@@ -105,6 +106,34 @@ static NSString *SysctlString(const char *name) {
     while (size && bytes[size - 1] == 0) --size;
     return [[NSString alloc] initWithBytes:bytes length:size
                                   encoding:NSUTF8StringEncoding];
+}
+
+// Pull one token out of kern.version, e.g. the "27.0.0" after
+// "Darwin Kernel Version " or the "13432.2.10~2" after "root:xnu-".
+static NSString *KRWKernelVersionToken(NSString *version, NSString *prefix,
+                                       NSString *terminator) {
+    if (!version.length || !prefix.length || !terminator.length) return nil;
+    NSRange prefixRange = [version rangeOfString:prefix];
+    if (prefixRange.location == NSNotFound) return nil;
+    NSUInteger start = NSMaxRange(prefixRange);
+    if (start >= version.length) return nil;
+    NSRange rest = NSMakeRange(start, version.length - start);
+    NSRange end = [version rangeOfString:terminator options:0 range:rest];
+    if (end.location == NSNotFound || end.location == start) return nil;
+    return [version substringWithRange:NSMakeRange(start, end.location - start)];
+}
+
+static void KRWRunningKernelIdentity(NSString **uuid, NSString **darwinVersion,
+                                     NSString **xnuVersion) {
+    if (uuid) *uuid = SysctlString("kern.uuid");
+    NSString *version = SysctlString("kern.version");
+    if (darwinVersion) {
+        *darwinVersion = KRWKernelVersionToken(version,
+            @"Darwin Kernel Version ", @":");
+    }
+    if (xnuVersion) {
+        *xnuVersion = KRWKernelVersionToken(version, @"root:xnu-", @"/");
+    }
 }
 
 static NSString *CanonicalUUIDString(NSString *candidate) {
@@ -553,6 +582,190 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     return NO;
 }
 
+// Generalized verified kernelcache resolution for any build that can get a
+// kernelcache. First runs the exact/aliased download unchanged; the image is
+// then checked against the running kernel's identity BEFORE kslide_resolve.
+// If that image is missing or belongs to a different compile (unlisted
+// factory/OTA label, renamed OTA build, or non-identical alias), look up the
+// running kernel's UUID or kern.version tokens in kernel_identity.h and try
+// the published builds for this exact machine that match. Only when the index
+// cannot identify one, try up to 8 other iOS 27 builds published for the exact
+// same hw.machine from the manifest. Every candidate must still be
+// byte-identified as the running kernel (kern.uuid / kern.version). A wrong
+// kernelcache never enters KASLR disclosure and is never kept as the cached
+// file.
+- (BOOL)prepareKernelcacheToURL:(NSURL *)url
+                         machine:(NSString *)machine
+                           build:(NSString *)build
+                           error:(NSString **)errorOut {
+    if (errorOut) *errorOut = nil;
+    NSString *firstError = nil;
+    BOOL firstDownloaded = [self downloadKernelcacheToURL:url
+                                                  machine:machine
+                                                    build:build
+                                                    error:&firstError];
+    if (firstDownloaded) {
+        int match = kslide_kernelcache_matches_running(url.fileSystemRepresentation);
+        if (match == 1) {
+            [self emit:@"KASLR KERNELCACHE identity verified against running kernel"];
+            return YES;
+        }
+        [self emit:match == 0 ?
+            @"KASLR KERNELCACHE exact/alias image is a different kernel compile; trying identity lookup" :
+            @"KASLR KERNELCACHE exact/alias image failed identity check; trying identity lookup"];
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+    } else {
+        [self emit:[NSString stringWithFormat:
+            @"KASLR KERNELCACHE exact/alias download failed (%@); trying identity lookup",
+            firstError ?: @"unknown error"]];
+    }
+
+    const char *m = machine.UTF8String, *b = build.UTF8String;
+    if (!m || !b) {
+        if (errorOut) *errorOut = firstError ?: @"missing machine or build";
+        return NO;
+    }
+    NSString *board = SysctlString("hw.target");
+    NSString *os = [machine.lowercaseString hasPrefix:@"ipad"] ?
+        @"iPadOS" : @"iOS";
+    if (!board.length) {
+        if (errorOut) *errorOut = firstError ?: @"hw.target is hidden";
+        return NO;
+    }
+
+    NSMutableSet<NSString *> *seen = [NSMutableSet set];
+    if (build.length) [seen addObject:build];
+    const char *aliasB = KRWOffsetsBuild(m, b);
+    if (aliasB) [seen addObject:@(aliasB)];
+    NSString *train = build.length >= 3 ? [build substringToIndex:3] : build;
+    NSString *lastReason = firstError;
+
+    NSString *runningUUID = nil, *runningDarwin = nil, *runningXNU = nil;
+    KRWRunningKernelIdentity(&runningUUID, &runningDarwin, &runningXNU);
+    NSMutableArray<NSString *> *identityCandidates = [NSMutableArray array];
+    const size_t identityCount = sizeof(kKRWKernelIdentities) /
+        sizeof(kKRWKernelIdentities[0]);
+    for (int pass = 0; pass < 2 && identityCandidates.count == 0; ++pass) {
+        if (pass == 1 && !(runningDarwin.length && runningXNU.length)) break;
+        const char *uuidArg = pass == 0 ? runningUUID.UTF8String : NULL;
+        for (size_t i = 0; i < identityCount; ++i) {
+            const KRWKernelIdentity *e = &kKRWKernelIdentities[i];
+            if (!KRWKernelIdentityMatches(e, m, uuidArg,
+                                          runningDarwin.UTF8String,
+                                          runningXNU.UTF8String)) continue;
+            NSString *cb = @(e->build);
+            if ([seen containsObject:cb]) continue;
+            [seen addObject:cb];
+            [identityCandidates addObject:cb];
+        }
+    }
+    [identityCandidates sortUsingComparator:^NSComparisonResult(NSString *a, NSString *other) {
+        BOOL sameTrainA = [a hasPrefix:train];
+        BOOL sameTrainB = [other hasPrefix:train];
+        if (sameTrainA != sameTrainB)
+            return sameTrainA ? NSOrderedAscending : NSOrderedDescending;
+        return [a compare:other options:NSNumericSearch];
+    }];
+    if (identityCandidates.count) {
+        [self emit:[NSString stringWithFormat:
+            @"KASLR KERNELCACHE identity lookup: %lu published build(s) match "
+             "the running kernel (uuid=%@, darwin=%@, xnu=%@)",
+            (unsigned long)identityCandidates.count,
+            runningUUID.length ? runningUUID : @"unreadable",
+            runningDarwin.length ? runningDarwin : @"unreadable",
+            runningXNU.length ? runningXNU : @"unreadable"]];
+        NSUInteger identityTried = 0;
+        for (NSString *cb in identityCandidates) {
+            ++identityTried;
+            [self emit:[NSString stringWithFormat:
+                @"KASLR KERNELCACHE identity %lu/%lu: trying build %@ image for board %@",
+                (unsigned long)identityTried,
+                (unsigned long)identityCandidates.count, cb, board]];
+            [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+            BOOL ok = grab_kernelcache_for(os, cb, machine, board, url.path);
+            NSNumber *size = nil;
+            [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+            if (ok && size.unsignedLongLongValue >= (1ULL << 20) &&
+                kslide_kernelcache_matches_running(url.fileSystemRepresentation) == 1) {
+                [url setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+                [self emit:[NSString stringWithFormat:
+                    @"KASLR KERNELCACHE identity build %@ kernel matches the running kernel; using it",
+                    cb]];
+                return YES;
+            }
+            if (size.unsignedLongLongValue >= (1ULL << 20)) {
+                [self emit:[NSString stringWithFormat:
+                    @"KASLR KERNELCACHE identity build %@ is a different kernel compile; rejected",
+                    cb]];
+            } else {
+                NSString *reason = grab_kernelcache_last_error();
+                if (reason.length) lastReason = reason;
+                [self emit:[NSString stringWithFormat:
+                    @"KASLR KERNELCACHE identity build %@ download failed: %@",
+                    cb, reason ?: @"no image"]];
+            }
+            [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+        }
+    } else {
+        [self emit:@"KASLR KERNELCACHE identity lookup found no published build for the running kernel; trying nearby builds"];
+    }
+
+    NSMutableArray<NSString *> *candidates = [NSMutableArray array];
+    const size_t entryCount = sizeof(kKRWKernelManifest) /
+        sizeof(kKRWKernelManifest[0]);
+    for (size_t i = 0; i < entryCount; ++i) {
+        const KRWKernelManifestEntry *e = &kKRWKernelManifest[i];
+        if (!e->supported || !e->machine || !e->build) continue;
+        if (strcmp(e->machine, m) != 0) continue;
+        NSString *cb = @(e->build);
+        if (![seen containsObject:cb]) {
+            [seen addObject:cb];
+            [candidates addObject:cb];
+        }
+    }
+    [candidates sortUsingComparator:^NSComparisonResult(NSString *a, NSString *other) {
+        BOOL sameTrainA = [a hasPrefix:train];
+        BOOL sameTrainB = [other hasPrefix:train];
+        if (sameTrainA != sameTrainB)
+            return sameTrainA ? NSOrderedAscending : NSOrderedDescending;
+        return [a compare:other options:NSNumericSearch];
+    }];
+
+    NSUInteger tried = 0;
+    for (NSString *cb in candidates) {
+        if (tried >= 8) break;
+        ++tried;
+        [self emit:[NSString stringWithFormat:
+            @"KASLR KERNELCACHE fallback %lu/8: trying build %@ image for board %@",
+            (unsigned long)tried, cb, board]];
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+        BOOL ok = grab_kernelcache_for(os, cb, machine, board, url.path);
+        NSNumber *size = nil;
+        [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+        if (ok && size.unsignedLongLongValue >= (1ULL << 20) &&
+            kslide_kernelcache_matches_running(url.fileSystemRepresentation) == 1) {
+            [url setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+            [self emit:[NSString stringWithFormat:
+                @"KASLR KERNELCACHE fallback build %@ kernel matches the running kernel; using it", cb]];
+            return YES;
+        }
+        if (size.unsignedLongLongValue >= (1ULL << 20)) {
+            [self emit:[NSString stringWithFormat:
+                @"KASLR KERNELCACHE fallback build %@ is a different kernel compile; rejected", cb]];
+        } else {
+            NSString *reason = grab_kernelcache_last_error();
+            if (reason.length) lastReason = reason;
+            [self emit:[NSString stringWithFormat:
+                @"KASLR KERNELCACHE fallback build %@ download failed: %@",
+                cb, reason ?: @"no image"]];
+        }
+        [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+    }
+    if (errorOut) *errorOut = lastReason.length ? lastReason :
+        @"no published kernelcache matched the running kernel";
+    return NO;
+}
+
 - (void)storeSlide:(uint64_t)slide
                base:(uint64_t)base
              layout:(const KRWKernelLayout *)layout
@@ -813,7 +1026,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
                 if (![NSFileManager.defaultManager
                         fileExistsAtPath:cacheURL.path]) {
                     NSString *downloadError = nil;
-                    if (![self downloadKernelcacheToURL:cacheURL
+                    if (![self prepareKernelcacheToURL:cacheURL
                                                 machine:machine build:build
                                                   error:&downloadError]) {
                         NSString *message = downloadError.length

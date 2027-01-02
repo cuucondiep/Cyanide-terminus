@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Circle Icons: Clock image views made after the run are round too, and only
-until Circle Icons is turned off."""
+"""Circle Icons: icons made after the run get the shape of their place too, and only
+until Circle Icons is turned off; each place has its own switch."""
+import plistlib
 import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-SOURCE = (Path(__file__).resolve().parents[2] / "Cyanide/tweaks/circleicons.m").read_text()
+ROOT = Path(__file__).resolve().parents[2] / "Cyanide"
+SOURCE = (ROOT / "tweaks/circleicons.m").read_text()
+SETTINGS = (ROOT / "SettingsViewController.m").read_text()
 
 
 def body(name):
@@ -18,29 +21,75 @@ def body(name):
 class ClockTests(unittest.TestCase):
     def test_apply_sets_the_rule_after_the_icons(self):
         apply = body("circleicons_apply_in_session")
-        self.assertLess(apply.index("circle_all(home, fraction"), apply.index("circle_new_clocks(fraction, width)"))
+        self.assertLess(apply.index("circle_all(home, fraction"), apply.index("circle_new_icons(fraction, places, width)"))
 
     def test_a_missing_rule_does_not_fail_the_run(self):
         apply = body("circleicons_apply_in_session")
-        self.assertNotIn("return false", apply[apply.index("circle_new_clocks(fraction, width)"):])
+        self.assertNotIn("return false", apply[apply.index("circle_new_icons(fraction, places, width)"):])
 
     def test_stop_drops_the_rule_before_the_icons(self):
         stop = body("circleicons_stop_in_session")
-        self.assertLess(stop.index("circle_new_clocks(0, width)"), stop.index("circle_all(&homes[i], 0"))
+        self.assertLess(stop.index("circle_new_icons(0, 0, width)"), stop.index("circle_all(&homes[i], 0"))
 
     def test_corners_are_never_empty(self):
         # SpringBoard crashed when the rule was given nil corners.
-        rule = body("circle_clock_rule")
+        rule = body("circle_rule")
         self.assertLess(rule.index("bool ok = r_is_objc_ptr(corners);\n    if (ok) {"), rule.index("setCornerConfiguration:"))
 
-    def test_open_folders_keep_the_usual_shape(self):
-        self.assertIn('circle_clock_rule("SBFloatyFolderView", "SBRootFolderView", 0, 0)',
-                      body("circle_new_clocks"))
+    def test_places_not_chosen_get_a_rule_too(self):
+        # The general rule for a page also covers the folder and App Library on top of it.
+        rules = body("circle_new_icons")
+        for container in ("SBRootFolderView", "SBDockView", "SBFloatingDockView", "SBFloatyFolderView", "SBHLibraryPodFolderView"):
+            self.assertIn('"%s"' % container, rules)
+        self.assertIn("(rules[i].place & places) ? fraction : 0", rules)
+        self.assertNotIn("continue", rules)
 
-    def test_clocks_already_made_get_the_same_corners(self):
+    def test_library_group_of_four_is_left_alone(self):
+        # Its rule only wins with a longer way in than the App Library's.
+        self.assertIn('{ "SBHLibraryCategoryPodIconListView", "SBHLibraryPodFolderView", "SBRootFolderView" }', body("circle_new_icons"))
+        self.assertIn("isKindOfClass:", body("circle_collect_library"))
+
+    def test_folders_get_their_own_corner_back(self):
+        # Without corners a folder's picture is a plain square.
+        self.assertIn("round ? fraction : usual", body("circle_new_icons"))
+        every = body("circle_all")
+        self.assertLess(every.index("circle_corner_images(plain, 0)"), every.index("circle_corner_images(plainFolders, corner)"))
+
+    def test_recycled_icons(self):
+        # purgeAllViews throws when there are spare views; that would end SpringBoard.
+        self.assertNotIn('"purgeAllViews"', SOURCE)
+        self.assertIn('"purgeViewsForClass:"', body("circle_drop_spares"))
+        apply = body("circleicons_apply_in_session")
+        self.assertLess(apply.index("circle_new_icons("), apply.index("circle_use_again(places == CIRCLE_ICONS_EVERYWHERE)"))
+        self.assertIn("circle_use_again(true)", body("circleicons_stop_in_session"))
+
+    def test_icons_already_made_get_the_same_corners(self):
         # Their layer's cornerRadius is ignored once UIKit's corners were set.
-        self.assertIn("circle_clocks(images, fraction)", body("circle_all"))
-        self.assertIn("circle_corners(fraction, width)", body("circle_clocks"))
+        self.assertIn("circle_corner_images(round, fraction)", body("circle_all"))
+        self.assertIn("circle_corners(fraction, width)", body("circle_corner_images"))
+
+
+class OptionTests(unittest.TestCase):
+    PLACES = ("Home", "Dock", "Folders", "Library")
+
+    def test_a_switch_for_each_place(self):
+        for place in self.PLACES:
+            key = "kSettingsCircleIcons" + place
+            self.assertEqual(len(re.findall(key + r":\s+@YES,", SETTINGS)), 1, place)
+            self.assertEqual(len(re.findall(key + r":\s+kSettingsCircleIconsEnabled,", SETTINGS)), 1, place)
+            self.assertIn("[d boolForKey:%s] ? CIRCLE_ICONS_%s : 0" % (key, place.upper()), SETTINGS)
+            self.assertIn('@"toggle", @"key": %s,' % key, SETTINGS)
+            self.assertIn("[key isEqualToString:%s]" % key, SETTINGS)
+
+    def test_texts_are_translated(self):
+        texts = ["Home Screen", "Dock", "Open folders", "App Library", "Choose where icons are round. The small icons on "
+                 "closed folders and in App Library groups keep their usual shape."]
+        files = sorted(ROOT.glob("Localization-*.plist"))
+        self.assertEqual(len(files), 15)
+        for path in files:
+            strings = plistlib.loads(path.read_bytes())["strings"]
+            for text in texts:
+                self.assertTrue(strings.get(text), (path.name, text))
 
 
 class NumberTests(unittest.TestCase):
@@ -98,7 +147,7 @@ class RoundnessTests(unittest.TestCase):
 
     def test_a_change_waits_for_the_next_run(self):
         settings = (self.ROOT / "SettingsViewController.m").read_text()
-        change = settings.index("[key isEqualToString:kSettingsCircleIconsRoundness]) {")
+        change = settings.index("settings_key_is_circleicons_option(key)) {")
         self.assertIn("settings_mark_tweak_applied(kSettingsCircleIconsEnabled, NO);", settings[change:change + 250])
 
     def test_the_slider_is_translated(self):

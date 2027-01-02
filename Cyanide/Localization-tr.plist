@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Tekrar uygula</string>
+		<key>Re-apply All</key>
+		<string>Tümünü tekrar uygula</string>
+		<key>Re-apply Pending</key>
+		<string>Tekrar uygulama bekliyor</string>
+		<key>RE-APPLY PENDING</key>
+		<string>TEKRAR UYGULAMA BEKLİYOR</string>
+		<key>Active; will be applied again</key>
+		<string>Etkin; tekrar uygulanacak</string>
+		<key>Active</key>
+		<string>Etkin</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Zaten etkinler, Onayla bunlara dokunmaz. Bunları da tekrar uygulamak için Paketler'de Tümünü tekrar uygula'ya dokun.</string>
 		<key>Crash logs and app caches</key>
 		<string>Çökme günlükleri ve uygulama önbellekleri</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Kaydetme, respring veya yeniden başlatmayla durur ve bir sonraki Cyanide çalı
 		<string>Geçerli Düzeni Kaydet</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Daha fazla son uygulama, Dock doluyken simgeleri küçültür. Yeni yerler uygulama açtıkça dolar.</string>
+		<key>Home Screen</key>
+		<string>Ana Ekran</string>
+		<key>Open folders</key>
+		<string>Açık klasörler</string>
+		<key>App Library</key>
+		<string>Uygulama Arşivi</string>
+		<key>Distance from bottom</key>
+		<string>Alttan uzaklık</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Simgelerin nerede yuvarlak olacağını seçin. Kapalı klasörlerdeki ve Uygulama Arşivi gruplarındaki küçük simgeler normal şeklini korur.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Daha büyük bir uzaklık Dock'u yukarı, alt kenardan ve yuvarlak köşelerinden uzağa taşır.</string>
 		<key>Recent apps</key>
 		<string>Son uygulamalar</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Kaydetme, respring veya yeniden başlatmayla durur ve bir sonraki Cyanide çalı
 		<string>DEVRE DIŞI</string>
 		<key>Discard</key>
 		<string>Vazgeç</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Bekleyen tüm etkinleştirme ve devre dışı bırakma değişikliklerinden vazgeç.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Etkin tweak'ler açık kalır. Etkinleştirilmeyi bekleyenler kapatılır, planlanan devre dışı bırakmalar iptal edilir.</string>
 		<key>Discard Changes</key>
 		<string>Değişikliklerden vazgeç</string>
 		<key>Discard Changes?</key>

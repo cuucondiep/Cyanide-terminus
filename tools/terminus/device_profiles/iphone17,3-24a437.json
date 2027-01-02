@@ -225,5 +225,8 @@
     "geometry_class": "redirect",
     "plan_supported": true,
     "unsupported_reasons": []
-  }
+  },
+  "kernel_uuid": "E575AB61-4149-373F-8E0E-A7AD26E41C12",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

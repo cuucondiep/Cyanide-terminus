@@ -2,8 +2,8 @@
 //  PowerActionIntents.swift
 //  CyanideControls + Cyanide
 //
-//  Respring and Reboot actions for Shortcuts, Siri, the Action button and
-//  the Control Center buttons (PowerControls.swift). Compiled into both the
+//  Respring, Reboot and CarPlay actions for Shortcuts, Siri and the Action
+//  button; CarPlay also for its Control Center button. Compiled into both the
 //  extension and the app: with openAppWhenRun, iOS opens Cyanide and runs
 //  perform() there, which hands the request to the same handler as the
 //  cyanide://respring and cyanide://reboot links. Unlike those links, these

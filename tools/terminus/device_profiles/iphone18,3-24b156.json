@@ -52,5 +52,8 @@
     "remote_call_overlay": "RC DUO CALL overlay=PASS",
     "remote_call_cleanup": "state, fields and task guard restored; boot-scoped exception handler retained; full reboot before another RemoteCall attempt"
   },
-  "remotecall": "KRWDuoRemoteCallTarget24B156H18_3"
+  "remotecall": "KRWDuoRemoteCallTarget24B156H18_3",
+  "kernel_uuid": "36036AF2-C2EE-37C5-9ADB-E0EB80635D28",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

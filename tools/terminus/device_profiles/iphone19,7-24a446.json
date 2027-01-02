@@ -29,5 +29,8 @@
   ],
   "remotecall": "KRWDuoRemoteCallTarget24A446 (shared with iPhone19,2)",
   "runtime_validated": false,
-  "kernel_sha256": "dec73956a9a443c5bb2e4aa7d6310c4133720e7333a8c42280f8fd79f54b3e13"
+  "kernel_sha256": "dec73956a9a443c5bb2e4aa7d6310c4133720e7333a8c42280f8fd79f54b3e13",
+  "kernel_uuid": "99771081-F0A2-3AA5-A97F-3A3FCEE987C3",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

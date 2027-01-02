@@ -227,5 +227,8 @@
     "unsupported_reasons": [
       "geometry_beta_hybrid"
     ]
-  }
+  },
+  "kernel_uuid": "1CC36F4A-762A-38A0-8ABD-0AC21E13BA92",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13361.0.0.502.1~1"
 }

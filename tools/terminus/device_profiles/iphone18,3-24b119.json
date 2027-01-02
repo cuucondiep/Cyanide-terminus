@@ -34,5 +34,8 @@
     "ipsw_sha256": "efd2e4edf6e822356df5ef21ebefeb061e39f3c46d91159623975c3577c6485e",
     "ipsw_url": "https://updates.cdn-apple.com/2026FallFCS/fd6e15e5-2710-4a00-821d-215fdcf1af95/iPhone18,3_27.2_24B119_Restore.ipsw",
     "version": "27.2"
-  }
+  },
+  "kernel_uuid": "36036AF2-C2EE-37C5-9ADB-E0EB80635D28",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

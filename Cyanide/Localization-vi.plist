@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Áp dụng lại</string>
+		<key>Re-apply All</key>
+		<string>Áp dụng lại tất cả</string>
+		<key>Re-apply Pending</key>
+		<string>Đang chờ áp dụng lại</string>
+		<key>RE-APPLY PENDING</key>
+		<string>ĐANG CHỜ ÁP DỤNG LẠI</string>
+		<key>Active; will be applied again</key>
+		<string>Đang hoạt động; sẽ được áp dụng lại</string>
+		<key>Active</key>
+		<string>Đang hoạt động</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Đã hoạt động nên Xác nhận không thay đổi chúng. Để áp dụng lại cả những mục này, chạm Áp dụng lại tất cả trong Gói.</string>
 		<key>Crash logs and app caches</key>
 		<string>Nhật ký sự cố và bộ nhớ đệm ứng dụng</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Việc lưu dừng lại khi respring hoặc khởi động lại và bắt đ�
 		<string>Lưu bố cục hiện tại</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Nhiều ứng dụng gần đây hơn làm biểu tượng nhỏ lại khi Dock đầy. Các chỗ mới sẽ được lấp đầy khi bạn mở ứng dụng.</string>
+		<key>Home Screen</key>
+		<string>Màn hình chính</string>
+		<key>Open folders</key>
+		<string>Thư mục đang mở</string>
+		<key>App Library</key>
+		<string>Thư viện ứng dụng</string>
+		<key>Distance from bottom</key>
+		<string>Khoảng cách từ cạnh dưới</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Chọn nơi biểu tượng có hình tròn. Các biểu tượng nhỏ trên thư mục đóng và trong các nhóm của Thư viện ứng dụng giữ hình dạng thường.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Khoảng cách lớn hơn đưa Dock lên cao, xa cạnh dưới và các góc bo tròn của màn hình.</string>
 		<key>Recent apps</key>
 		<string>Ứng dụng gần đây</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Việc lưu dừng lại khi respring hoặc khởi động lại và bắt đ�
 		<string>ĐÃ TẮT</string>
 		<key>Discard</key>
 		<string>Hủy bỏ</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Hủy mọi thay đổi kích hoạt và hủy kích hoạt đang chờ.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Các tweak đang hoạt động vẫn bật. Tweak đang chờ kích hoạt sẽ bị tắt và các lần hủy kích hoạt đã lên kế hoạch sẽ bị bỏ.</string>
 		<key>Discard Changes</key>
 		<string>Hủy thay đổi</string>
 		<key>Discard Changes?</key>

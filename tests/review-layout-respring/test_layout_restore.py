@@ -27,7 +27,7 @@ assert restore_marker(False, False, True) == (False, False)
 
 assert "bool home_layout_restore_in_session(void);" in HEADER
 assert "return home_layout_apply_in_session(0.0, 0.0, 0.0, 0.0," in LAYOUT
-assert "0.0, 0.0, 1.0, 1.0);" in LAYOUT
+assert "0.0, 0.0, 1.0, 1.0, 0.0, 0.0);" in LAYOUT
 assert "BOOL restoreLayoutExtras = !layoutExtrasEnabled" in SETTINGS
 assert "settings_tweak_is_applied(kSettingsLayoutExtrasEnabled)" in SETTINGS
 assert "settings_mark_tweak_applied(kSettingsLayoutExtrasEnabled, NO);" in SETTINGS

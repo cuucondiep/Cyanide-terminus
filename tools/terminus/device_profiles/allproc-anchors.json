@@ -616,6 +616,10 @@
       "allproc": "0xfffffff00b7cc580",
       "source": "iPad15,3 24A446 kernelcache sha256 f1971acfcb42cd6d63f267484611b441b3b62ac46c4cab9d6ea9e56d6eb1ab36: XPF kernelSymbol.allproc on exact iPad15,3 24A446 kernelcache (sha256 f1971acfcb42cd6d63f267484611b441b3b62ac46c4cab9d6ea9e56d6eb1ab36) (candidate, unverified on hardware)"
     },
+    "ipad15,3-24A5390f": {
+      "allproc": "0xfffffff00b7a0740",
+      "source": "iPad15,3 24A5390f kernelcache sha256 3d209bfbf0311271947287820e1b8b34077e2bf32531f15b0d37f4645a5cc86b: imported from Ping-2o/ios-offsets-db profiles/terminus/device_profiles/ipad15,3-24a5390f.json (extra_db_offsets.allproc); kernel R/W self-test passed on hardware"
+    },
     "ipad15,3-24B115": {
       "allproc": "0xfffffff00b80c640",
       "source": "iPad15,3 24B115 kernelcache sha256 cabc4affe87865a99ce1aa0e96724b3eaef6753c1af222cfd3cd4ccb623586f6: XPF kernelSymbol.allproc on exact iPad15,3 24B115 kernelcache (sha256 cabc4affe87865a99ce1aa0e96724b3eaef6753c1af222cfd3cd4ccb623586f6) (candidate, unverified on hardware)"

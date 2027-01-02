@@ -34,5 +34,8 @@
     "ipsw_sha256": "30057383cc9e5ecb938ac428cb30c1c683367fefbe73295f219637e4093d507c",
     "ipsw_url": "https://updates.cdn-apple.com/2026FallFCS/3637cf5d-bda3-421c-b82c-d4205c71f78d/iPhone12,8_27.0.1_24A446_Restore.ipsw",
     "version": "27.0.1"
-  }
+  },
+  "kernel_uuid": "B34FA6EE-3862-30B8-BFEB-0E0C25B9D326",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

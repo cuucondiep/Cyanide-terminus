@@ -9,7 +9,10 @@ listed in Terminus PR #66 (iPad14,5/24A446, iPad16,1/24B156 and iPad17,1/
 24B156) are imported too; other iPads and iOS 27.3 are left out.
 
 usage: import_offsets_db.py <path to ios-offsets-db checkout> [--dry-run]
-Then run gen_kernel_manifest.py to refresh the identity manifest.
+Then run import_kernel_identity.py <path> to attach the inner kernel UUID and
+kern.version tokens, import_kernel_identity_catalog.py <path> to index every
+public in-range build, and gen_kernel_manifest.py to refresh the identity
+manifest and kernelcache lookup table.
 """
 import json, pathlib, re, sys
 

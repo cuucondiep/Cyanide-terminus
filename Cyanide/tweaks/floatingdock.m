@@ -12,6 +12,7 @@
 #import "../LogTextView.h"
 
 #import <UIKit/UIKit.h>
+#import <math.h>
 #import <stdio.h>
 #import <stdlib.h>
 #import <sys/sysctl.h>
@@ -772,6 +773,35 @@ bool floatingdock_apply_in_session(void)
     return true;
 }
 
+// SpringBoard makes it once, with the iPad's fixed distance, and sizes the Dock
+// and the home screen above it from this.
+static bool floatingdock_set_margin(uint64_t controller, double points)
+{
+    uint64_t dock = floatingdock_view_controller(controller);
+    if (!r_is_objc_ptr(dock) || !r_responds(dock, "setRequestedVerticalMargin:") ||
+        !r_responds(dock, "requestedVerticalMargin")) return false;
+    double now = 0;
+    bool known = r_msg2_main_struct_ret(dock, "requestedVerticalMargin", &now, sizeof(now),
+                                        NULL, 0, NULL, 0, NULL, 0, NULL, 0);
+    if (known && fabs(now - points) < 0.01) return true;
+    r_msg2_main_raw(dock, "setRequestedVerticalMargin:", &points, sizeof(points), NULL, 0, NULL, 0, NULL, 0);
+    bool ok = r_last_main_ok();
+    printf("[FLOATING-DOCK] distance from the bottom %.1f -> %.1f result=%d\n", now, points, ok);
+    return ok;
+}
+
+bool floatingdock_set_distance_in_session(long points)
+{
+    if (!gFloatingDockApplied) return false;
+    if (points < FLOATING_DOCK_DISTANCE_MIN || points > FLOATING_DOCK_DISTANCE_MAX) points = FLOATING_DOCK_DISTANCE_DEFAULT;
+    if (!floatingdock_set_margin(gFloatingDockControllerHint, points)) {
+        log_user("[FLOATING-DOCK] The iPad Dock's distance from the bottom could not be changed on this iOS build.\n");
+        return false;
+    }
+    (void)floatingdock_relayout_in_session();
+    return true;
+}
+
 bool floatingdock_relayout_in_session(void)
 {
     if (!gFloatingDockApplied || !r_is_objc_ptr(gFloatingDockControllerHint)) return false;
@@ -872,6 +902,8 @@ bool floatingdock_stop_in_session(void)
     }
 
     uint64_t reusableControllerHint = gFloatingDockControllerHint;
+    // It is kept and may be used again.
+    (void)floatingdock_set_margin(reusableControllerHint, FLOATING_DOCK_DISTANCE_MIN);
     bool contextRestored = false;
     if (r_is_objc_ptr(gFloatingDockSceneContext) &&
         r_responds(gFloatingDockSceneContext, "setFloatingDockController:")) {

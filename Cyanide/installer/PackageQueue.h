@@ -71,6 +71,9 @@ typedef NS_ENUM(NSInteger, PackageQueueIntent) {
 // Queues an enabled toggle tweak that waits to be applied again explicitly,
 // so "Apply Installer changes right away" applies it by itself.
 - (void)applyPackageNow:(Package *)package;
+// Switches a tweak off, whether or not it waits in the queue: with a run if it is
+// active, right away if it isn't.
+- (void)deactivatePackage:(Package *)package;
 
 // Enabling keys of the queued packages when every one of them is a plain
 // toggle tweak (what "Apply Installer changes right away" handles); nil

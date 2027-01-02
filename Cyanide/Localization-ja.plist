@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>再適用</string>
+		<key>Re-apply All</key>
+		<string>すべて再適用</string>
+		<key>Re-apply Pending</key>
+		<string>再適用待ち</string>
+		<key>RE-APPLY PENDING</key>
+		<string>再適用待ち</string>
+		<key>Active; will be applied again</key>
+		<string>有効（再適用されます）</string>
+		<key>Active</key>
+		<string>有効</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>すでに有効なため、確認しても変わりません。これらも再適用するには、パッケージで「すべて再適用」をタップしてください。</string>
 		<key>Crash logs and app caches</key>
 		<string>クラッシュログとアプリのキャッシュ</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ respringや再起動の後にアイコンが動いていたら、ほかのもの
 		<string>現在の配置を保存</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>最近使ったアプリを増やすと、Dockがいっぱいのときにアイコンが小さくなります。新しい枠はアプリを開くと埋まります。</string>
+		<key>Home Screen</key>
+		<string>ホーム画面</string>
+		<key>Open folders</key>
+		<string>開いたフォルダ</string>
+		<key>App Library</key>
+		<string>アプリライブラリ</string>
+		<key>Distance from bottom</key>
+		<string>下端からの距離</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>アイコンを丸くする場所を選べます。閉じたフォルダやアプリライブラリのグループ内の小さなアイコンは通常の形のままです。</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>距離を大きくすると、Dockが上に移動し、画面下端とその丸い角から離れます。</string>
 		<key>Recent apps</key>
 		<string>最近使ったアプリ</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ respringや再起動の後にアイコンが動いていたら、ほかのもの
 		<string>無効</string>
 		<key>Discard</key>
 		<string>破棄</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>保留中の有効化と無効化をすべて破棄します。</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>有効なTweakはオンのままです。有効化待ちのTweakはオフになり、予定した無効化は取り消されます。</string>
 		<key>Discard Changes</key>
 		<string>変更を破棄</string>
 		<key>Discard Changes?</key>

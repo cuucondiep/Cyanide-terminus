@@ -30,5 +30,8 @@
   ],
   "remotecall": "KRWDuoRemoteCallTarget24A446H13Phone13_3 (shared with iPhone13,2; PID-hash-only)",
   "runtime_validated": false,
-  "kernel_sha256": "76e0da7892f11a1ff7265cf217306c1211434682a2f398f6bfd7a042d7611fd4"
+  "kernel_sha256": "76e0da7892f11a1ff7265cf217306c1211434682a2f398f6bfd7a042d7611fd4",
+  "kernel_uuid": "1304F404-443F-33AD-BB74-B879473311A2",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

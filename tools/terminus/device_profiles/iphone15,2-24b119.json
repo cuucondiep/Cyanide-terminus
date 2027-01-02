@@ -64,5 +64,8 @@
   "schema": 1,
   "status": "community-submitted; author reports kernel R/W on a physical iPhone 14 Pro (Terminus PR #37); not run with Cyanide. RemoteCall target added from the exact kernelcache; not hardware-tested.",
   "templates_validated": true,
-  "remotecall": "KRWDuoRemoteCallTarget24B119A16Pro"
+  "remotecall": "KRWDuoRemoteCallTarget24B119A16Pro",
+  "kernel_uuid": "BF54DCA7-2727-3158-BA26-0AADDD2788DE",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

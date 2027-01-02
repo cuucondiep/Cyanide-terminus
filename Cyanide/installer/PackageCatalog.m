@@ -96,6 +96,8 @@ static NSString *catalog_ios27_reason(Package *pkg)
             NSString *unsupportedReason = repotweaks_unsupported_reason(tweak) ?:
                 ios27_unavailable_key(kSettingsRepoTweaksEnabled) ?:
                 ios27_unavailable_key(pkg.repoNativeEnabledKey ?: kSettingsQuickLoaderEnabled);
+            if (!unsupportedReason && [pkg.repoNativeEnabledKey isEqualToString:kSettingsPowercuffEnabled])
+                unsupportedReason = @"Powercuff is a manual tool now: you find it in Settings.";
             if (unsupportedReason.length > 0) {
                 pkg.installDisabledReason = unsupportedReason;
                 pkg.unstableWarning = unsupportedReason;
@@ -122,9 +124,10 @@ static const NSInteger kSecSBC              = SectionSBC;
 static const NSInteger kSecStatBar          = SectionStatBar;
 static const NSInteger kSecNSBar            = SectionNSBar;
 static const NSInteger kSecNiceBarLite      = SectionNiceBarLite;
-static const NSInteger kSecPowercuff        = SectionPowercuff;
 static const NSInteger kSecDragCoefficient  = SectionDragCoefficient;
 static const NSInteger kSecPageDots         = SectionPageDots;
+static const NSInteger kSecDockBackground   = SectionDockBackground;
+static const NSInteger kSecIconLayoutBackup = SectionIconLayoutBackup;
 static const NSInteger kSecLayoutExtras     = SectionLayoutExtras;
 static const NSInteger kSecSnowBoardLite    = SectionSnowBoardLite;
 static const NSInteger kSecLiveWP           = SectionLiveWP;
@@ -138,7 +141,10 @@ static const NSInteger kSecSwitcherAutoClose = SectionSwitcherAutoClose;
 static const NSInteger kSecCarrierAlias     = SectionCarrierAlias;
 static const NSInteger kSecCylinder         = SectionCylinder;
 static const NSInteger kSecCircleIcons      = SectionCircleIcons;
+static const NSInteger kSecForce120         = SectionForce120;
+static const NSInteger kSecClearBackgrounds = SectionClearBackgrounds;
 static const NSInteger kSecFloatingDock     = SectionFloatingDock;
+static const NSInteger kSecFoldFX           = SectionFoldFX;
 
 + (NSArray<Package *> *)allPackages
 {
@@ -217,26 +223,13 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
                                           isNew:NO];
         sbc.settingsSection = kSecSBC;
 
-        Package *powercuff = [[Package alloc] initWithIdentifier:@"com.cyanide.powercuff"
-                                           name:@"Powercuff"
-                               shortDescription:@"Underclock the CPU/GPU thermal pressure"
-                                longDescription:@"Drives thermalmonitord with synthetic thermal pressure to underclock the CPU and GPU. Useful for cooling-sensitive workloads or extending runtime under load. Effects persist until reboot.\n\nNominal is the daily-use default. Light, Moderate, and Heavy intentionally underclock the CPU more, so lag and slower app launches mean it is working as intended. Those levels can be too slow for comfortable day-to-day use, especially on older devices.\n\nPick a level in the Settings tab."
-                                        version:version
-                                         author:@"rpetrich"
-                                       category:@"System"
-                                     symbolName:@"bolt.slash.fill"
-                                           kind:PackageInstallKindToggle
-                                     enabledKey:kSettingsPowercuffEnabled
-                                          isNew:NO];
-        powercuff.settingsSection = kSecPowercuff;
-
         // Manual tool (DirectTool), like OTA Updates: nothing to install or
-        // keep applied. The CarPlay process starts for every connection, so
-        // the lift is a one-time action per connection.
+        // keep applied. The CarPlay process only exists once a car connected, so
+        // the lift is a one-time action at that moment.
         Package *carPlayWithoutSiri = [[Package alloc] initWithIdentifier:@"com.cyanide.carplay-without-siri"
                                            name:@"CarPlay without Siri"
                                shortDescription:@"Use CarPlay while Siri is turned off"
-                                longDescription:@"Since iOS 18, CarPlay shows \"CarPlay Not Available — To use CarPlay, enable Siri\" while Siri is off. That screen is drawn by the iPhone itself; this lifts it, and Siri stays off.\n\nThis is a manual tool, not a queued package. CarPlay restarts with every connection, so the lift is done once per connection, while the car is connected: tap Lift CarPlay Lock-out under Open Controls, use the \"CarPlay\" Control Center button, the \"CarPlay without Siri\" Shortcuts action (e.g. in a \"When CarPlay connects\" automation, set to run immediately), or a cyanide://carplay link. It needs kernel access from an earlier Run; without a car connected it does nothing.\n\nThe car's voice button does nothing while Siri is off. Not tested in many cars yet: if it doesn't work, send the Log right after applying."
+                                longDescription:@"Since iOS 18, CarPlay shows \"CarPlay Not Available — To use CarPlay, enable Siri\" while Siri is off. That screen is drawn by the iPhone itself; this lifts it, and Siri stays off.\n\nThis is a manual tool, not a queued package. Do it while the car is connected: tap Lift CarPlay Lock-out under Open Controls, use the \"CarPlay\" Control Center button, the \"CarPlay without Siri\" Shortcuts action (e.g. in a \"When CarPlay connects\" automation, set to run immediately), or a cyanide://carplay link. It needs kernel access from an earlier Run; without a car connected it does nothing.\n\nCarPlay is then kept running after you disconnect, so the next connections should work too, until the device restarts. This part is new and not tested in a car yet. If the message comes back, do it again.\n\nThe car's voice button does nothing while Siri is off. Not tested in many cars yet: if it doesn't work, send the Log right after applying."
                                         version:version
                                          author:@"kolbicz"
                                        category:@"System"
@@ -260,7 +253,6 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
         axon.unstableWarning = @"Experimental: work-in-progress. Expect SpringBoard crashes, dropped notifications, layout glitches, and breakage between Cyanide builds. Don't rely on it for anything important.";
 
 #if CYANIDE_EXPERIMENTAL_TWEAKS_AVAILABLE
-
 
 
         Package *stageStrip = [[Package alloc] initWithIdentifier:@"com.cyanide.stagestrip"
@@ -368,7 +360,7 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
         Package *floatingDock = [[Package alloc] initWithIdentifier:@"com.cyanide.floatingdock"
                                            name:@"iPad Dock"
                                shortDescription:@"iPad-style Dock with App Library"
-                                longDescription:@"Turns the Dock into SpringBoard's own iPad-style Dock, including the App Library button, for the current SpringBoard session.\n\nIn its options you can choose how many recent apps it shows, from 1 to 8, and turn off the recent apps or the App Library button.\n\nWrites no system files. Turning it off brings the stock Dock back; so does a respring. Works together with Disable App Library: the App Library is then only in the Dock.\n\nPorted from hxhlb/cyanide."
+                                longDescription:@"Turns the Dock into SpringBoard's own iPad-style Dock, including the App Library button, for the current SpringBoard session.\n\nIn its options you can choose how many recent apps it shows, from 1 to 8, turn off the recent apps or the App Library button, and set how far the Dock is from the bottom of the screen.\n\nWrites no system files. Turning it off brings the stock Dock back; so does a respring. Works together with Disable App Library: the App Library is then only in the Dock.\n\nPorted from hxhlb/cyanide."
                                         version:version
                                          author:@"Banana"
                                        category:@"SpringBoard"
@@ -421,7 +413,7 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
         Package *cylinder = [[Package alloc] initWithIdentifier:@"com.cyanide.cylinder"
                                            name:@"Cylinder"
                                shortDescription:@"3D effects when you swipe between pages"
-                                longDescription:@"The home screen's pages turn, bend or fly apart as you swipe, and follow your finger both ways. All 62 of Cylinder's effects are here, from Cube to Rubik's Cube, Vortex and Hyperspace, and nine more. See each one before you apply it, or combine several.\n\nThe effect is worked out once for your own icons and then played by SpringBoard itself, so it uses nothing while the home screen is still. New icons and pages get it too.\n\nKeep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run.\n\nThe effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by the authors named in the list. Playing them from the scroll position is ossieandco's idea (lara-f2)."
+                                longDescription:@"The home screen's pages turn, bend or fly apart as you swipe, and follow your finger both ways. All 62 of Cylinder's effects are here, from Cube to Rubik's Cube, Vortex and Hyperspace, and nine more. See each one before you apply it, or combine several.\n\nThe effect is worked out once for your own icons and then played by SpringBoard itself, so it uses nothing while the home screen is still. New icons and pages get it too.\n\nKeep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run.\n\nThe effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by the authors named in the list. Baking the effects and playing them inside SpringBoard is adapted from ossieandco's Cylinder Live (lara-f2), who also made the effects work on both screens of the iPhone Duo."
                                         version:@"1.0"
                                          author:@"vishalvinjapuri"
                                        category:@"SpringBoard"
@@ -433,8 +425,8 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
 
         Package *circleIcons = [[Package alloc] initWithIdentifier:@"com.cyanide.circleicons"
                                            name:@"Circle Icons"
-                               shortDescription:@"Round icons on the home screen and in the Dock"
-                                longDescription:@"Makes the app and folder icons on your home screen pages and in the Dock round, or just rounder than usual: choose how much in the tweak's settings. Works with SnowBoard Lite themes and Cylinder.\n\nIt is a single change: nothing keeps running afterwards. Icons you add or move later keep the usual shape until you run Cyanide again. Widgets, the App Library, search, icons inside open folders and suggested apps in an iPad's Dock don't change.\n\nApplied in memory: a respring undoes it until the next Cyanide run."
+                               shortDescription:@"Round icons, where you want them"
+                                longDescription:@"Makes app and folder icons round, or just rounder than usual: choose how much in the tweak's settings, and where: on the home screen, in the Dock, in open folders and in the App Library. The Dock includes the iPad Dock with its recent apps. Works with SnowBoard Lite themes and Cylinder.\n\nIt is a single change: nothing keeps running afterwards. Icons that appear later are round as well. Widgets, search and the small icons on closed folders and in App Library groups don't change.\n\nApplied in memory: a respring undoes it until the next Cyanide run."
                                         version:@"1.0"
                                          author:@"kolbicz"
                                        category:@"SpringBoard"
@@ -443,6 +435,57 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
                                      enabledKey:kSettingsCircleIconsEnabled
                                           isNew:YES];
         circleIcons.settingsSection = kSecCircleIcons;
+
+        Package *ccToggles = [[Package alloc] initWithIdentifier:@"com.cyanide.cc-toggles"
+                                           name:@"CC Toggles"
+                               shortDescription:@"Location, respring and reboot in Control Center, without opening Cyanide"
+                                longDescription:@"Three Control Center buttons that work right away. Cyanide isn't opened and can be closed: SpringBoard is set up once to do it when a button asks. Nothing runs in between.\n\n• CC Location Toggle turns Location Services on or off for all apps, like the switch in Settings.\n• CC Respring restarts SpringBoard.\n• CC Reboot restarts the device.\n\nRun Cyanide once, then hold an empty spot in Control Center, tap Add a Control and choose the buttons you want under Cyanide. Respring and reboot don't ask first. The older buttons that opened Cyanide are gone; their Shortcuts actions still work.\n\nApplied in memory: after a respring or restart, also one from these buttons, they do nothing until the next Cyanide run. Another app that knows the signals could use them too, but no app gets access to your location that way."
+                                        version:@"1.0"
+                                         author:@"kolbicz"
+                                       category:@"SpringBoard"
+                                     symbolName:@"switch.2"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsCCTogglesEnabled
+                                          isNew:YES];
+
+        Package *clearBackgrounds = [[Package alloc] initWithIdentifier:@"com.cyanide.clear-backgrounds"
+                                           name:@"Clear Backgrounds"
+                               shortDescription:@"Folders without their glass, closed and open"
+                                longDescription:@"Removes the Liquid Glass behind folders, so their apps sit directly on the wallpaper. Choose in the tweak's settings where: closed folders, open folders or both. For the Dock there is Hide Dock Background.\n\nIt is a single change: nothing keeps running and Cyanide can be closed. Folders that appear later have no background either. It doesn't turn Liquid Glass off anywhere else.\n\nApplied in memory: a respring undoes it until the next Cyanide run."
+                                        version:@"1.0"
+                                         author:@"kolbicz"
+                                       category:@"SpringBoard"
+                                     symbolName:@"folder"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsClearBackgroundsEnabled
+                                          isNew:YES];
+        clearBackgrounds.settingsSection = kSecClearBackgrounds;
+
+        Package *force120 = [[Package alloc] initWithIdentifier:@"com.cyanide.force120"
+                                           name:@"Force 120 Hz"
+                               shortDescription:@"Smooth scrolling and animations all the time, in apps and on the Home Screen"
+                                longDescription:@"iPhones with a 120 Hz screen often scroll at 80 or 60 Hz to save battery. This asks for 120 Hz whenever something moves, at any speed. When nothing moves, the screen can still slow down.\n\nChoose in the tweak's settings where: in apps (on at first) and on the Home Screen (off at first). Apps get it when they open, so close the ones that are open once.\n\nIt is a single change: nothing keeps running and Cyanide can be closed. It uses more battery; how much hasn't been measured. iOS can still choose a lower rate, for example in Low Power Mode or when the iPhone is hot.\n\nApplied in memory: a respring undoes it until the next Cyanide run. Based on work by elixss and SamZong233."
+                                        version:@"1.0"
+                                         author:@"kolbicz"
+                                       category:@"SpringBoard"
+                                     symbolName:@"speedometer"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsForce120Enabled
+                                          isNew:YES];
+        force120.settingsSection = kSecForce120;
+
+        Package *foldFX = [[Package alloc] initWithIdentifier:@"com.cyanide.plsdontcrack"
+                                           name:@"PlsDontCrack"
+                               shortDescription:@"Icons that move as you fold the iPhone Duo"
+                                longDescription:@"The icons on your home screens follow the hinge while you fold or open the phone: lift off like wings, crease like origami, slip into the fold or are dealt out like cards. Eight effects, made for folding. See each one before you apply it.\n\nThey can replace iOS's own fold effect, or be seen together with it. When the phone rests half open every icon goes back to its place.\n\nSpringBoard plays the effect itself, and only while the hinge moves. Keep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run.\n\nPlsDontCrack and its effects are by ossieandco."
+                                        version:@"1.0"
+                                         author:@"ossieandco"
+                                       category:@"SpringBoard"
+                                     symbolName:@"book"
+                                           kind:PackageInstallKindToggle
+                                     enabledKey:kSettingsFoldFXEnabled
+                                          isNew:YES];
+        foldFX.settingsSection = kSecFoldFX;
 
         Package *iconLayoutBackup = [[Package alloc] initWithIdentifier:@"com.cyanide.icon-layout-backup"
                                            name:@"Icon Layout Backup"
@@ -455,6 +498,7 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
                                            kind:PackageInstallKindToggle
                                      enabledKey:kSettingsIconLayoutBackupEnabled
                                           isNew:YES];
+        iconLayoutBackup.settingsSection = kSecIconLayoutBackup;
 
         Package *quickLoader = [[Package alloc] initWithIdentifier:@"com.cyanide.quickloader"
                                            name:@"QuickLoader"
@@ -508,7 +552,6 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
             niceBarLite,
             sbc,
             layoutExtras,
-            powercuff,
 
             disableAppLibrary,
 
@@ -524,6 +567,23 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
                                      enabledKey:kSettingsDSDisableTodayView
                                           isNew:YES],
 
+            ({
+                Package *spotlight = [[Package alloc] initWithIdentifier:@"com.cyanide.no-spotlight-return"
+                                                                    name:@"Spotlight Dismiss"
+                                                        shortDescription:@"Go home from a search result, not back to the search"
+                                                         longDescription:@"When you open something from Spotlight and go home within a few seconds, iOS shows the search again. With this tweak you land on the Home Screen instead. What you typed stays in the search field. Turn it off to get the old behavior back; a respring also does."
+                                                                 version:version
+                                                                  author:@"kolbicz"
+                                                                category:@"SpringBoard"
+                                                              symbolName:@"magnifyingglass"
+                                                                    kind:PackageInstallKindToggle
+                                                              enabledKey:kSettingsDSNoSpotlightReturn
+                                                                   isNew:YES];
+                if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad)
+                    spotlight.installDisabledReason = @"iPads never return to Spotlight, so there is nothing to change here.";
+                spotlight;
+            }),
+
             [[Package alloc] initWithIdentifier:@"com.cyanide.disable-icon-flyin"
                                            name:@"Disable Icon Fly-In"
                                shortDescription:@"Skip the icon spring animation"
@@ -538,7 +598,7 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
 
             [[Package alloc] initWithIdentifier:@"com.lara.springboard-tools"
                                            name:@"SpringBoard Tools"
-                               shortDescription:iosMajor >= 27 ? @"Not adapted to iOS 27 yet" : @"Your dock, folder and Control Center look"
+                               shortDescription:@"Your dock, folder and Control Center look"
                                 longDescription:@"Applies the look set in Settings → Lara → SpringBoard Tools (dock, folders, Control Center, notifications, app switcher) together with the other tweaks, so it comes back with Apply Tweaks after a respring."
                                         version:version
                                          author:@"kolbicz"
@@ -560,17 +620,21 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
                                      enabledKey:kSettingsDSHideNewAppDots
                                           isNew:YES],
 
-            [[Package alloc] initWithIdentifier:@"com.cyanide.hide-dock-background"
+            ({
+                Package *dockBackground = [[Package alloc] initWithIdentifier:@"com.cyanide.hide-dock-background"
                                            name:@"Hide Dock Background"
-                               shortDescription:@"No glass or blur behind the Dock icons"
-                                longDescription:@"Hides the bar behind the Dock icons, so they sit directly on the wallpaper. The icons and their layout stay as they are. Turn it off to bring the bar back; a respring also does."
+                               shortDescription:@"No glass behind the Dock icons, or a color of your own"
+                                longDescription:@"Hides the bar behind the Dock icons, so they sit directly on the wallpaper. Or choose a color for it in the tweak's settings, solid or see-through. The icons and their layout stay as they are. Turn it off to bring the glass back; a respring also does."
                                         version:version
                                          author:@"kolbicz"
                                        category:@"SpringBoard"
                                      symbolName:@"dock.rectangle"
                                            kind:PackageInstallKindToggle
                                      enabledKey:kSettingsDSHideDockBackground
-                                          isNew:YES],
+                                          isNew:YES];
+                dockBackground.settingsSection = kSecDockBackground;
+                dockBackground;
+            }),
 
             ({
                 Package *pageDots = [[Package alloc] initWithIdentifier:@"com.cyanide.hide-page-dots"
@@ -640,7 +704,6 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
                 drag;
             }),
 
-
             // Higher-risk/manual packages last so their warnings sit below core tweaks.
 #if CYANIDE_EXPERIMENTAL_TWEAKS_AVAILABLE
 #endif
@@ -658,7 +721,11 @@ static const NSInteger kSecFloatingDock     = SectionFloatingDock;
             carrierAlias,
             cylinder,
             circleIcons,
+            ccToggles,
+            clearBackgrounds,
+            force120,
             iconLayoutBackup,
+            foldFX,
             autoClose,
             carPlayWithoutSiri,
             quickLoader,

@@ -40,7 +40,8 @@ void home_layout_set_progress_handler(DSLayoutProgressHandler handler);
 void home_layout_prepare_device_info(void);
 
 // Convenience: applies all four if their values are meaningful. scale<=0
-// means "leave alone".
+// means "leave alone". Badges have a scale of their own (iOS 26 and later);
+// 0 gives them the scale of their icons.
 bool home_layout_apply_in_session(double extraLeft,
                                        double extraRight,
                                        double extraTop,
@@ -48,7 +49,9 @@ bool home_layout_apply_in_session(double extraLeft,
                                        double extraDockLeft,
                                        double extraDockRight,
                                        double homeScale,
-                                       double dockScale);
+                                       double dockScale,
+                                       double homeBadgeScale,
+                                       double dockBadgeScale);
 
 // Restores the live layout state owned by Layout Extras to SpringBoard's
 // native/default configuration. This does not change the user's saved slider

@@ -227,14 +227,15 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
     // Hybrid geometry pairs the legacy read sink planes with the redirect
     // write planes and link (seen on 27.0 beta kernels, e.g. 24A5355q and
     // 24A5370h). The generic one-map zero plan was verified for subtype 10/11
-    // on iPhone18,3 / 24A5370h (Revealer-team/Terminus PR #63). Subtype 5 is
-    // the same beta hybrid geometry on iPhone14,x / 24A5355q (#334); it uses
-    // that plan as a candidate until A15 testers confirm it.
+    // on iPhone18,3 / 24A5370h (Revealer-team/Terminus PR #63) and confirmed
+    // on A15 subtype 5 / 24A5355q (#334). The same plan is a candidate for the
+    // same geometry on A14 subtype 4 and A16 subtype 6 (#429, #433).
     const BOOL hybridGeometry =
         layout->readPostObjectLinkOffset != 0 &&
         layout->readSinkLowPlane == 235 &&
         layout->writeLowPlane == 93 &&
-        (hwxCPUSubtype == 5 || hwxCPUSubtype == 10 || hwxCPUSubtype == 11);
+        (hwxCPUSubtype == 4 || hwxCPUSubtype == 5 ||
+         hwxCPUSubtype == 6 || hwxCPUSubtype == 10 || hwxCPUSubtype == 11);
     const BOOL m1IPad = KRWIsIPadAir5M1();
     if (!legacyGeometry && !redirectGeometry && !hybridGeometry) {
         return KRWTargetFail(errorMessage,
@@ -295,6 +296,20 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
             zero = &kZeroH12;
             break;
         case 4:
+            if (hybridGeometry) {
+                // A14 / 24A5355q beta hybrid (#433): mirror the generic
+                // one-map zero carrier confirmed on the same geometry for
+                // subtype 5 (#334) and subtypes 10/11 (PR #63). A14 program
+                // loads can be refused with ANE error 57, so keep the H13
+                // clone fallback. Candidate pending A14 hardware confirmation.
+                configured.transientZeroWrite = YES;
+                configured.zeroMapCount = 1;
+                configured.acceptsCompletedLoad = YES;
+                configured.cloneArchitecture = "h13";
+                configured.cloneOnDirectFailure = YES;
+                zero = &kZeroGeneric;
+                break;
+            }
             if (m1IPad) {
                 configured.readCarrierKind = KRWReadCarrierNative;
                 configured.transientZeroWrite = YES;
@@ -317,6 +332,17 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
                 configured.readCarrierKind = KRWReadCarrierNative;
                 configured.cloneArchitecture = "h13";
                 read = &kReadH13;
+            } else {
+                // A14 legacy on 24B119 / 24B156 refuses direct H13 program
+                // loads with ANE code 57 ("operation not permitted", #154,
+                // #303, #374, #316, #91, #219). jinsb runs H13 on both
+                // geometries through the compiler clone for that reason.
+                // Try direct first so working legacy builds are unchanged;
+                // transport.m engages the clone (modern then legacy MPS
+                // dialect) on any loaded=0, handle=0 refusal and retries
+                // the failed model through it.
+                configured.cloneArchitecture = "h13";
+                configured.cloneOnDirectFailure = YES;
             }
             break;
         case 5:
@@ -335,6 +361,17 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
             zero = &kZeroRedirect;
             break;
         case 6:
+            if (hybridGeometry) {
+                // A16 / 24A5370h beta hybrid (#429): the generic one-map zero
+                // carrier validated on the same geometry for subtypes 10/11
+                // and confirmed on A15 subtype 5. Candidate pending A16
+                // hardware confirmation.
+                configured.transientZeroWrite = YES;
+                configured.zeroMapCount = 1;
+                configured.acceptsCompletedLoad = YES;
+                zero = &kZeroGeneric;
+                break;
+            }
             configured.transientZeroWrite = YES;
             configured.zeroMapCount = 1;
             if (redirectGeometry) {
@@ -395,6 +432,21 @@ BOOL KRWTargetConfigure(const KRWKernelLayout *layout,
                 hwxCPUSubtype,
                 redirectGeometry ? @"redirect" :
                 hybridGeometry ? @"hybrid" : @"legacy"]);
+    }
+    // iOS 27.0 beta 4 (24A5390f) rejects the two-map zero_h18 carrier at
+    // program load (ANE code 6, 0x10004) across devices, not only iPad17,3
+    // (PR #357 iPad17,3; issue #371 iPhone14,6; issue #409 iPhone17,1).
+    // Switch any remaining two-map zero plan on this exact build to the
+    // generic one-map zero carrier and accept completed loads.
+    if (configured.zeroMapCount == 2) {
+        char osBuild[32] = {0};
+        size_t osBuildSize = sizeof(osBuild);
+        if (sysctlbyname("kern.osversion", osBuild, &osBuildSize, NULL, 0) == 0 &&
+            strcmp(osBuild, "24A5390f") == 0) {
+            configured.zeroMapCount = 1;
+            configured.acceptsCompletedLoad = YES;
+            zero = &kZeroGeneric;
+        }
     }
     // Legacy subtype 5 keeps the two-map zero carrier but saves the exact
     // caller procedure at plane 165. Other two-map callers use plane 163.

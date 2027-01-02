@@ -35,5 +35,8 @@
   ],
   "remotecall": "KRWDuoRemoteCallTarget24A446H17Phone17_1 (shared with iPhone17,1)",
   "runtime_validated": false,
-  "kernel_sha256": "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95"
+  "kernel_sha256": "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95",
+  "kernel_uuid": "E575AB61-4149-373F-8E0E-A7AD26E41C12",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

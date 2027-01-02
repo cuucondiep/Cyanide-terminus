@@ -46,7 +46,7 @@ static bool ds_use_applib_a13_fastpath(void)
 // Numbers are hex strings: signed IMPs don't fit a plist integer.
 static NSString *const kDSJournalKey = @"CyanideSpringBoardUndo";
 static NSString *const kDSTweakNames[DSTweakCount] = {
-    @"applib", @"flyin", @"dots", @"wake", @"backlight", @"doubletap", @"drag", @"dockbg", @"pagedots", @"todayview",
+    @"applib", @"flyin", @"dots", @"wake", @"backlight", @"doubletap", @"drag", @"dockbg", @"pagedots", @"todayview", @"spotlight",
 };
 static int g_ds_journal_tweak = -1;
 
@@ -1305,8 +1305,13 @@ static bool ds_set_dock_background_hidden(bool hidden)
     if (!hidden) {
         // The undo has put iOS's own methods back by now. This gives the view
         // the dock has, the plain one below included, its glass.
+        // A view that has had a color never draws glass again, even with the
+        // color cleared: that one makes way for a new view first.
+        bool ok = true;
+        if (r_msg2_main(view, "backgroundColor", 0, 0, 0, 0)) ok = ds_replace_dock_glass_view(dock, view, icons);
+        ok = ok && r_last_main_ok();
         r_msg2_main(dock, "_applyGlass", 0, 0, 0, 0);
-        bool ok = r_last_main_ok();
+        ok = ok && r_last_main_ok();
         ds_update_dock_view(dock);
         printf("[DST:DOCK] glass put back=%d\n", ok);
         return ok;
@@ -1330,6 +1335,47 @@ bool springboard_tweak_hide_dock_background_in_session(void)
     // Before the change, so an interrupted one can still be undone.
     ds_journal_record(@"x", 1, 0, 0, 0, 0, 0);
     return ds_set_dock_background_hidden(true);
+}
+
+static bool ds_color_view(uint64_t view, uint64_t color)
+{
+    if (!r_is_objc_ptr(view)) return false;
+    r_msg2_main(view, "setBackgroundColor:", color, 0, 0, 0);
+    return r_last_main_ok();
+}
+
+bool springboard_tweak_color_dock_in_session(const double *rgba)
+{
+    uint64_t color = 0;
+    if (rgba) {
+        color = r_msg2_main_raw(r_class("UIColor"), "colorWithRed:green:blue:alpha:", &rgba[0], sizeof(double),
+                                &rgba[1], sizeof(double), &rgba[2], sizeof(double), &rgba[3], sizeof(double));
+        if (!r_is_objc_ptr(color)) return false;
+    }
+    // The plain view that took the glass view's place. The dock rounds it.
+    uint64_t dock = ds_dock_view();
+    if (dock) {
+        bool ok = !rgba || r_responds_main(dock, "_applyGlass");    // older: the background is hidden
+        ok = ok && ds_color_view(r_msg2_main(dock, "backgroundView", 0, 0, 0, 0), color);
+        printf("[DST:DOCK] color=%d result=%d\n", rgba != NULL, ok);
+        return ok;
+    }
+    // iPad Dock and the Duo: the view that took the platter's place.
+    uint64_t docks[4];
+    int count = ds_floating_docks(docks, 4);
+    bool ok = count > 0;
+    for (int i = 0; i < count; i++) {
+        uint64_t host = ds_dock_kept(docks[i], "cyanideDockHost");
+        double radius = 0;
+        if (rgba && r_responds_main(docks[i], "currentDockContinuousCornerRadius") &&
+            r_msg2_main_struct_ret(docks[i], "currentDockContinuousCornerRadius", &radius, sizeof(radius),
+                                   NULL, 0, NULL, 0, NULL, 0, NULL, 0) &&
+            radius > 0 && radius < 200 && r_responds_main(host, "_setContinuousCornerRadius:"))
+            r_msg2_main_raw(host, "_setContinuousCornerRadius:", &radius, sizeof(radius), NULL, 0, NULL, 0, NULL, 0);
+        ok = ds_color_view(host, color) && ok;
+        printf("[DST:DOCK] floating 0x%llx color=%d radius=%.1f result=%d\n", docks[i], rgba != NULL, radius, ok);
+    }
+    return ok;
 }
 
 // An empty mask: nothing in the view is drawn, but it still gets touches.
@@ -1515,12 +1561,68 @@ static bool ds_set_today_view_hidden(bool hidden)
     return r_last_main_ok() && now == hidden;
 }
 
+static void ds_update_dot_count(void)
+{
+    uint64_t rootView = ds_root_folder_view();
+    if (rootView && r_responds_main(rootView, "_updatePageControlNumberOfPages"))
+        r_msg2_main(rootView, "_updatePageControlNumberOfPages", 0, 0, 0, 0);
+}
+
+// The Today View has no dot, so SpringBoard takes it off the page count for the
+// dots -- also when its page is hidden and not in that count anymore. Then there
+// is a dot too few, and the current one is a page off.
+static void ds_fix_dots_without_today_view(void)
+{
+    if (!ds_force_method_zero("SBRootFolderView", "_countOfLeadingCustomViewsThatShouldNotBeIndicatedInPageControl"))
+        printf("[DST:TODAY] the page dots can't be corrected on this iOS version\n");
+    ds_update_dot_count();
+}
+
 bool springboard_tweak_disable_today_view_in_session(void)
 {
     springboard_journal_begin(DSTweakTodayView);
     // Before the change, so an interrupted one can still be undone.
     ds_journal_record(@"x", 1, 0, 0, 0, 0, 0);
-    return ds_set_today_view_hidden(true);
+    if (!ds_set_today_view_hidden(true)) return false;
+    ds_fix_dots_without_today_view();
+    return true;
+}
+
+// iOS brings the search back when you leave an app within 8 seconds of opening it
+// from there. SBHomeScreenReturnToSpotlightPolicy compares the time that passed
+// with this limit, so below zero it is always too late. Undone from the journal.
+bool springboard_tweak_no_spotlight_return_in_session(void)
+{
+    springboard_journal_begin(DSTweakSpotlightReturn);
+    uint64_t app = r_msg2_main(r_class("UIApplication"), "sharedApplication", 0, 0, 0, 0);
+    uint64_t set = r_is_objc_ptr(app) && r_responds_main(app, "connectedScenes")
+        ? r_msg2_main_retained(app, "connectedScenes") : 0;
+    uint64_t all = set ? r_msg2_main_retained(set, "allObjects") : 0;
+    uint64_t scenes[16], seen[16];
+    int n = all ? r_array_items_of_class(all, 0, scenes, 16) : 0, homes = 0, found = 0, done = 0;
+    // iPhone Duo has a home screen for each of its displays.
+    for (int i = 0; i < n; i++) {
+        uint64_t ctrl = r_responds_main(scenes[i], "homeScreenController")
+            ? r_msg2_main(scenes[i], "homeScreenController", 0, 0, 0, 0) : 0;
+        uint64_t home = r_is_objc_ptr(ctrl) && r_responds_main(ctrl, "homeScreenViewController")
+            ? r_msg2_main(ctrl, "homeScreenViewController", 0, 0, 0, 0) : 0;
+        if (!r_is_objc_ptr(home)) continue;
+        homes++;
+        // Its getter is a direct method: no selector, so only the ivar reaches it.
+        uint64_t policy = r_ivar_value(home, "_returnToSpotlightPolicy");
+        bool known = false;
+        for (int j = 0; j < found; j++) known = known || seen[j] == policy;
+        if (!r_is_objc_ptr(policy) || known) continue;
+        seen[found++] = policy;
+        if (ds_poke_double_ivar(policy, ds_object_class(policy), "_reactivationWindowDuration", -1.0)) done++;
+    }
+    bool reached = n > 0 && r_last_main_ok();
+    r_release(all);
+    r_release(set);
+    printf("[DST:SPOTLIGHT] scenes=%d home screens=%d policies=%d changed=%d\n", n, homes, found, done);
+    if (reached && found == 0)
+        log_user("[SPOTLIGHT] This device or iOS version doesn't return to Spotlight in a way Cyanide can change. Nothing was changed.\n");
+    return found > 0 && done == found;
 }
 
 bool springboard_tweak_hide_new_app_dots_in_session(void)
@@ -2863,6 +2965,7 @@ bool springboard_tweak_undo_in_session(DSTweak tweak)
         if (restored > 0) ds_release_page_slider();
     } else if (tweak == DSTweakTodayView && entries.count) {
         if (!ds_set_today_view_hidden(false)) return false;
+        ds_update_dot_count();
     } else if (tweak == DSTweakAppLibrary && restored > 0) {
         uint64_t clsIC = r_class("SBIconController");
         uint64_t ctrl = r_is_objc_ptr(clsIC) ? r_msg2(clsIC, "sharedInstance", 0, 0, 0, 0) : 0;

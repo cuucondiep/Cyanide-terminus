@@ -33,5 +33,8 @@
   "firmware": {
     "ipsw_sha256": "cac2ee4248bf36e8a14afc39ac6594f2950e4e578b85901c7a97bd4eaad21052",
     "ipsw_url": "https://updates.cdn-apple.com/2026FallFCS/0748752a-4554-47fe-b07e-36b5702830b8/iPhone14,4_27.0.1_24A446_Restore.ipsw"
-  }
+  },
+  "kernel_uuid": "DC15DBFE-CEAA-3968-BF5F-C5B5C3587577",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

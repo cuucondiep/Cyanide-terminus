@@ -21,11 +21,21 @@
 // Whether there is a saved layout to restore.
 bool iconlayout_has_backup_in_session(void);
 
-// Puts the saved layout back or, with `undo`, the one from before the last
-// restore. SpringBoard builds the home screen anew for it: the grid has to be
+// Next to SpringBoard's own IconState.plist.
+#define ICONLAYOUT_SAVED "/var/mobile/Library/SpringBoard/CyanideIconLayout.plist"
+#define ICONLAYOUT_BEFORE_RESTORE "/var/mobile/Library/SpringBoard/CyanideIconLayoutBeforeRestore.plist"
+#define ICONLAYOUT_IMPORTED "/var/mobile/Library/SpringBoard/CyanideIconLayoutImported.plist"
+
+typedef enum {
+    IconLayoutSaved = 0,
+    IconLayoutBeforeRestore,
+    IconLayoutImported,
+} IconLayoutFile;
+
+// Puts one of these layouts back. SpringBoard builds the home screen anew for it: the grid has to be
 // set before, and everything else that changes the home screen comes after.
 // On false nothing has moved, or the log says what happened.
-bool iconlayout_restore_in_session(bool undo);
+bool iconlayout_restore_in_session(IconLayoutFile file);
 
 // Saves the layout as it is now and, from here on, whenever an app opens or
 // the device locks.

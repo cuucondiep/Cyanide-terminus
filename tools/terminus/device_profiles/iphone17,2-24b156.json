@@ -35,5 +35,8 @@
       "note": "new carrier uploaded by the fork; header valid (0xbeefface, subtype 9)",
       "sha256": "9c04e4cff00cd8635cbf1cb25544193eb613a52d53461d7d3206fe166ff65cfe"
     }
-  ]
+  ],
+  "kernel_uuid": "4C2069A5-E22A-33C3-864A-57944A54B394",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

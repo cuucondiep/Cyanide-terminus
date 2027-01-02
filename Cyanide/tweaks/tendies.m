@@ -13,6 +13,7 @@
 //
 
 #import "tendies.h"
+#import "font_overwrite.h"
 #import "ota_disabler.h"
 #import "../LogTextView.h"
 #import "../SBLArchiveExtractor.h"
@@ -245,7 +246,8 @@ static void td_randomize_id(NSString *descriptor)
 // again right away. Same kill as the Process Viewer (KRW identity checks).
 static BOOL td_restart_posterboard(void)
 {
-    // iOS 27: ending another process isn't available there yet.
+    // iOS 27: only from inside SpringBoard, which the user starts
+    // (tendies_restart_posterboard_in_session).
     if (file_access_applies()) return NO;
     static procmgr_entry_t entries[2048];
     int n = procmgr_list(entries, 2048);
@@ -260,6 +262,21 @@ static BOOL td_restart_posterboard(void)
     }
     // Not running is fine too: it reads the new descriptors when it starts.
     return killed || !found;
+}
+
+static NSString *td_restart_hint(void)
+{
+    return file_access_applies()
+        ? @"The gallery changes after PosterBoard restarts. A respring isn't enough: tap Restart PosterBoard, or restart your device."
+        : @"PosterBoard couldn't be restarted; restart the device to see the new wallpapers";
+}
+
+BOOL tendies_restart_posterboard_in_session(void)
+{
+    int failed = fontow_end_processes(^BOOL(NSString *name) { return [name isEqualToString:@"PosterBoard"]; });
+    log_user(failed == 0 ? "[OK] Tendies: PosterBoard restarted\n"
+                         : "[WARN] Tendies: PosterBoard couldn't be restarted. Restart the device instead.\n");
+    return failed == 0;
 }
 
 #pragma mark - Install / remove
@@ -354,7 +371,7 @@ BOOL tendies_install(NSArray<NSURL *> *files, NSUInteger *added, NSString **mess
     if (added) *added = total;
 
     if (total > 0 && !td_restart_posterboard()) {
-        [problems addObject:@"PosterBoard couldn't be restarted; restart the device to see the new wallpapers"];
+        [problems addObject:td_restart_hint()];
     }
     for (NSString *p in problems) log_user("[TENDIES] %s\n", p.UTF8String);
     if (total == 0) {
@@ -408,7 +425,7 @@ BOOL tendies_remove(NSArray<NSString *> *paths, NSString **message)
     }
     td_set_added(keep);
     if (removed > 0 && !td_restart_posterboard())
-        *message = @"Restart the device for the gallery to update.";
+        *message = file_access_applies() ? td_restart_hint() : @"Restart the device for the gallery to update.";
     log_user("[%s] Tendies: removed %lu wallpaper%s%s\n", failed ? "WARN" : "OK", (unsigned long)removed,
              removed == 1 ? "" : "s", failed ? ", some failed (see log)" : "");
     if (failed) *message = @"Some wallpapers couldn't be removed. See the [TENDIES] lines in the log.";

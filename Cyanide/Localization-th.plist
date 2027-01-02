@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>ใช้อีกครั้ง</string>
+		<key>Re-apply All</key>
+		<string>ใช้ทั้งหมดอีกครั้ง</string>
+		<key>Re-apply Pending</key>
+		<string>รอใช้อีกครั้ง</string>
+		<key>RE-APPLY PENDING</key>
+		<string>รอใช้อีกครั้ง</string>
+		<key>Active; will be applied again</key>
+		<string>ใช้งานอยู่ จะถูกใช้อีกครั้ง</string>
+		<key>Active</key>
+		<string>ใช้งานอยู่</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>ใช้งานอยู่แล้ว การยืนยันจึงไม่เปลี่ยนรายการเหล่านี้ หากต้องการใช้อีกครั้งด้วย ให้แตะ ใช้ทั้งหมดอีกครั้ง ในแพ็กเกจ</string>
 		<key>Crash logs and app caches</key>
 		<string>บันทึกการแครชและแคชของแอป</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>บันทึกแบบปัจจุบัน</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>แอปล่าสุดที่มากขึ้นทำให้ไอคอนเล็กลงเมื่อ Dock เต็ม ช่องใหม่จะเต็มเมื่อคุณเปิดแอป</string>
+		<key>Home Screen</key>
+		<string>หน้าจอโฮม</string>
+		<key>Open folders</key>
+		<string>โฟลเดอร์ที่เปิดอยู่</string>
+		<key>App Library</key>
+		<string>คลังแอป</string>
+		<key>Distance from bottom</key>
+		<string>ระยะห่างจากด้านล่าง</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>เลือกตำแหน่งที่จะให้ไอคอนเป็นวงกลม ไอคอนขนาดเล็กบนโฟลเดอร์ที่ปิดอยู่และในกลุ่มของคลังแอปจะคงรูปทรงปกติไว้</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>ระยะห่างที่มากขึ้นจะเลื่อน Dock ขึ้น ให้ห่างจากขอบล่างและมุมโค้งของหน้าจอ</string>
 		<key>Recent apps</key>
 		<string>แอปล่าสุด</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>ปิดใช้งาน</string>
 		<key>Discard</key>
 		<string>ละทิ้ง</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>ละทิ้งการเปิดและปิดใช้งานที่รอดำเนินการทั้งหมด</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>ทวีคที่ใช้งานอยู่จะยังเปิดอยู่ ทวีคที่รอเปิดใช้งานจะถูกปิด และการปิดใช้งานที่วางแผนไว้จะถูกยกเลิก</string>
 		<key>Discard Changes</key>
 		<string>ละทิ้งการเปลี่ยนแปลง</string>
 		<key>Discard Changes?</key>

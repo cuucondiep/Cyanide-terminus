@@ -29,5 +29,8 @@
   ],
   "remotecall": "KRWDuoRemoteCallTarget24A446H18Phone14_7 (A15 thread fields, PID hash 0xfffffff00ad941f8, allproc/platform policy 0)",
   "runtime_validated": false,
-  "kernel_sha256": "c28f4fc9b83cde00087e81f890c82d566b9e98b5ac228dfecd83afdf34070445"
+  "kernel_sha256": "c28f4fc9b83cde00087e81f890c82d566b9e98b5ac228dfecd83afdf34070445",
+  "kernel_uuid": "DC15DBFE-CEAA-3968-BF5F-C5B5C3587577",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

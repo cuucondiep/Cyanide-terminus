@@ -151,7 +151,7 @@ static BOOL scene_request_launched_app(void)
 @property (nonatomic, assign) BOOL blockedLinkNotice;
 // The blocked link was a respring/reboot one (different notice).
 @property (nonatomic, assign) BOOL blockedLinkWasPower;
-// Who asked for pendingActionURL, if it was the Control Center toggle.
+// Who asked for pendingActionURL, if it was a Shortcuts action or the CarPlay button.
 @property (nonatomic, copy) CYLocationRequestCompletion pendingActionCompletion;
 // A successful quiet run that couldn't go Home because Cyanide was inactive
 // at that moment: done on the next activation.
@@ -351,7 +351,7 @@ static BOOL scene_is_power_url(NSURL *url) {
     return NO;
 }
 
-// A request from the Control Center toggle (SetLocationServicesIntent, run
+// A request from a Shortcuts action or the CarPlay button (CyanideLocationRequest, run
 // in this process via openAppWhenRun). Handled exactly like the matching
 // cyanide://location-services URL. Before any scene exists (cold launch)
 // it waits for the first one to connect (g_scene_intent_url). `completion`

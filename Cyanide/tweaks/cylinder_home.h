@@ -15,6 +15,10 @@
 typedef struct {
     uint64_t folderView, scrollView, layer;
     double screenHeight;
+    // Set by cylinder.m: the window scene if this is one of two home screens, and
+    // whether its screen is off.
+    uint64_t scene;
+    bool dark;
 } CylHome;
 
 int cyl_find_homes(CylHome *homes, int cap);

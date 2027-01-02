@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Zastosuj ponownie</string>
+		<key>Re-apply All</key>
+		<string>Zastosuj wszystko ponownie</string>
+		<key>Re-apply Pending</key>
+		<string>Oczekuje na ponowne zastosowanie</string>
+		<key>RE-APPLY PENDING</key>
+		<string>OCZEKUJE NA PONOWNE ZASTOSOWANIE</string>
+		<key>Active; will be applied again</key>
+		<string>Aktywny; zostanie zastosowany ponownie</string>
+		<key>Active</key>
+		<string>Aktywny</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Są już aktywne, więc potwierdzenie ich nie zmieni. Aby zastosować je ponownie, stuknij Zastosuj wszystko ponownie w Pakietach.</string>
 		<key>Crash logs and app caches</key>
 		<string>Dzienniki awarii i pamięć podręczna aplikacji</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Zapisywanie kończy się wraz z respringiem lub ponownym uruchomieniem i zaczyna
 		<string>Zapisz bieżący</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Więcej ostatnich aplikacji zmniejsza ikony, gdy Dock jest pełny. Nowe miejsca zapełniają się, gdy otwierasz aplikacje.</string>
+		<key>Home Screen</key>
+		<string>Ekran początkowy</string>
+		<key>Open folders</key>
+		<string>Otwarte foldery</string>
+		<key>App Library</key>
+		<string>Biblioteka aplikacji</string>
+		<key>Distance from bottom</key>
+		<string>Odległość od dołu</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Wybierz, gdzie ikony mają być okrągłe. Małe ikony na zamkniętych folderach i w grupach biblioteki aplikacji zachowują zwykły kształt.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Większa odległość przesuwa Dock w górę, dalej od dolnej krawędzi i jej zaokrąglonych rogów.</string>
 		<key>Recent apps</key>
 		<string>Ostatnie aplikacje</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Zapisywanie kończy się wraz z respringiem lub ponownym uruchomieniem i zaczyna
 		<string>WYŁĄCZONO</string>
 		<key>Discard</key>
 		<string>Odrzuć</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Odrzuć wszystkie oczekujące aktywacje i dezaktywacje.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Aktywne tweaki pozostają włączone. Tweaki oczekujące na aktywację zostaną wyłączone, a zaplanowane dezaktywacje odrzucone.</string>
 		<key>Discard Changes</key>
 		<string>Odrzuć zmiany</string>
 		<key>Discard Changes?</key>

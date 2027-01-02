@@ -24,7 +24,7 @@ static int zeroed; static bool failAnchor, stickIcons;
 @interface NSObject (C) - (void)setActive:(BOOL)a; @end
 @implementation NSObject (C) - (void)setActive:(BOOL)a {} @end
 @interface UIView : NSObject { @public NSMutableArray *subs; UIView *sup; }
-@property BOOL hidden; @property long tag; @property R4 frame; @property unsigned long autoresizingMask; @property BOOL translatesAutoresizingMaskIntoConstraints;
+@property (retain) id backgroundColor; @property double radius; @property BOOL hidden; @property long tag; @property R4 frame; @property unsigned long autoresizingMask; @property BOOL translatesAutoresizingMaskIntoConstraints;
 @end
 @implementation UIView
 - (id)init { self = [super init]; subs = [NSMutableArray new]; return self; }
@@ -39,13 +39,13 @@ static int zeroed; static bool failAnchor, stickIcons;
 - (void)insertSubview:(UIView *)v aboveSubview:(UIView *)o { [v removeFromSuperview]; [self put:v at:[subs indexOfObject:o] + 1]; }
 - (id)leadingAnchor { return [[Anchor new] autorelease]; } - (id)topAnchor { return [self leadingAnchor]; }
 - (id)widthAnchor { return [self leadingAnchor]; } - (id)heightAnchor { return [self leadingAnchor]; }
-- (void)setNeedsLayout {} - (void)layoutIfNeeded {}
+- (void)_setContinuousCornerRadius:(double)r { self.radius = r; } - (void)setNeedsLayout {} - (void)layoutIfNeeded {}
 @end
 @interface Platter : UIView { @public UIView *_shadowView; } @property BOOL hasShadow; @end
 @implementation Platter @end
 @interface Dock : UIView { @public UIView *_glassContainerView; Platter *platter; UIView *icons; } @end
 @implementation Dock
-- (UIView *)mainPlatterView { return platter; } - (UIView *)userIconListView { return icons; } - (void)updateMainPlatterMetrics {}
+- (UIView *)mainPlatterView { return platter; } - (UIView *)userIconListView { return icons; } - (void)updateMainPlatterMetrics {} - (double)currentDockContinuousCornerRadius { return 31; }
 @end
 @interface Controller : NSObject { @public Dock *dock; } @end
 @implementation Controller - (id)floatingDockViewController { return self; } - (id)dockView { return dock; } @end
@@ -55,6 +55,9 @@ static int zeroed; static bool failAnchor, stickIcons;
 static NSSet *scenes;
 @implementation UIApplication + (id)sharedApplication { static id a; return a ?: (a = [self new]); } - (NSSet *)connectedScenes { return scenes; } @end
 
+@interface UIColor : NSObject @end
+@implementation UIColor + (id)colorWithRed:(double)r green:(double)g blue:(double)b alpha:(double)a { assert(r == .1 && g == .2 && b == .3 && a == .4); return [[self new] autorelease]; } @end
+uint64_t ds_dock_view(void) { return 0; }
 #define O(x) ((id)(uintptr_t)(x))
 #define P(x) ((uint64_t)(uintptr_t)(x))
 void log_user(const char *f, ...) {}
@@ -74,8 +77,11 @@ uint64_t r_msg2_main_retained(uint64_t o, const char *s) { return P([O(r_msg2_ma
 void r_release(uint64_t o) { [O(o) release]; }
 int r_array_items_of_class(uint64_t arr, uint64_t cls, uint64_t *out, int cap) { int n = 0; for (id x in (NSArray *)O(arr)) if (n < cap) out[n++] = P(x); return n; }
 bool r_msg2_main_struct_ret(uint64_t o, const char *s, void *out, size_t n, const void *a, size_t an, const void *b, size_t bn, const void *c, size_t cn, const void *d, size_t dn) {
+    if (!strcmp(s, "currentDockContinuousCornerRadius")) { assert(n == 8); *(double *)out = [(Dock *)O(o) currentDockContinuousCornerRadius]; return true; }
     R4 r = !strcmp(s, "frame") ? ((UIView *)O(o)).frame : ((UIView *)O(o)).bounds; assert(n == sizeof r); memcpy(out, &r, n); return true; }
 uint64_t r_msg2_main_raw(uint64_t o, const char *s, const void *a, size_t an, const void *b, size_t bn, const void *c, size_t cn, const void *d, size_t dn) {
+    if (an == 8 && bn == 8) return P([O(o) colorWithRed:*(double *)a green:*(double *)b blue:*(double *)c alpha:*(double *)d]);
+    if (!strcmp(s, "_setContinuousCornerRadius:")) { [(UIView *)O(o) _setContinuousCornerRadius:*(double *)a]; return 0; }
     assert(!strcmp(s, "setFrame:") && an == sizeof(R4)); ((UIView *)O(o)).frame = *(R4 *)a; return 0; }
 uint64_t r_ivar_value(uint64_t o, const char *n) { Ivar i = class_getInstanceVariable(object_getClass(O(o)), n); return i ? P(object_getIvar(O(o), i)) : 0; }
 uint64_t r_dlsym_call(int t, const char *f, uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t g, uint64_t h, uint64_t i) {
@@ -113,7 +119,11 @@ int main(void) { @autoreleasepool {
                     assert(d->_glassContainerView.frame.w == 300 && d->_glassContainerView->subs.count == 3 && [d->_glassContainerView->subs indexOfObject:d->icons] == 1);
                     assert(d->platter->_shadowView.hidden && !d->platter.hasShadow && d->platter.hidden && d->subs.count == 2); }
             }
+            assert(springboard_tweak_color_dock_in_session((double[]){.1, .2, .3, .4}));       // on the view that stands in for the platter
+            for (int k = 0; k < 2; k++) { UIView *host = D(k ? outer : inner)->subs[1]; assert(host.backgroundColor && host.radius == 31); }
+            if (again) { assert(springboard_tweak_color_dock_in_session(NULL)); for (int k = 0; k < 2; k++) assert(!((UIView *)D(k ? outer : inner)->subs[1]).backgroundColor); }
             assert(set(false) && ours(inner, gi) && ours(outer, go) && !D(outer)->platter.hidden);
+            assert(!springboard_tweak_color_dock_in_session((double[]){.1, .2, .3, .4}));      // no such view: nothing to color
             assert(set(false) && ours(inner, gi) && ours(outer, go));   // nothing left to undo
         }
         failAnchor = true; assert(!set(true)); failAnchor = false;   // the outer one can't move: it is put back whole
@@ -126,6 +136,6 @@ int main(void) { @autoreleasepool {
     } } puts("floating dock background ok"); }
 '''
 with tempfile.TemporaryDirectory() as t:
-    t = pathlib.Path(t); (t / "m.m").write_text(SRC + code + MAIN)
+    t = pathlib.Path(t); (t / "m.m").write_text(SRC + code + M[M.index("static bool ds_color_view("):M.index("\n}\n", M.index("bool springboard_tweak_color_dock_in_session(")) + 3] + MAIN)
     subprocess.run(["xcrun", "clang", "-fsanitize=address", "-g", "-fno-objc-arc", "-Wno-everything", "-include", "assert.h", "-framework", "Foundation", t / "m.m", "-o", t / "t"], check=True)
     print(subprocess.run([t / "t"], check=True, stdout=subprocess.PIPE, text=True).stdout.splitlines()[-1])

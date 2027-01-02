@@ -68,12 +68,40 @@ typedef struct {
     uint32_t ipc_entry_object;
     uint32_t ipc_entry_size;
     uint32_t ipc_port_kobject;
+
+    // Reserved for a future safe file/vnode/sandbox proof. The old
+    // candidate-pointer proof was removed: a stale candidate caused a fatal
+    // kernel tag-check/data-abort instead of a recoverable read error. The flag
+    // therefore stays 0 and offsets.m keeps its vetted iOS 27 defaults. Any
+    // future proof must set the flag only after proving every field from
+    // objects already validated by the structural resolver.
+    uint32_t fileOffsetsReady;
+    uint32_t proc_p_fd;
+    uint32_t proc_p_flag;
+    uint32_t proc_p_textvp;
+    uint32_t ucred_cr_label;
+    uint32_t fd_ofiles;
+    uint32_t fd_cdir;
+    uint32_t fp_glob;
+    uint32_t fg_data;
+    uint32_t vnode_v_name;
+    uint32_t vnode_v_data;
+    uint32_t vnode_v_parent;
 } RCDemoLayout;
 
 /// Resolves and validates the current boot's RemoteCall layout. KRW must be
 /// active. The stable socket carrier is used when available.
 FOUNDATION_EXPORT BOOL RCDemoResolveTarget(
     NSString * _Nullable * _Nullable error);
+// True when the user enabled Force Dynamic Offsets in System Info (live-only
+// struct instead of the static base; never bypasses the structural proofs).
+FOUNDATION_EXPORT BOOL KRWDuoRemoteCallForceLiveOffsetsEnabled(void);
+// Read-only report comparing the live-only proven offsets with the static row
+// (or listing them when no static row exists). Safe to call any time; only
+// reads kernel memory when KRW is already active. On a listed target with
+// Force Dynamic Offsets off, it reports that the static row is active and
+// skips the live-only probes entirely.
+FOUNDATION_EXPORT NSString *KRWDuoRemoteCallLiveOffsetReport(void);
 FOUNDATION_EXPORT RCDemoTarget RCDemoCurrentTarget(void);
 FOUNDATION_EXPORT const RCDemoLayout * _Nullable RCDemoCurrentLayout(void);
 

@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Réappliquer</string>
+		<key>Re-apply All</key>
+		<string>Tout réappliquer</string>
+		<key>Re-apply Pending</key>
+		<string>Réapplication en attente</string>
+		<key>RE-APPLY PENDING</key>
+		<string>RÉAPPLICATION EN ATTENTE</string>
+		<key>Active; will be applied again</key>
+		<string>Actif ; sera réappliqué</string>
+		<key>Active</key>
+		<string>Actif</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Déjà actifs : Confirmer n’y touche pas. Pour les réappliquer aussi, touchez Tout réappliquer dans Paquets.</string>
 		<key>Crash logs and app caches</key>
 		<string>Journaux de plantage et caches des apps</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ L’enregistrement s’arrête avec un respring ou un redémarrage et reprend à
 		<string>Enregistrer l’actuelle</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Plus d’apps récentes réduisent la taille des icônes quand le Dock est plein. Les nouvelles places se remplissent quand vous ouvrez des apps.</string>
+		<key>Home Screen</key>
+		<string>Écran d’accueil</string>
+		<key>Open folders</key>
+		<string>Dossiers ouverts</string>
+		<key>App Library</key>
+		<string>Bibliothèque d’apps</string>
+		<key>Distance from bottom</key>
+		<string>Distance du bas</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Choisissez où les icônes sont rondes. Les petites icônes des dossiers fermés et des groupes de la bibliothèque d’apps gardent leur forme habituelle.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Une plus grande distance remonte le Dock, loin du bord inférieur et de ses coins arrondis.</string>
 		<key>Recent apps</key>
 		<string>Apps récentes</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ L’enregistrement s’arrête avec un respring ou un redémarrage et reprend à
 		<string>Désactivé</string>
 		<key>Discard</key>
 		<string>Abandonner</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Annuler toutes les activations et désactivations en attente.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Les tweaks actifs le restent. Ceux en attente d’activation sont désactivés et les désactivations prévues sont abandonnées.</string>
 		<key>Discard Changes</key>
 		<string>Abandonner les modifications</string>
 		<key>Discard Changes?</key>

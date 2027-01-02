@@ -14,6 +14,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Suppresses/restores the queue popup bar (used by pushed full-screen views
 // such as the Process Viewer so the banner doesn't float above them).
 - (void)setPopupBarSuppressed:(BOOL)suppressed;
+// The queue, or the run going on in it, in a sheet.
+- (void)showQueueReview;
 @end
 
 NS_ASSUME_NONNULL_END

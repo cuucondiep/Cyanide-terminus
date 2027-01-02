@@ -1713,6 +1713,36 @@ Apple 已在 iOS 27.3 中修复了 Cyanide 所依赖的 Apple 神经网络引擎
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Force dynamic offsets (live proof)</key>
+		<string>强制使用动态偏移（实时验证）</string>
+		<key>Ignore static RemoteCall rows; re-verify live on next run</key>
+		<string>忽略静态 RemoteCall 表，下次运行时重新实时验证</string>
+		<key>Force live-only offsets?</key>
+		<string>强制仅使用实时偏移？</string>
+		<key>Cyanide will ignore the static RemoteCall offset table and derive every offset from read-only live kernel proofs on the next run. Sessions or tweaks stay blocked if any proof fails. On A13, verified tweaks run through A13 Legacy. Turning this on also resets the stored dynamic promotion for this device/build. Please send the log or use “Copy Live Offset Report”.</key>
+		<string>Cyanide 将忽略静态 RemoteCall 偏移表，并在下次运行时通过只读的实时内核验证推导所有偏移。任何一项验证失败时，会话与插件都不会启用。在 A13 上，通过验证的插件通过 A13 Legacy 运行。开启此项还会重置此设备/系统版本已保存的动态启用状态。请发送日志或使用“拷贝实时偏移报告”。</string>
+		<key>Live Offset Report Copied</key>
+		<string>已拷贝实时偏移报告</string>
+		<key>Spotlight Dismiss</key>
+		<string>自动关闭聚焦搜索</string>
+		<key>Go home from a search result, not back to the search</key>
+		<string>从搜索结果直接回到主屏幕，而不是搜索界面</string>
+		<key>When you open something from Spotlight and go home within a few seconds, iOS shows the search again. With this tweak you land on the Home Screen instead. What you typed stays in the search field. Turn it off to get the old behavior back; a respring also does.</key>
+		<string>从聚焦搜索打开内容后，如果在几秒内返回主屏幕，iOS 会再次显示搜索界面。启用此插件后会直接回到主屏幕。你输入的文字仍会保留在搜索栏中。关闭此插件即可恢复原有行为，注销后也会恢复。</string>
+		<key>iPads never return to Spotlight, so there is nothing to change here.</key>
+		<string>iPad 从不返回聚焦搜索，因此这里没有可更改的内容。</string>
+		<key>Apply Again</key>
+		<string>再次应用</string>
+		<key>Re-apply All</key>
+		<string>全部重新应用</string>
+		<key>Re-apply Pending</key>
+		<string>等待重新应用</string>
+		<key>RE-APPLY PENDING</key>
+		<string>等待重新应用</string>
+		<key>Active; will be applied again</key>
+		<string>已启用，将再次应用</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>这些插件已启用，点按“确认”不会改动它们。如需一并重新应用，请在“软件包”中点按“全部重新应用”。</string>
 		<key>Crash logs and app caches</key>
 		<string>崩溃日志和 App 缓存</string>
 		<key>Delete crash logs</key>
@@ -1953,6 +1983,16 @@ Apple 已在 iOS 27.3 中修复了 Cyanide 所依赖的 Apple 神经网络引擎
 		<string>数值最大时图标为圆形。数值越低,越接近原本的形状;图标无法比原本更方。更改后请运行 Cyanide。</string>
 		<key>Roundness</key>
 		<string>圆度</string>
+		<key>Fold Effect</key>
+		<string>折叠效果</string>
+		<key>Combine with iOS's effect</key>
+		<string>与 iOS 自带效果结合</string>
+		<key>Off: yours replaces iOS's blur, bend and shadow. On: both are shown together.</key>
+		<string>关闭：用你选择的效果取代 iOS 的模糊、弯曲和阴影。打开：两种效果同时显示。</string>
+		<key>PlsDontCrack</key>
+		<string>PlsDontCrack</string>
+		<key>Only for the iPhone Duo.</key>
+		<string>仅适用于 iPhone Duo。</string>
 		<key>No longer part of Cyanide.</key>
 		<string>已不再包含在 Cyanide 中。</string>
 		<key>Close jinsb if it is open, then respring (or reboot) and reopen Cyanide. jinsb leaves SpringBoard exception handlers behind.</key>
@@ -1991,6 +2031,152 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>保存当前布局</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>程序坞已满时，最近使用的 App 越多，图标越小。打开 App 后，新位置会逐渐填满。</string>
+		<key>Open folders</key>
+		<string>打开的文件夹</string>
+		<key>App Library</key>
+		<string>App 资源库</string>
+		<key>Distance from bottom</key>
+		<string>与底部的距离</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>选择哪些位置的图标变为圆形。关闭的文件夹上和 App 资源库分组中的小图标保持原本的形状。</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>距离越大，程序坞的位置越高，离屏幕底部边缘及其圆角越远。</string>
+		<key>CC Toggles</key>
+		<string>控制中心按钮</string>
+		<key>Location, respring and reboot in Control Center, without opening Cyanide</key>
+		<string>在控制中心切换定位、注销和重启，无需打开 Cyanide</string>
+		<key>Force 120 Hz</key>
+		<string>强制 120 Hz</string>
+		<key>Smooth scrolling and animations all the time, in apps and on the Home Screen</key>
+		<string>在 App 和主屏幕中，滚动和动画始终保持流畅</string>
+		<key>iPhones with a 120 Hz screen often scroll at 80 or 60 Hz to save battery. This asks for 120 Hz whenever something moves, at any speed. When nothing moves, the screen can still slow down.
+
+Choose in the tweak's settings where: in apps (on at first) and on the Home Screen (off at first). Apps get it when they open, so close the ones that are open once.
+
+It is a single change: nothing keeps running and Cyanide can be closed. It uses more battery; how much hasn't been measured. iOS can still choose a lower rate, for example in Low Power Mode or when the iPhone is hot.
+
+Applied in memory: a respring undoes it until the next Cyanide run. Based on work by elixss and SamZong233.</key>
+		<string>配备 120 Hz 屏幕的 iPhone 为了省电，滚动时常常只有 80 或 60 Hz。此插件会在画面有任何移动时，无论速度快慢，都请求 120 Hz。画面静止时，屏幕仍可降低刷新率。
+
+在插件的设置中选择生效位置：App（默认打开）和主屏幕（默认关闭）。App 在打开时才会生效，因此请将已打开的 App 关闭一次。
+
+这是一次性更改：之后没有任何内容在运行，也可以关闭 Cyanide。它会更耗电，具体多少尚未测量。iOS 仍可能选择较低的刷新率，例如在低电量模式下或 iPhone 发热时。
+
+仅在内存中应用：注销后会失效，直到下次运行 Cyanide。基于 elixss 和 SamZong233 的工作。</string>
+		<key>Setting up 120 Hz</key>
+		<string>正在设置 120 Hz</string>
+		<key>Only for devices with a 120 Hz screen.</key>
+		<string>仅适用于配备 120 Hz 屏幕的设备。</string>
+		<key>Apps get it when they open: close the ones that are open once. Home Screen also covers the Lock Screen, Control Center and the App Switcher, and can make opening and closing apps less smooth.</key>
+		<string>App 在打开时才会生效：请将已打开的 App 关闭一次。“主屏幕”还包括锁定屏幕、控制中心和 App 切换器，可能会使打开和关闭 App 时不够流畅。</string>
+		<key>Uses more battery while something moves. Games and videos are also asked for 120 Hz; if one runs too fast or stutters, turn this off and open it again.</key>
+		<string>画面移动时会更耗电。游戏和视频也会被请求以 120 Hz 运行；如果运行过快或卡顿，请关闭此插件并重新打开该 App。</string>
+		<key>Clear Backgrounds</key>
+		<string>透明背景</string>
+		<key>Folders without their glass, closed and open</key>
+		<string>去除文件夹的玻璃背景，关闭和打开时均可</string>
+		<key>Removes the Liquid Glass behind folders, so their apps sit directly on the wallpaper. Choose in the tweak's settings where: closed folders, open folders or both. For the Dock there is Hide Dock Background.
+
+It is a single change: nothing keeps running and Cyanide can be closed. Folders that appear later have no background either. It doesn't turn Liquid Glass off anywhere else.
+
+Applied in memory: a respring undoes it until the next Cyanide run.</key>
+		<string>去除文件夹背后的 Liquid Glass，让其中的 App 直接显示在墙纸上。在插件的设置中选择生效位置：关闭的文件夹、打开的文件夹，或两者。程序坞请使用“隐藏程序坞背景”。
+
+这是一次性更改：之后没有任何内容在运行，也可以关闭 Cyanide。之后出现的文件夹同样没有背景。它不会在其他地方关闭 Liquid Glass。
+
+仅在内存中应用：注销后会失效，直到下次运行 Cyanide。</string>
+		<key>Folders</key>
+		<string>文件夹</string>
+		<key>Clearing folder backgrounds</key>
+		<string>正在去除文件夹背景</string>
+		<key>Folders: the closed ones, on the home screen and in the Dock. Open folders: the panel behind the apps; the blurred home screen around it stays.</key>
+		<string>文件夹：主屏幕和程序坞中关闭的文件夹。打开的文件夹：App 背后的面板；周围模糊的主屏幕保持不变。</string>
+		<key>Show a color instead</key>
+		<string>改为显示颜色</string>
+		<key>Without a color the icons sit directly on the wallpaper. With one, the Dock keeps its shape. Use the color's opacity to let the wallpaper show through.</key>
+		<string>不使用颜色时，图标直接显示在墙纸上。使用颜色时，程序坞保持原有形状。调整颜色的不透明度可让墙纸透出来。</string>
+		<key>Landscape Lock</key>
+		<string>横屏锁定</string>
+		<key>Lock with Top on the Left</key>
+		<string>锁定横屏，顶部朝左</string>
+		<key>Lock with Top on the Right</key>
+		<string>锁定横屏，顶部朝右</string>
+		<key>Turn Off Rotation Lock</key>
+		<string>关闭旋转锁定</string>
+		<key>Rotation is locked in landscape.</key>
+		<string>屏幕方向已锁定为横屏。</string>
+		<key>The rotation lock is off.</key>
+		<string>旋转锁定已关闭。</string>
+		<key>Keeps apps in landscape, however you hold the device. Control Center can only lock an iPhone in portrait. Apps without a landscape layout, and the Home Screen on most iPhones, stay upright.
+
+It works at once and stays after a respring or restart. Turn it off here or with the rotation lock in Control Center.</key>
+		<string>无论你怎么拿设备，App 都保持横屏。控制中心只能把 iPhone 锁定为竖屏。没有横屏布局的 App，以及大多数 iPhone 的主屏幕，仍保持竖屏。
+
+立即生效，注销或重启后仍然保留。可以在这里关闭，也可以用控制中心的旋转锁定关闭。</string>
+		<key>Export Saved Layout</key>
+		<string>导出已保存的布局</string>
+		<key>Import Layout</key>
+		<string>导入布局</string>
+		<key>Export the saved layout to keep a copy, or to use it on another device. After an import, the next run asks whether to restore that layout. The layout from before is kept, so you can go back.
+
+The file lists your apps, folders and widgets. Keep that in mind when you share it.</key>
+		<string>导出已保存的布局，可以留作备份，或用在另一台设备上。导入后，下次运行会询问是否恢复该布局。之前的布局会保留，你可以随时恢复。
+
+文件中列出了你的 App、文件夹和小组件，分享前请留意。</string>
+		<key>Restore Imported Layout</key>
+		<string>恢复导入的布局</string>
+		<key>Restore Imported Icon Layout?</key>
+		<string>恢复导入的图标布局？</string>
+		<key>Imported Icon Layout</key>
+		<string>导入的图标布局</string>
+		<key>You imported an icon layout. Restore it, or keep the current one.</key>
+		<string>你导入了一个图标布局。可以恢复它，或保留当前布局。</string>
+		<key>Other tweaks are already active, so the imported icon layout can't be restored now. To restore it, respring first and then run Cyanide again.</key>
+		<string>其他插件已经生效，现在无法恢复导入的图标布局。如需恢复，请先注销，再重新运行 Cyanide。</string>
+		<key>Layout Imported</key>
+		<string>布局已导入</string>
+		<key>Your icons haven't moved yet. Respring, then run Cyanide from the queue and choose Restore Imported Layout.</key>
+		<string>图标还没有移动。请先注销，再从队列运行 Cyanide，然后选择“恢复导入的布局”。</string>
+		<key>Your icons haven't moved yet. Run Cyanide from the queue and choose Restore Imported Layout.</key>
+		<string>图标还没有移动。请从队列运行 Cyanide，然后选择“恢复导入的布局”。</string>
+		<key>This file is not an icon layout.</key>
+		<string>此文件不是图标布局。</string>
+		<key>There is no saved icon layout yet. Turn on Icon Layout Backup and run Cyanide first.</key>
+		<string>还没有已保存的图标布局。请先打开“图标布局备份”并运行 Cyanide。</string>
+		<key>The saved icon layout is damaged.</key>
+		<string>已保存的图标布局已损坏。</string>
+		<key>SpringBoard's folder could not be opened.</key>
+		<string>无法打开 SpringBoard 的文件夹。</string>
+		<key>Badges match icon scale</key>
+		<string>角标跟随图标缩放</string>
+		<key>Turn this off to set the size of the badges yourself.</key>
+		<string>关闭后，你可以自行设置角标大小。</string>
+		<key>Home badge scale</key>
+		<string>主屏幕角标缩放</string>
+		<key>Dock badge scale</key>
+		<string>程序坞角标缩放</string>
+		<key>Badges home/dock %</key>
+		<string>角标缩放比例（主屏幕/程序坞）</string>
+		<key>Setting up the Control Center buttons</key>
+		<string>正在设置控制中心按钮</string>
+		<key>Three Control Center buttons that work right away. Cyanide isn't opened and can be closed: SpringBoard is set up once to do it when a button asks. Nothing runs in between.
+
+• CC Location Toggle turns Location Services on or off for all apps, like the switch in Settings.
+• CC Respring restarts SpringBoard.
+• CC Reboot restarts the device.
+
+Run Cyanide once, then hold an empty spot in Control Center, tap Add a Control and choose the buttons you want under Cyanide. Respring and reboot don't ask first. The older buttons that opened Cyanide are gone; their Shortcuts actions still work.
+
+Applied in memory: after a respring or restart, also one from these buttons, they do nothing until the next Cyanide run. Another app that knows the signals could use them too, but no app gets access to your location that way.</key>
+		<string>三个可立即生效的控制中心按钮。无需打开 Cyanide，它也可以处于关闭状态：只需设置一次，SpringBoard 便会在按下按钮时执行操作。期间没有任何内容在运行。
+
+• “控制中心定位开关”为所有 App 打开或关闭定位服务，与“设置”中的开关相同。
+• “控制中心注销”重新启动 SpringBoard。
+• “控制中心重启”重新启动设备。
+
+先运行一次 Cyanide，然后在控制中心按住空白处，轻点“添加控制”，在 Cyanide 下选择你需要的按钮。注销和重启不会先询问。原来会打开 Cyanide 的按钮已移除；对应的快捷指令操作仍可使用。
+
+仅在内存中生效：注销或重启后（包括由这些按钮触发的），按钮不起作用，直到下次运行 Cyanide。知道这些信号的其他 App 也能使用它们，但不会因此获得你的位置。</string>
 		<key>Recent apps</key>
 		<string>最近使用的 App</string>
 		<key>Show recent apps</key>
@@ -2121,8 +2307,8 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>已停用</string>
 		<key>Discard</key>
 		<string>放弃</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>放弃所有等待中的启用和停用更改。</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>已启用的插件保持启用。等待启用的插件会被关闭，计划中的停用会被取消。</string>
 		<key>Discard Changes</key>
 		<string>放弃更改</string>
 		<key>Discard Changes?</key>
@@ -3914,12 +4100,16 @@ Pick a level in the Settings tab.</key>
 		<string>关闭 Siri 时也能使用 CarPlay 车载</string>
 		<key>Since iOS 18, CarPlay shows "CarPlay Not Available — To use CarPlay, enable Siri" while Siri is off. That screen is drawn by the iPhone itself; this lifts it, and Siri stays off.
 
-This is a manual tool, not a queued package. CarPlay restarts with every connection, so the lift is done once per connection, while the car is connected: tap Lift CarPlay Lock-out under Open Controls, use the "CarPlay" Control Center button, the "CarPlay without Siri" Shortcuts action (e.g. in a "When CarPlay connects" automation, set to run immediately), or a cyanide://carplay link. It needs kernel access from an earlier Run; without a car connected it does nothing.
+This is a manual tool, not a queued package. Do it while the car is connected: tap Lift CarPlay Lock-out under Open Controls, use the "CarPlay" Control Center button, the "CarPlay without Siri" Shortcuts action (e.g. in a "When CarPlay connects" automation, set to run immediately), or a cyanide://carplay link. It needs kernel access from an earlier Run; without a car connected it does nothing.
+
+CarPlay is then kept running after you disconnect, so the next connections should work too, until the device restarts. This part is new and not tested in a car yet. If the message comes back, do it again.
 
 The car's voice button does nothing while Siri is off. Not tested in many cars yet: if it doesn't work, send the Log right after applying.</key>
 		<string>从 iOS 18 起，如果 Siri 处于关闭状态，CarPlay 车载会显示“CarPlay 不可用：若要使用 CarPlay，请启用 Siri”。该画面由 iPhone 自身绘制；此工具会解除这一限制，Siri 则保持关闭。
 
-这是手动工具，不是加入队列的软件包。每次连接时 CarPlay 车载都会重新启动，因此每次连接都需要在车辆已连接时解除一次：在“打开控制项”中轻点“解除 CarPlay 车载限制”、使用控制中心的“CarPlay”按钮、使用“无需 Siri 使用 CarPlay 车载”快捷指令操作（例如放入设为立即运行的“连接 CarPlay 时”自动化），或打开 cyanide://carplay 链接。它需要之前某次运行获得的内核访问权限；未连接车辆时不会执行任何操作。
+这是手动工具，不是加入队列的软件包。请在车辆已连接时操作：在“打开控制项”中轻点“解除 CarPlay 车载限制”、使用控制中心的“CarPlay”按钮、使用“无需 Siri 使用 CarPlay 车载”快捷指令操作（例如放入设为立即运行的“连接 CarPlay 时”自动化），或打开 cyanide://carplay 链接。它需要之前某次运行获得的内核访问权限；未连接车辆时不会执行任何操作。
+
+之后断开连接时，CarPlay 车载会继续运行，因此在设备重启之前，后续连接应该也能使用。这部分是新功能，尚未在车上测试。如果该提示再次出现，请重新操作一次。
 
 Siri 关闭时，车上的语音按钮不起作用。目前测试过的车型不多：如果无效，请在操作后立即发送日志。</string>
 		<key>Group Notification Center requests by app</key>
@@ -4068,14 +4258,14 @@ Ported from d1y/cyanide-ios.</key>
 		<string>带 App 资源库的 iPad 样式程序坞</string>
 		<key>Turns the Dock into SpringBoard's own iPad-style Dock, including the App Library button, for the current SpringBoard session.
 
-In its options you can choose how many recent apps it shows, from 1 to 8, and turn off the recent apps or the App Library button.
+In its options you can choose how many recent apps it shows, from 1 to 8, turn off the recent apps or the App Library button, and set how far the Dock is from the bottom of the screen.
 
 Writes no system files. Turning it off brings the stock Dock back; so does a respring. Works together with Disable App Library: the App Library is then only in the Dock.
 
 Ported from hxhlb/cyanide.</key>
 		<string>在当前 SpringBoard 会话中，将程序坞变为 SpringBoard 自带的 iPad 样式程序坞，包含 App 资源库按钮。
 
-可在选项中设置显示多少个最近使用的 App（1 到 8 个），也可关闭最近使用的 App 或 App 资源库按钮。
+可在选项中设置显示多少个最近使用的 App（1 到 8 个），关闭最近使用的 App 或 App 资源库按钮，并设置程序坞与屏幕底部的距离。
 
 不写入系统文件。关闭后恢复系统自带的程序坞，注销同样会恢复。可与“停用 App 资源库”配合使用：这样 App 资源库就只出现在程序坞中。
 
@@ -4170,10 +4360,10 @@ Works on iOS 17 and later.</key>
 		<string>移除 iOS 在新安装和最近更新的 App 名称旁显示的蓝点，并在下次注销之前阻止新的蓝点出现。</string>
 		<key>Hide Dock Background</key>
 		<string>隐藏程序坞背景</string>
-		<key>No glass or blur behind the Dock icons</key>
-		<string>程序坞图标后方不再显示玻璃或模糊效果</string>
-		<key>Hides the bar behind the Dock icons, so they sit directly on the wallpaper. The icons and their layout stay as they are. Turn it off to bring the bar back; a respring also does.</key>
-		<string>隐藏程序坞图标后方的底板，让图标直接显示在墙纸上。图标及其布局保持不变。关闭此插件即可恢复底板，注销同样会恢复。</string>
+		<key>No glass behind the Dock icons, or a color of your own</key>
+		<string>程序坞图标背后没有玻璃，或使用你自己的颜色</string>
+		<key>Hides the bar behind the Dock icons, so they sit directly on the wallpaper. Or choose a color for it in the tweak's settings, solid or see-through. The icons and their layout stay as they are. Turn it off to bring the glass back; a respring also does.</key>
+		<string>隐藏程序坞图标背后的背景条，让图标直接显示在墙纸上。也可以在插件的设置中为它选择颜色，不透明或半透明均可。图标及其布局保持不变。关闭后会恢复玻璃背景；注销也会恢复。</string>
 		<key>Hide Page Dots</key>
 		<string>隐藏页面圆点</string>
 		<key>No page dots on the Home Screen</key>
@@ -4288,8 +4478,6 @@ Originally from kolbicz/DarkSword-Tweaks.</key>
 		<string>QuickLoader 每次只能安装一个来自软件源的插件。请先应用或移除当前队列中的插件。</string>
 		<key>Some packages failed to apply — check the log above.</key>
 		<string>部分软件包未能应用。请查看上方日志。</string>
-		<key>Re-apply tweaks</key>
-		<string>重新应用插件</string>
 		<key>All Packages</key>
 		<string>所有软件包</string>
 		<key>1 pending change</key>
@@ -4308,12 +4496,6 @@ Queue packages from the Packages tab</key>
 		<string>已启用</string>
 		<key>Hide Home Bar must run by itself because it edits the system home-indicator asset and then needs a respring. Run it alone first, then apply other tweaks after the respring.</key>
 		<string>“隐藏底部横条”会修改系统的底部横条资源，之后需要注销，因此必须单独运行。请先单独运行它，注销后再应用其他插件。</string>
-		<key>These are already installed, not new pending changes. Confirming re-runs the chain so RemoteCall-backed tweaks come back after a force-quit. To stop one from running, deactivate it from the Packages tab, or use Reset All Packages in Settings → Quick Actions.</key>
-		<string>这些插件已经安装，并非新的待处理更改。确认后会重新运行漏洞利用链，让依赖 RemoteCall 的插件在强制退出后恢复工作。如果不想让某个插件继续运行，请在“软件包”标签页中将其停用，或使用“设置 → 快捷操作”中的“还原所有软件包”。</string>
-		<key>Enabled; will apply</key>
-		<string>已启用，即将应用</string>
-		<key>Active; will refresh</key>
-		<string>运行中，即将刷新</string>
 		<key>Hide Home Bar edits the system home-indicator asset and needs a respring after it applies. Remove the other pending changes, run Hide Home Bar by itself, then apply other tweaks after the respring.</key>
 		<string>“隐藏底部横条”会修改系统的底部横条资源，应用后需要注销。请移除其他待处理的更改，单独运行“隐藏底部横条”，注销后再应用其他插件。</string>
 		<key>Refresh this source before installing.</key>
@@ -5114,8 +5296,8 @@ user %.3f s · system %.3f s</key>
 		<string>未连接 CarPlay 车载。</string>
 		<key>Lifting the Siri lock-out</key>
 		<string>正在解除 Siri 限制</string>
-		<key>CarPlay works without Siri until the car disconnects.</key>
-		<string>在与车辆断开连接之前，无需 Siri 即可使用 CarPlay 车载。</string>
+		<key>CarPlay works without Siri now. If the car shows "CarPlay Not Available" again, run this again.</key>
+		<string>现在无需 Siri 即可使用 CarPlay 车载。如果车载屏幕再次显示“CarPlay 不可用”，请重新运行一次。</string>
 		<key>This iOS version has no CarPlay Siri check Cyanide knows.</key>
 		<string>Cyanide 无法识别此 iOS 版本的 CarPlay 车载 Siri 检查机制。</string>
 		<key>CarPlay didn't change. Check the Log.</key>
@@ -5664,6 +5846,28 @@ Use Nominal for daily use, then raise it only when you want stronger throttling.
 		<string>隐藏自动化横幅</string>
 		<key>Show Automation Banners</key>
 		<string>显示自动化横幅</string>
+		<key>Now</key>
+		<string>当前状态</string>
+		<key>Nominal</key>
+		<string>正常</string>
+		<key>Light</key>
+		<string>轻度</string>
+		<key>Moderate</key>
+		<string>中度</string>
+		<key>Heavy</key>
+		<string>重度</string>
+		<key>Apply Powercuff</key>
+		<string>应用 Powercuff</string>
+		<key>Turn Off Powercuff</key>
+		<string>关闭 Powercuff</string>
+		<key>Powercuff is on.</key>
+		<string>Powercuff 已开启。</string>
+		<key>Powercuff is off.</key>
+		<string>Powercuff 已关闭。</string>
+		<key>Choose a level, then tap Apply Powercuff. It stays on until you turn it off or restart the device. It can't run together with Home Screen tweaks. After a run with them, you may have to close Cyanide and open it again first.</key>
+		<string>先选择级别，再轻点“应用 Powercuff”。它会一直生效，直到你将其关闭或重启设备。它不能与主屏幕插件同时运行。运行过主屏幕插件后，你可能需要先关闭 Cyanide 并重新打开。</string>
+		<key>Powercuff is a manual tool now: you find it in Settings.</key>
+		<string>Powercuff 现在是手动工具：你可以在“设置”中找到它。</string>
 		<key>Lift CarPlay Lock-out</key>
 		<string>解除 CarPlay 车载限制</string>
 		<key>Highest watchOS pairing generation this iPhone will accept. 99 raises the phone-side ceiling for newer watchOS releases.</key>
@@ -5790,8 +5994,8 @@ Set up in SpringBoard's memory by a run: it then works for every launch of the a
 		<string>所选 App 退出后，SpringBoard 会移除它的 App 切换器卡片，效果等同于你手动上滑移除。适用于你选择的任何 App，进程一结束就会生效，无论是自行退出、崩溃还是被 iOS 关闭。仅在后台的 App 会保留卡片。有些 App 会打开另一个 App 然后自行退出，每次都留下一张空卡片，这时此功能尤其有用。
 
 运行一次即可在 SpringBoard 的内存中完成设置，之后每次打开该 App 都有效，直到下次注销。</string>
-		<key>Lifts CarPlay's "enable Siri" lock-out while Siri stays off. CarPlay restarts with every connection, so this is a one-time action per connection: tap it while the car is connected and shows "CarPlay Not Available". The CarPlay button in Control Center, the Shortcuts action (e.g. a "When CarPlay connects" automation) and cyanide://carplay do the same. Nothing is installed or kept applied. Needs kernel access from an earlier Run.</key>
-		<string>在 Siri 保持关闭的情况下，解除 CarPlay 车载“需启用 Siri”的限制。每次连接时 CarPlay 车载都会重新启动，因此每次连接都要操作一次：请在已连接车辆且车载屏幕显示“CarPlay 不可用”时轻点。控制中心的 CarPlay 按钮、快捷指令操作（例如“连接 CarPlay 时”自动化）和 cyanide://carplay 的效果相同。不会安装任何内容，也不会持续应用。需要之前某次运行获得的内核访问权限。</string>
+		<key>Lifts CarPlay's "enable Siri" lock-out while Siri stays off. Tap it while the car is connected and shows "CarPlay Not Available". CarPlay is then kept running after you disconnect, so the next connections should work too, until the device restarts. If the message comes back, tap it again. The CarPlay button in Control Center, the Shortcuts action (e.g. a "When CarPlay connects" automation) and cyanide://carplay do the same. Nothing is installed. Needs kernel access from an earlier Run.</key>
+		<string>在 Siri 保持关闭的情况下，解除 CarPlay 车载“需启用 Siri”的限制。请在已连接车辆且车载屏幕显示“CarPlay 不可用”时轻点。之后断开连接时，CarPlay 车载会继续运行，因此在设备重启之前，后续连接应该也能使用。如果该提示再次出现，请再次轻点。控制中心的 CarPlay 按钮、快捷指令操作（例如“连接 CarPlay 时”自动化）和 cyanide://carplay 的效果相同。不会安装任何内容。需要之前某次运行获得的内核访问权限。</string>
 		<key>Bluetooth, Wi-Fi, Location, Email and Message automations always show "Running your automation", and Shortcuts isn't listed in Settings › Notifications, so it can't be turned off there. Hide Automation Banners turns Shortcuts' notifications off, as that switch would; the automations still run. Like OTA Updates this is a manual action with no Run or Apply step: iOS saves the setting, so it stays after respring and reboot. It also hides Shortcuts' other notifications ("Notify When Run", errors). Show Automation Banners turns them back on. Run the chain at least once first so kernel access is active.</key>
 		<string>由蓝牙、Wi-Fi、位置、电子邮件和信息触发的自动化总会显示“正在运行你的自动化”，而“设置 › 通知”中没有列出“快捷指令”，因此无法在那里关闭。“隐藏自动化横幅”会关闭快捷指令的通知，效果与该开关相同；自动化仍会照常运行。与“OTA 更新”一样，这是手动操作，无需运行或应用：iOS 会保存此设置，注销和重启后依然有效。此操作也会隐藏快捷指令的其他通知（“运行时通知”和错误提示）。“显示自动化横幅”可重新开启通知。请先至少运行一次漏洞利用链，以获得内核访问权限。</string>
 		<key>Replaces the sounds iOS plays when a call recording starts and stops with silent ones. The change is written right away and stays after respring and reboot, though it may need one of them to take effect. Cyanide saves the originals in its own storage first; tap Restore Original Sounds before removing Cyanide, because the saved originals go with it.
@@ -6458,6 +6662,18 @@ Cyanide 会修改 CallServices 系统文件，并尽可能保留备份。你可�
 </string>
 		<key>Install .tendies Files…</key>
 		<string>安装 .tendies 文件…</string>
+		<key>Restart PosterBoard</key>
+		<string>重新启动 PosterBoard</string>
+		<key>Restarting PosterBoard…</key>
+		<string>正在重新启动 PosterBoard…</string>
+		<key>PosterBoard restarted. The wallpapers are in the gallery now.</key>
+		<string>PosterBoard 已重新启动。墙纸现已出现在图库中。</string>
+		<key>The gallery changes after PosterBoard restarts. A respring isn't enough: tap Restart PosterBoard, or restart your device.</key>
+		<string>图库会在 PosterBoard 重新启动后更新。仅注销不够：请轻点“重新启动 PosterBoard”，或重启设备。</string>
+		<key>Removes the wallpaper. The gallery changes after PosterBoard restarts. If it is your current Lock Screen, choose another one first. Apple's wallpapers aren't touched.</key>
+		<string>移除此墙纸。图库会在 PosterBoard 重新启动后更新。如果它是当前的锁定屏幕墙纸，请先换用其他墙纸。Apple 的墙纸不受影响。</string>
+		<key>Adds .tendies wallpapers to the Lock Screen wallpaper gallery. They show up after PosterBoard restarts: use Restart PosterBoard, or restart your device. A respring isn't enough. Install a few at a time: PosterBoard gets slow with many custom wallpapers.</key>
+		<string>将 .tendies 墙纸添加到锁定屏幕的墙纸图库。墙纸会在 PosterBoard 重新启动后出现：请使用“重新启动 PosterBoard”，或重启设备。仅注销不够。每次请只安装几张：自定义墙纸过多会使 PosterBoard 变慢。</string>
 		<key>Remove All Added</key>
 		<string>移除所有已添加的墙纸</string>
 		<key>SpringBoard: no memory for the paths</key>
@@ -7452,18 +7668,18 @@ Set the names in the tweak's settings. The first run finds your carriers, or typ
 		<string>选择效果…</string>
 		<key>Circle Icons</key>
 		<string>圆形图标</string>
-		<key>Round icons on the home screen and in the Dock</key>
-		<string>将主屏幕和程序坞中的图标变为圆形</string>
-		<key>Makes the app and folder icons on your home screen pages and in the Dock round. Works with SnowBoard Lite themes and Cylinder.
+		<key>Round icons, where you want them</key>
+		<string>将图标变为圆形，位置由你选择</string>
+		<key>Makes app and folder icons round, or just rounder than usual: choose how much in the tweak's settings, and where: on the home screen, in the Dock, in open folders and in the App Library. The Dock includes the iPad Dock with its recent apps. Works with SnowBoard Lite themes and Cylinder.
 
-It is a single change: nothing keeps running afterwards. Icons you add or move later keep the usual shape until you run Cyanide again. Widgets, the App Library, search, icons inside open folders and suggested apps in an iPad's Dock don't change.
+It is a single change: nothing keeps running afterwards. Icons that appear later are round as well. Widgets, search and the small icons on closed folders and in App Library groups don't change.
 
 Applied in memory: a respring undoes it until the next Cyanide run.</key>
-		<string>将主屏幕各页面和程序坞中的 App 与文件夹图标变为圆形。可与 SnowBoard Lite 主题和 Cylinder 一起使用。
+		<string>将 App 和文件夹图标变为圆形，或只是比平时更圆：在插件设置中选择圆度和位置：主屏幕、程序坞、打开的文件夹和 App 资源库。程序坞包括 iPad 程序坞及其最近使用的 App。可与 SnowBoard Lite 主题和 Cylinder 一起使用。
 
-这是一次性更改，之后不会有任何内容持续运行。之后添加或移动的图标会保持原来的形状，直到再次运行 Cyanide。小组件、App 资源库、搜索、打开的文件夹内的图标以及 iPad 程序坞中的建议 App 不会改变。
+这是一次性更改：之后不会有任何内容持续运行。之后出现的图标也会是圆形。小组件、搜索以及关闭的文件夹上和 App 资源库分组中的小图标不会改变。
 
-仅在内存中生效：注销后会恢复原状，直到下次运行 Cyanide。</string>
+仅在内存中生效：注销后会还原，直到下次运行 Cyanide。</string>
 		<key>Cylinder</key>
 		<string>Cylinder</string>
 		<key>Live tweaks aren't available on this device yet.</key>
@@ -7564,14 +7780,14 @@ The effect is worked out once for your own icons and then played by SpringBoard 
 
 Keep Cyanide open and the screen on until the run finishes. Applied in memory: a respring undoes it until the next Cyanide run.
 
-The effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by the authors named in the list. Playing them from the scroll position is ossieandco's idea (lara-f2).</key>
+The effects are from Cylinder by Reed Weichler and Ryan Nair (MIT License), by the authors named in the list. Baking the effects and playing them inside SpringBoard is adapted from ossieandco's Cylinder Live (lara-f2), who also made the effects work on both screens of the iPhone Duo.</key>
 		<string>在主屏幕翻页时，页面会随手指翻转、弯曲或散开，向左向右轻扫都会跟手。这里收录了 Cylinder 的全部 62 种效果，包括“Cube”、“Rubik's Cube”、“Vortex”和“Hyperspace”，另外还新增了 9 种。应用前可以逐一预览，也可以组合多种效果。
 
 效果会根据你的图标预先计算一次，之后由 SpringBoard 自行播放，因此主屏幕静止时不占用任何资源。新增的图标和页面也会应用此效果。
 
 运行结束前，请保持 Cyanide 打开且屏幕点亮。效果仅在内存中生效，注销后会失效，直到下次运行 Cyanide。
 
-这些效果来自 Reed Weichler 和 Ryan Nair 的 Cylinder（MIT 许可证），各效果的作者见列表。根据滚动位置播放效果是 ossieandco 的创意 (lara-f2)。</string>
+这些效果来自 Reed Weichler 和 Ryan Nair 的 Cylinder（MIT 许可证），各效果的作者见列表。预先计算效果并由 SpringBoard 自行播放的做法改编自 ossieandco 的 Cylinder Live (lara-f2)，对 iPhone Duo 两块屏幕的支持也由其完成。</string>
 		<key>Cloudflare</key>
 		<string>Cloudflare 节点</string>
 		<key>CacheFly</key>

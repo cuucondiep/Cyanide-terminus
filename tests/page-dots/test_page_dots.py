@@ -4,10 +4,10 @@ import pathlib, re, subprocess, tempfile
 CY = pathlib.Path(__file__).resolve().parents[2] / "Cyanide"
 S, M, H, P = ((CY / f).read_text() for f in ("SettingsViewController.m", "tweaks/springboard_tweaks.m", "tweaks/springboard_tweaks.h", "installer/PackageCatalog.m"))
 # Twice more: changing the slider option is about this tweak.
-assert S.count("kSettingsDSHidePageDots") == S.count("kSettingsDSHideDockBackground") + 2
+assert S.count("kSettingsDSHidePageDots") == S.count("kSettingsDSHideNewAppDots") + 2
 assert ": [key isEqualToString:kSettingsDSPageDotsSlider] ? kSettingsDSHidePageDots : key;" in S
 assert "kSettingsDSPageDotsSlider: @NO" in S and "pageDots.settingsSection = kSecPageDots;" in P
-assert len(re.findall(r"\bhidePageDots\b", S)) == len(re.findall(r"\bhideDockBackground\b", S))
+assert len(re.findall(r"\bhidePageDots\b", S)) == len(re.findall(r"\bhideNewAppDots\b", S))
 assert P.count("enabledKey:kSettingsDSHidePageDots") == 1
 ids = [x.strip() for x in re.search(r"typedef enum \{([^}]*)DSTweakCount", H).group(1).split(",")]
 names = re.findall(r'@"(\w+)"', re.search(r"kDSTweakNames\[DSTweakCount\] = \{(.*?)\};", M, re.S).group(1))

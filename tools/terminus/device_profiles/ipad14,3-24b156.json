@@ -75,5 +75,8 @@
     "unsupported_reasons": [
       "Deterministic kernel data abort at the frozen host_statistics64 bulk copyout on real iPad14,3 / 24B156 hardware (3/3 runs, issue #107); ANE subtype 5 on 42-bit iPads faults inside host_statistics64 before any tweak runs. Held out of Experimental admission until the subtype-5 bulk copyout path is fixed."
     ]
-  }
+  },
+  "kernel_uuid": "BEBF9203-0640-36F2-9107-F3B4DF986F7F",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

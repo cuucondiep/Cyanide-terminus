@@ -17,8 +17,19 @@ status = between("static NSMutableSet<NSString *> *settings_reapply_requested_se
                  "// SpringBoard Tools: anything set to")
 clear = between("static BOOL settings_clear_all_applied_locked(void)\n{",
                 "static NSArray<NSString *> *settings_rc_backed_tweak_keys(void)")
-# A full run with Home Screen tweaks must not warn about an active Powercuff.
-assert re.search(r"needsSpringBoard && runPowercuff && !settings_tweak_needs_apply\(kSettingsPowercuffEnabled\)", SRC)
+# Only its own screen starts it: runs, the queue and Packages leave it out.
+run = between("static void settings_run_actions_internal(", "void settings_run_pending_actions_for_keys(")
+assert "owercuff" not in run
+backed = between("static NSArray<NSString *> *settings_rc_backed_tweak_keys(void)", "static void settings_reconcile_applied_from_defaults")
+assert "Powercuff" not in backed      # reconciling would drop the marker of an active level
+assert "com.cyanide.powercuff" not in (ROOT / "Cyanide/installer/PackageCatalog.m").read_text()
+tool = between("static BOOL settings_apply_powercuff(NSString *level)", "static void settings_run_nano_apply_action")
+assert tool.index("settings_try_claim_actions_lock(") < tool.index("powercuff_apply(")
+assert "if (ok || level) settings_mark_tweak_applied(kSettingsPowercuffEnabled, ok && level);" in tool
+screen = between("- (void)runPowercuffOn:(BOOL)on", "- (void)presentHotspotTTLControls")
+assert screen.index("terminus_backend_needs_reopen()") < screen.index("settings_ensure_explicit_krw_async(")
+# One left in the queue by an older version is taken out at launch.
+assert "[defaults setBool:NO forKey:kSettingsPowercuffEnabled];" in SRC
 
 keys = sorted(set(re.findall(r"\bk(?:Settings|SBMat)\w+", markers + status + clear)))
 consts = "\n".join(f'static NSString *const {k} = @"{k}";' for k in keys)

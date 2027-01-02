@@ -42,5 +42,8 @@
     "host_stats_variant": "umull",
     "trace_counter_offset": "0x1ca28",
     "trace_ring_offset": "0x4a28"
-  }
+  },
+  "kernel_uuid": "BF54DCA7-2727-3158-BA26-0AADDD2788DE",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

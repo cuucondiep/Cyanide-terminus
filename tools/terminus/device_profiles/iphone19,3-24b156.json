@@ -42,5 +42,8 @@
     "host_stats_variant": "maddpt",
     "trace_counter_offset": "0x1ca28",
     "trace_ring_offset": "0x4a28"
-  }
+  },
+  "kernel_uuid": "A0C8555D-C0C2-3341-97E8-01ED41ADE7A2",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

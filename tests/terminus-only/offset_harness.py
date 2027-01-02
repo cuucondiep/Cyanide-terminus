@@ -33,6 +33,13 @@ static int fake_sysctl(const char *name, void *out, size_t *size, void *in, size
 uint64_t TerminusResolvedAllproc, TerminusResolvedPidHashDescriptor, TerminusResolvedPlatformTaskPolicy;
 uint32_t TerminusResolvedProcTaskOffset, TerminusResolvedThreadTROOffset, TerminusResolvedThreadROTaskOffset, TerminusResolvedTaskSharedSlideOffset;
 #include "offsets_24a94425.h"
+typedef struct {
+    uint32_t fileOffsetsReady, proc_p_fd, proc_p_flag, proc_p_textvp, ucred_cr_label;
+    uint32_t fd_ofiles, fd_cdir, fp_glob, fg_data, vnode_v_name, vnode_v_data, vnode_v_parent;
+    uint32_t thread_machine_kstackptr;
+} RCDemoLayout;
+const RCDemoLayout *RCDemoCurrentLayout(void) { return 0; }
+const KRWDuoRemoteCallOffsets *KRWDuoRemoteCallOffsetsEffective(void) { return KRWDuoRemoteCallOffsetsForCurrentTarget(); }
 static bool terminus_backend_target_supported(void) { return true; }
 static bool terminus_backend_file_tools_only(void) { return beta; }
 static bool CyanideOSAllowed(void) { return true; }

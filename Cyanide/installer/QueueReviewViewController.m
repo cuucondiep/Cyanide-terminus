@@ -387,7 +387,7 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
             return CyanideLocalized(@"Hide Home Bar must run by itself because it edits the system home-indicator asset and then needs a respring. Run it alone first, then apply other tweaks after the respring.");
         case QueueReviewSectionReApply:
             if ([self packagesForSection:QueueReviewSectionReApply].count == 0) return nil;
-            return CyanideLocalized(@"These are already installed, not new pending changes. Confirming re-runs the chain so RemoteCall-backed tweaks come back after a force-quit. To stop one from running, deactivate it from the Packages tab, or use Reset All Packages in Settings → Quick Actions.");
+            return CyanideLocalized(@"Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.");
         default:
             return nil;
     }
@@ -434,7 +434,9 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
                     cell.detailTextLabel.textColor = UIColor.systemGreenColor;
                     break;
                 default:
-                    cell.detailTextLabel.text = @"Activation pending";
+                    // On and applied: only queued again.
+                    cell.detailTextLabel.text = pkg.isInstalled && settings_tweak_is_applied(pkg.enabledKey)
+                        ? @"Active; will be applied again" : @"Activation pending";
                     cell.detailTextLabel.textColor = UIColor.systemGreenColor;
                     break;
             }
@@ -452,10 +454,7 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
             }
             break;
         case QueueReviewSectionReApply:
-            cell.detailTextLabel.text =
-                [pkg.enabledKey isEqualToString:kSettingsSBCEnabled]
-                    ? @"Enabled; will apply"
-                    : @"Active; will refresh";
+            cell.detailTextLabel.text = @"Active";
             cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
             break;
         default:
@@ -634,7 +633,7 @@ static BOOL QueuePackageIsHideHomeBar(Package *pkg)
 {
     if ([PackageQueue sharedQueue].pendingCount == 0) return;
         UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"Clear Queue?"
-                                                                message:@"Discard all pending activation / deactivation changes."
+                                                                message:@"Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped."
                                                          preferredStyle:UIAlertControllerStyleAlert];
     [ac addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [ac addAction:[UIAlertAction actionWithTitle:@"Clear" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *_) {

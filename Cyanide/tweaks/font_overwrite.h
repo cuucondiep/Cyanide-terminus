@@ -95,6 +95,11 @@ typedef NS_ENUM(NSInteger, FontOWPhase) {
 };
 typedef void (^FontOWProgress)(FontOWPhase phase, NSString *detail);
 
+// Ends the processes `match` picks by name, from inside SpringBoard (needs its
+// session; Cyanide may not signal them itself). launchd starts them again.
+// How many were found and not ended, or -1 without a process list.
+int fontow_end_processes(BOOL (^match)(NSString *name));
+
 // `progress` is called on the calling thread.
 // Writes `fontPath` over the target in the file cache. Backs the original up
 // first (only while it's still the original, i.e. not replaced since boot).

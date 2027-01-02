@@ -52,6 +52,12 @@ typedef NS_ENUM(NSInteger, SettingsSection) {
     SectionCylinder,
     SectionCircleIcons,
     SectionFloatingDock,
+    SectionFoldFX,
+    SectionForce120,
+    SectionClearBackgrounds,
+    SectionDockBackground,
+    SectionIconLayoutBackup,
+    SectionLandscapeLock,
     SectionCount,
 };
 
@@ -108,9 +114,12 @@ extern NSString * const kSettingsPowercuffLevel;
 
 extern NSString * const kSettingsDSDisableAppLibrary;
 extern NSString * const kSettingsDSDisableTodayView;
+extern NSString * const kSettingsDSNoSpotlightReturn;
 extern NSString * const kSettingsDSDisableIconFlyIn;
 extern NSString * const kSettingsDSHideNewAppDots;
 extern NSString * const kSettingsDSHideDockBackground;
+extern NSString * const kSettingsDSDockColorOn;
+extern NSString * const kSettingsDSDockColor;
 extern NSString * const kSettingsDSHidePageDots;
 extern NSString * const kSettingsDSPageDotsSlider;
 extern NSString * const kSettingsDSZeroWakeAnimation;
@@ -131,6 +140,9 @@ extern NSString * const kSettingsLayoutDockExtraLeft;
 extern NSString * const kSettingsLayoutDockExtraRight;
 extern NSString * const kSettingsLayoutHomeScalePct;
 extern NSString * const kSettingsLayoutDockScalePct;
+extern NSString * const kSettingsLayoutBadgesFollow;
+extern NSString * const kSettingsLayoutHomeBadgePct;
+extern NSString * const kSettingsLayoutDockBadgePct;
 
 extern NSString * const kSettingsStatBarEnabled;
 extern NSString * const kSettingsStatBarCelsius;
@@ -157,12 +169,28 @@ extern NSString * const kSettingsCarrierAliasEnabled;
 extern NSString * const kSettingsCarrierAliasRules;
 extern NSString * const kSettingsCylinderEnabled;
 extern NSString * const kSettingsCylinderEffect;
+extern NSString * const kSettingsFoldFXEnabled;
+extern NSString * const kSettingsFoldFXEffect;
+// iOS's own fold effect stays and both are seen; otherwise it is switched off.
+extern NSString * const kSettingsFoldFXKeepSystem;
 extern NSString * const kSettingsCircleIconsEnabled;
+extern NSString * const kSettingsCCTogglesEnabled;
+extern NSString * const kSettingsClearBackgroundsEnabled;
+extern NSString * const kSettingsClearBackgroundsFolders;
+extern NSString * const kSettingsClearBackgroundsOpenFolders;
+extern NSString * const kSettingsForce120Enabled;
+extern NSString * const kSettingsForce120Apps;
+extern NSString * const kSettingsForce120Home;
 extern NSString * const kSettingsDockRecentsCount;
 extern NSString * const kSettingsDockRecentsShowRecents;
 extern NSString * const kSettingsDockRecentsShowLibrary;
+extern NSString * const kSettingsFloatingDockDistance;
 extern NSString * const kSettingsIconLayoutBackupEnabled;
 extern NSString * const kSettingsCircleIconsRoundness;
+extern NSString * const kSettingsCircleIconsHome;
+extern NSString * const kSettingsCircleIconsDock;
+extern NSString * const kSettingsCircleIconsFolders;
+extern NSString * const kSettingsCircleIconsLibrary;
 extern NSString * const kSettingsSwitcherAutoCloseBundles;
 // Launch Options: Installer toggles apply at once when kernel access is saved.
 extern NSString * const kSettingsInstallRightAway;
@@ -256,9 +284,13 @@ void settings_turn_off_running_live_tweak(NSString *key);
 // look itself (YES) or it changed and is due again (NO).
 extern NSString * const kSettingsSBToolsWithTweaks;
 void settings_sbtools_note(BOOL applied);
-// Re-queue already-applied tweaks so they can be applied again without
-// relaunching Cyanide (relaunch-equivalent; clears only process-local applied
-// state). Fires PackageQueueDidChangeNotification so the queue/bar repopulate.
+// Queue one applied tweak again: its settings changed, or the user asked for it.
+// It stays applied. settings_unqueue_tweak_again takes it (nil: every one) out
+// of the queue without switching it off; the caller updates the queue.
+void settings_queue_tweak_again(NSString *key);
+void settings_unqueue_tweak_again(NSString *key);
+// The same for every applied tweak ("Re-apply All"). Both fire
+// PackageQueueDidChangeNotification so the queue/bar repopulate.
 void settings_requeue_applied_tweaks_for_reapply(void);
 // True only while tweaks are applied in the current session (queue emptied by an
 // in-session apply); false on a fresh relaunch where the queue already shows

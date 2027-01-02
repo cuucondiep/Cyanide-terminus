@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""A Powercuff-only run must not pull in enabled SpringBoard tweaks.
-
-On the iOS 27 one-connection path, a scoped Powercuff run can otherwise
-force a SpringBoard refresh and then refuse to share that connection with
-Powercuff, leaving the tool permanently pending.
-"""
+"""A CarPlay run on the iOS 27 one-connection path must not pull in enabled
+SpringBoard tweaks: both need the connection."""
 import pathlib
 import re
 import subprocess
@@ -18,8 +14,8 @@ helper_end = SRC.index("\n}\n", helper_start) + len("\n}\n")
 helper = SRC[helper_start:helper_end]
 
 compact = re.sub(r"\s+", " ", SRC)
-assert "BOOL processOnlyRun = settings_run_is_process_only(oneConnection, runCarPlaySiri, carPlayOnlyKeys);" in compact
-assert "BOOL forceSpringBoardRefresh = (runPowercuff || runCarPlaySiri) && settings_has_persistent_springboard_remote_call_user() && !processOnlyRun;" in compact
+assert "BOOL processOnlyRun = settings_run_is_process_only(oneConnection, runCarPlaySiri);" in compact
+assert "BOOL forceSpringBoardRefresh = runCarPlaySiri && settings_has_persistent_springboard_remote_call_user() && !processOnlyRun;" in compact
 assert SRC.index("BOOL processOnlyRun = settings_run_is_process_only") < SRC.index(
     "BOOL springBoardPendingOnly = pendingOnly && !forceSpringBoardRefresh;"
 )
@@ -28,18 +24,11 @@ assert "if (processOnlyRun) {" in SRC
 HARNESS = r'''
 #import <Foundation/Foundation.h>
 #include <assert.h>
-static NSString * const kSettingsPowercuffEnabled = @"PowercuffEnabled";
 @@HELPER@@
 int main(void) { @autoreleasepool {
-    NSSet *power = [NSSet setWithObject:kSettingsPowercuffEnabled];
-    NSSet *springboard = [NSSet setWithObject:@"NSBarEnabled"];
-    assert(settings_run_is_process_only(YES, NO, power));
-    assert(!settings_run_is_process_only(YES, NO, springboard));
-    assert(!settings_run_is_process_only(YES, NO, nil));
-    assert(settings_run_is_process_only(YES, YES, nil));
-    assert(settings_run_is_process_only(YES, NO, [NSSet setWithObjects:
-        kSettingsPowercuffEnabled, @"Other", nil]) == NO);
-    assert(!settings_run_is_process_only(NO, NO, power));
+    assert(settings_run_is_process_only(YES, YES));
+    assert(!settings_run_is_process_only(YES, NO));
+    assert(!settings_run_is_process_only(NO, YES));
     return 0;
 } }
 '''
@@ -53,4 +42,4 @@ with tempfile.TemporaryDirectory() as tmp:
         check=True,
     )
     subprocess.run([str(pathlib.Path(tmp, "scope"))], check=True)
-print("PASS: Powercuff-only scoped runs skip enabled SpringBoard tweaks")
+print("PASS: CarPlay runs skip enabled SpringBoard tweaks")

@@ -66,5 +66,8 @@
   },
   "schema": 1,
   "status": "community-submitted; author reports kernel R/W on a physical iPhone Air and SpringBoard animation changes via Fluidity (Terminus PR #38, Fluidity PR #4); RemoteCall target KRWDuoRemoteCallTarget24B156H18Air; not run with Cyanide",
-  "templates_validated": true
+  "templates_validated": true,
+  "kernel_uuid": "36036AF2-C2EE-37C5-9ADB-E0EB80635D28",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

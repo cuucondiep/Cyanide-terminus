@@ -19,6 +19,20 @@ assert old < init < conf
 assert make.index("if (!r_is_objc_ptr(homeScreenController)) return 0;") < init
 apply = body(F, "bool floatingdock_apply_in_session(void)\n{")
 assert apply.index("UIUserInterfaceIdiomPad") < apply.index("floatingdock_patch_gate(")
+
+# Its distance from the bottom: set after the Dock exists, put back before it goes
+# (SpringBoard's controller is kept and used again).
+H = (T / "floatingdock.h").read_text()
+assert "FLOATING_DOCK_DISTANCE_MIN = 8, FLOATING_DOCK_DISTANCE_MAX = 30, FLOATING_DOCK_DISTANCE_DEFAULT = 16" in H
+margin = body(F, "static bool floatingdock_set_margin(")
+assert margin.index('"setRequestedVerticalMargin:"') < margin.index("r_msg2_main_raw(")
+stop = body(F, "bool floatingdock_stop_in_session(void)\n{")
+assert stop.index("floatingdock_set_margin(reusableControllerHint, FLOATING_DOCK_DISTANCE_MIN)") < stop.index('"setFloatingDockController:"')
+W = (T.parent / "SettingsViewController.m").read_text()
+run = body(W, "static bool settings_apply_floatingdock(NSUserDefaults *d)\n{")
+assert run.index("floatingdock_apply_in_session()") < run.index("if (ok) (void)floatingdock_set_distance_in_session(") < run.index("kSettingsDockRecentsTouched")
+# Moving the Dock doesn't count as changing its recent apps.
+assert "if (settings_key_is_dockrecents(key)) [d setBool:YES forKey:kSettingsDockRecentsTouched];" in W
 print("ipad dock ok")
 
 # Home Screen layout on an iPad: no iPhone Dock to resize, so that part must

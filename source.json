@@ -20,6 +20,15 @@
       "tintColor": "#02D7E0",
       "versions": [
         {
+          "version": "2.0.14",
+          "buildVersion": "2000014",
+          "date": "2027-01-01",
+          "size": 8547986,
+          "downloadURL": "https://github.com/kolbicz/Cyanide-terminus/releases/download/beta-12/Cyanide-2.0.14-beta12.ipa",
+          "localizedDescription": "Cyanide Terminus Beta 12, for iOS 27.0 to 27.2.1 only: Control Center buttons that work without opening Cyanide, Force 120 Hz, Clear Backgrounds for folders, a Dock in your own color, Landscape Lock, Powercuff as a tool of its own, and tweaks on more devices and iOS betas. Still an early beta: a tweak run can crash or restart your device.",
+          "minOSVersion": "27.0"
+        },
+        {
           "version": "2.0.13",
           "buildVersion": "2000013",
           "date": "2026-12-31",

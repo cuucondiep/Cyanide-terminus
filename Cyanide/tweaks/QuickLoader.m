@@ -1425,6 +1425,7 @@ bool quickloader_run_js_string(NSString *jsCode) {
     if (!jsCode || jsCode.length == 0) return false;
 
     __block bool ok = true;
+    __block BOOL unsupportedPageZeroAttempted = NO;
     uint64_t runGeneration = quickloader_begin_run_generation();
     bool completed = quickloader_perform_sync_timeout(^{
         if (!quickloader_generation_is_current(runGeneration)) return;
@@ -1579,6 +1580,7 @@ bool quickloader_run_js_string(NSString *jsCode) {
             }
             // iOS 27 only tints the home bar with the one file scripts could
             // blank here, and the page writer for older versions is gone.
+            unsupportedPageZeroAttempted = YES;
             log_user("[QuickLoader] dz_zero_system_file_page isn't available on iOS 27: use Hide Home Bar in Settings.\n");
             return @(NO);
         };
@@ -1665,8 +1667,11 @@ bool quickloader_run_js_string(NSString *jsCode) {
 
         log_user("[JS Engine] Executing user script...\n");
         [context evaluateScript:jsCode];
-        if (context.exception) {
+        if (context.exception || unsupportedPageZeroAttempted) {
             ok = false;
+            if (unsupportedPageZeroAttempted) {
+                log_user("[QuickLoader] Script FAILED: system page zero is unavailable on iOS 27. Use Settings -> Hide Home Bar instead.\n");
+            }
         } else {
             log_user("[JS Engine] Execution complete.\n");
         }

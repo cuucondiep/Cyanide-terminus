@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Volver a aplicar</string>
+		<key>Re-apply All</key>
+		<string>Volver a aplicar todo</string>
+		<key>Re-apply Pending</key>
+		<string>Reaplicación pendiente</string>
+		<key>RE-APPLY PENDING</key>
+		<string>REAPLICACIÓN PENDIENTE</string>
+		<key>Active; will be applied again</key>
+		<string>Activo; se volverá a aplicar</string>
+		<key>Active</key>
+		<string>Activo</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Ya están activos, así que Confirmar no los toca. Para volver a aplicarlos también, toca Volver a aplicar todo en Paquetes.</string>
 		<key>Crash logs and app caches</key>
 		<string>Registros de fallos y cachés de apps</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ El guardado se detiene con un respring o un reinicio y vuelve a empezar con la s
 		<string>Guardar la actual</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Más apps recientes hacen más pequeños los iconos cuando el Dock está lleno. Los nuevos huecos se llenan al abrir apps.</string>
+		<key>Home Screen</key>
+		<string>Pantalla de inicio</string>
+		<key>Open folders</key>
+		<string>Carpetas abiertas</string>
+		<key>App Library</key>
+		<string>Biblioteca de apps</string>
+		<key>Distance from bottom</key>
+		<string>Distancia desde abajo</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Elige dónde son redondos los iconos. Los iconos pequeños de las carpetas cerradas y de los grupos de la biblioteca de apps conservan su forma habitual.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Una distancia mayor sube el Dock y lo aleja del borde inferior y sus esquinas redondeadas.</string>
 		<key>Recent apps</key>
 		<string>Apps recientes</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ El guardado se detiene con un respring o un reinicio y vuelve a empezar con la s
 		<string>DESACTIVADO</string>
 		<key>Discard</key>
 		<string>Descartar</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Descartar todas las activaciones y desactivaciones pendientes.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Los tweaks activos siguen activados. Los que esperan activación se desactivan y las desactivaciones previstas se descartan.</string>
 		<key>Discard Changes</key>
 		<string>Descartar cambios</string>
 		<key>Discard Changes?</key>

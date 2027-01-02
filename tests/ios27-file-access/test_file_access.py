@@ -40,6 +40,10 @@ assert 'available:!ios27_unavailable_tool(@"sysinfo")' in home
 sysinfo = (ROOT / "SystemInfoViewController.m").read_text()
 assert "settings_ensure_explicit_krw_async(self," in body(sysinfo, "- (void)needsExploit")
 assert "AllowingFullExploit:YES" not in sysinfo
+# Opening it tries the battery but never asks; only a tap on the battery does.
+assert "if (needsRun && (me.batteryTapped || !file_access_applies())) [me needsExploit];" in sysinfo
+assert sysinfo.count("batteryTapped = YES") == 1
+assert "self.batteryTapped = YES;" in body(sysinfo, "- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath")
 # Passcode tries the owned plain chown/chmod first; the inode helper is only a
 # fallback for a target whose group the app cannot set itself.
 passcode = (ROOT / "tweaks/passcode_theme.m").read_text()
@@ -49,6 +53,10 @@ for name in ("pt_chmod", "pt_chown"):
     assert "rc != 0 && file_access_applies() && terminus_backend_is_ready()" in fn
 assert len(re.findall(r"vnode_apfs_ch(?:mod|own)\(", passcode)) == 4
 assert "file_access_applies()) return NO;" in body((ROOT / "tweaks/tendies.m").read_text(), "static BOOL td_restart_posterboard(void)")
+# There the restart is a step of its own, inside SpringBoard, and the screen offers it.
+assert "fontow_end_processes(" in body((ROOT / "tweaks/tendies.m").read_text(), "BOOL tendies_restart_posterboard_in_session(void)")
+screen = body((ROOT / "TendiesViewController.m").read_text(), "- (void)restartPosterBoard")
+assert screen.index("settings_kernel_access_available()") < screen.index("settings_springboard_tool_async(")
 
 HARNESS = r'''
 #import <Foundation/Foundation.h>

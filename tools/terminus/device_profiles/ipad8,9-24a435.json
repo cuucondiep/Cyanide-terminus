@@ -67,5 +67,8 @@
     "unsupported_reasons": [
       "A12X/A12Z ANE HWX subtype 1 has no supported ANE carrier plan"
     ]
-  }
+  },
+  "kernel_uuid": "2FA3DC5B-C0AD-3324-89DC-666BC175E7D0",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.10~2"
 }

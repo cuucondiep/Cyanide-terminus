@@ -171,7 +171,8 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
         if (self.package.isInstalled) return @"Installed";
         return @"Available";
     }
-    if (intent == PackageQueueIntentInstall) return @"Activation Pending";
+    if (intent == PackageQueueIntentInstall)
+        return self.package.isInstalled && settings_tweak_is_applied(self.package.enabledKey) ? @"Re-apply Pending" : @"Activation Pending";
     if (intent == PackageQueueIntentUninstall) return @"Deactivation Pending";
     if (self.package.isInstalled) return @"Installed";
     return @"Inactive";
@@ -554,7 +555,32 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
     }
     if (tint) item.tintColor = tint;
     item.enabled = !self.package.isInstallDisabled || installed || intent != PackageQueueIntentNone;
-    self.navigationItem.rightBarButtonItem = item;
+    if ([self canApplyAgain]) {
+        UIBarButtonItem *again = [[UIBarButtonItem alloc] initWithTitle:@"Apply Again"
+                                                                  style:UIBarButtonItemStylePlain
+                                                                 target:self
+                                                                 action:@selector(didTapApplyAgain)];
+        self.navigationItem.title = @"";   // room for both; the name is in the header
+        self.navigationItem.rightBarButtonItems = @[item, again];
+    } else {
+        self.navigationItem.title = self.package.name;
+        self.navigationItem.rightBarButtonItems = @[item];
+    }
+}
+
+// An active tweak with nothing pending. Without this, applying it again (after
+// iOS dropped it, say) meant deactivating and activating it.
+- (BOOL)canApplyAgain
+{
+    return self.package.kind == PackageInstallKindToggle && self.package.isInstalled &&
+           !self.package.isInstallDisabled && settings_tweak_is_applied(self.package.enabledKey) &&
+           [[PackageQueue sharedQueue] intentForPackage:self.package] == PackageQueueIntentNone;
+}
+
+- (void)didTapApplyAgain
+{
+    log_user("[INSTALLER] Apply again: %s\n", self.package.name.UTF8String);
+    [[PackageQueue sharedQueue] applyPackageNow:self.package];
 }
 
 // An enabled toggle tweak waiting to be applied again (Cyanide was reopened,
@@ -588,7 +614,7 @@ typedef NS_ENUM(NSInteger, PackageDetailSection) {
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf) return;
         log_user("[INSTALLER] Deactivated %s\n", strongSelf.package.name.UTF8String);
-        [[PackageQueue sharedQueue] removePackage:strongSelf.package];
+        [[PackageQueue sharedQueue] deactivatePackage:strongSelf.package];
     }];
     deactivate.attributes = UIMenuElementAttributesDestructive;
     return [UIMenu menuWithTitle:@"" children:@[ apply, deactivate ]];

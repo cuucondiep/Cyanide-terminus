@@ -225,5 +225,8 @@
     "geometry_class": "legacy",
     "plan_supported": true,
     "unsupported_reasons": []
-  }
+  },
+  "kernel_uuid": "A2EC6028-B278-3F24-9D79-C9CECB4D5151",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.40.144.0.1~55"
 }

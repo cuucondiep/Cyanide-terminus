@@ -118,8 +118,8 @@ class IOS27CarPlaySiriTests(unittest.TestCase):
 
         run_fn = body(self.settings,
                       "static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *requestedKeys, BOOL freshRequest)\n{")
-        self.assertIn("if ((runCarPlaySiri || runPowercuff || resetPowercuff) && settings_springboard_session_blocked())", run_fn)
-        self.assertIn("if ((runCarPlaySiri || runPowercuff || resetPowercuff) &&\n                (terminus_backend_needs_reopen()", run_fn)
+        self.assertIn("if (runCarPlaySiri &&\n                settings_springboard_session_blocked() && !betaLiveProofPending)", run_fn)
+        self.assertIn("if (runCarPlaySiri &&\n                (terminus_backend_needs_reopen()", run_fn)
 
         self.assertIn("timeout: 120", self.intent)
         self.assertIn("timeout: TimeInterval = Self.timeout", self.loc_intent)
@@ -129,10 +129,6 @@ class IOS27CarPlaySiriTests(unittest.TestCase):
         self.assertIn('StartForProcessWithLogger(@"thermalmonitord"', pc)
         self.assertIn("if (duo) TerminusDuoGeneralSessionStop();", pc)
         self.assertIn("if (!duo && init_remote_call(", pc)
-        run_fn = body(self.settings,
-                      "static void settings_run_actions_internal(BOOL pendingOnly, NSSet<NSString *> *requestedKeys, BOOL freshRequest)\n{")
-        self.assertIn("if (oneConnection && needsSpringBoard && (runPowercuff || resetPowercuff))", run_fn)
-        self.assertLess(run_fn.index("BOOL oneConnection"), run_fn.index("BOOL needsSpringBoardWork"))
 
     def test_a13_reaches_thermalmonitord_on_its_main_thread(self):
         fn = body(self.a13, "bool TerminusA13LegacySessionStartForProcess(")

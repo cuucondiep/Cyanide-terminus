@@ -153,11 +153,36 @@ int main(void) {
     CHECK(KRWTargetConfigure(&l, 9, &t, &err));
     CHECK(t.zeroMapCount == 2 && !t.acceptsCompletedLoad);
 
-    // Different subtype-9 machine on 24A5390f keeps two-map plan too.
+    // Other subtype-9 machines on 24A5390f also get one-map zero (issue #409).
+    gMachine = "iPhone17,1"; gBuild = "24A5390f";
+    memset(&t, 0, sizeof(t)); err = nil;
+    CHECK(KRWTargetConfigure(&l, 9, &t, &err));
+    CHECK(t.zeroMapCount == 1 && t.acceptsCompletedLoad && t.transientZeroWrite);
+
     gMachine = "iPad17,1"; gBuild = "24A5390f";
     memset(&t, 0, sizeof(t)); err = nil;
     CHECK(KRWTargetConfigure(&l, 9, &t, &err));
+    CHECK(t.zeroMapCount == 1 && t.acceptsCompletedLoad);
+
+    // Subset match must not trigger the rule: 24A5390 is a different build.
+    gMachine = "iPhone17,1"; gBuild = "24A5390";
+    memset(&t, 0, sizeof(t)); err = nil;
+    CHECK(KRWTargetConfigure(&l, 9, &t, &err));
     CHECK(t.zeroMapCount == 2 && !t.acceptsCompletedLoad);
+
+    // Subtype 5 on SE 3 (issue #371) also gets one-map zero on 24A5390f,
+    // and keeps two-map on non-beta 24A446.
+    l.aneGeneration = KRWANEGenerationH11;
+    gMachine = "iPhone14,6"; gBuild = "24A5390f";
+    memset(&t, 0, sizeof(t)); err = nil;
+    CHECK(KRWTargetConfigure(&l, 5, &t, &err));
+    CHECK(t.zeroMapCount == 1 && t.acceptsCompletedLoad && t.transientZeroWrite);
+
+    gMachine = "iPhone14,6"; gBuild = "24A446";
+    memset(&t, 0, sizeof(t)); err = nil;
+    CHECK(KRWTargetConfigure(&l, 5, &t, &err));
+    CHECK(t.zeroMapCount == 2 && !t.acceptsCompletedLoad);
+    l.aneGeneration = KRWANEGenerationH16;
 
     if (failures) return 1;
     puts("target.m iPad17,3 beta plan checks passed");
@@ -243,7 +268,13 @@ class PR357Tests(unittest.TestCase):
             self.assertIn("off_thread_mach_exc_info_code=0x3c8", out)
 
         matrix = (ROOT / "SUPPORT-MATRIX.md").read_text()
-        self.assertIn("`24A5390f` | Supported | iPad17,3", matrix)
+        supported_beta = [
+            line for line in matrix.splitlines()
+            if line.startswith("| `24A5390f` | Supported |")
+        ]
+        self.assertEqual(len(supported_beta), 1)
+        self.assertIn("iPad15,3", supported_beta[0])
+        self.assertIn("iPad17,3", supported_beta[0])
 
 
 if __name__ == "__main__":

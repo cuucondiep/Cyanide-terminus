@@ -40,7 +40,7 @@ class CylinderDuoTests(unittest.TestCase):
         home_start = HOME.rindex("typedef struct {", 0, home_end)
         home = HOME[home_start:home_end]
         self.assertIn("double screenHeight;", home)
-        layout = body(SRC, "static bool cyl_read_layout(")
+        layout = body(SRC, "\nbool cyl_read_layout(")
         self.assertIn("home->screenHeight", layout)
         self.assertIn("UIScreen.mainScreen.bounds.size.height", layout)
 

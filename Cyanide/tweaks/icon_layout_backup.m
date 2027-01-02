@@ -47,9 +47,8 @@
 #define IL_STORE_CLASS "SBIconModelPropertyListFileStore"
 static const char *const kILSaveEvents[] = { "SBLockScreenUIDidLockNotification", "SBFrontmostDisplayChangedNotification" };
 #define IL_OBSERVER_KEY "cyanideIconLayoutBackup"
-// Next to SpringBoard's own IconState.plist.
-#define IL_SAVED "/var/mobile/Library/SpringBoard/CyanideIconLayout.plist"
-#define IL_BEFORE_RESTORE "/var/mobile/Library/SpringBoard/CyanideIconLayoutBeforeRestore.plist"
+#define IL_SAVED ICONLAYOUT_SAVED
+#define IL_BEFORE_RESTORE ICONLAYOUT_BEFORE_RESTORE
 
 static uint64_t il_manager(void)
 {
@@ -223,9 +222,10 @@ bool iconlayout_has_backup_in_session(void)
     return il_exists(IL_SAVED);
 }
 
-bool iconlayout_restore_in_session(bool undo)
+bool iconlayout_restore_in_session(IconLayoutFile file)
 {
-    const char *path = undo ? IL_BEFORE_RESTORE : IL_SAVED;
+    const bool undo = file == IconLayoutBeforeRestore;
+    const char *path = undo ? IL_BEFORE_RESTORE : file == IconLayoutImported ? ICONLAYOUT_IMPORTED : IL_SAVED;
     uint64_t model = il_model();
     if (!model) {
         log_user("[ICONS] The icon layout could not be reached on this iOS build. Nothing changed.\n");
@@ -279,6 +279,7 @@ bool iconlayout_restore_in_session(bool undo)
         r_msg2_main(model, "saveIconStateIfNeeded", 0, 0, 0, 0);
     }
     log_user("[ICONS] %s\n", undo ? "Icon layout from before the last restore is back."
+                         : file == IconLayoutImported ? "Imported icon layout restored."
                                   : "Saved icon layout restored.");
     return true;
 }

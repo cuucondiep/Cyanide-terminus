@@ -43,5 +43,8 @@
     "trace_counter_offset": "0x1ca28",
     "trace_ring_offset": "0x4a28",
     "scratch_kind": "trace-ring-tail"
-  }
+  },
+  "kernel_uuid": "E0ACFE64-0893-3B43-BAFE-3A52BF72C93B",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

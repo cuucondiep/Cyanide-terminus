@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Erneut anwenden</string>
+		<key>Re-apply All</key>
+		<string>Alle erneut anwenden</string>
+		<key>Re-apply Pending</key>
+		<string>Erneutes Anwenden ausstehend</string>
+		<key>RE-APPLY PENDING</key>
+		<string>ERNEUTES ANWENDEN AUSSTEHEND</string>
+		<key>Active; will be applied again</key>
+		<string>Aktiv; wird erneut angewendet</string>
+		<key>Active</key>
+		<string>Aktiv</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Bereits aktiv, daher ändert Bestätigen daran nichts. Um auch sie erneut anzuwenden, tippe in Pakete auf „Alle erneut anwenden“.</string>
 		<key>Crash logs and app caches</key>
 		<string>Absturzprotokolle und App-Caches</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Das Sichern endet mit einem Respring oder Neustart und beginnt mit dem nächsten
 		<string>Aktuelle sichern</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Mehr letzte Apps machen die Symbole im vollen Dock kleiner. Neue Plätze füllen sich, wenn du Apps öffnest.</string>
+		<key>Home Screen</key>
+		<string>Home-Bildschirm</string>
+		<key>Open folders</key>
+		<string>Geöffnete Ordner</string>
+		<key>App Library</key>
+		<string>App-Mediathek</string>
+		<key>Distance from bottom</key>
+		<string>Abstand nach unten</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Wähle, wo Symbole rund sind. Die kleinen Symbole auf geschlossenen Ordnern und in den Gruppen der App-Mediathek behalten ihre übliche Form.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Ein größerer Abstand schiebt das Dock nach oben, weg vom unteren Rand und seinen runden Ecken.</string>
 		<key>Recent apps</key>
 		<string>Letzte Apps</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Das Sichern endet mit einem Respring oder Neustart und beginnt mit dem nächsten
 		<string>Deaktiviert</string>
 		<key>Discard</key>
 		<string>Verwerfen</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Alle ausstehenden Aktivierungen und Deaktivierungen verwerfen.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Aktive Tweaks bleiben an. Tweaks, die auf die Aktivierung warten, werden ausgeschaltet, geplante Deaktivierungen verworfen.</string>
 		<key>Discard Changes</key>
 		<string>Änderungen verwerfen</string>
 		<key>Discard Changes?</key>

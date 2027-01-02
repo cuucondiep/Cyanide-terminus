@@ -7,6 +7,7 @@
 #import "CYIconBadge.h"
 #import "CYNotice.h"
 #import "LiveTweaksCard.h"
+#import "MainTabBarController.h"
 #import "PackageCatalog.h"
 #import "PackageDetailViewController.h"
 #import "PackageQueue.h"
@@ -104,11 +105,10 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
     if (settings_has_reappliable_tweaks()) {
         if (!self.navigationItem.rightBarButtonItem) {
             UIBarButtonItem *item =
-                [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"arrow.clockwise"]
+                [[UIBarButtonItem alloc] initWithTitle:@"Re-apply All"
                                                  style:UIBarButtonItemStylePlain
                                                 target:self
                                                 action:@selector(reapplyAppliedTweaks)];
-            item.accessibilityLabel = CyanideLocalized(@"Re-apply tweaks");
             self.navigationItem.rightBarButtonItem = item;
         }
     } else {
@@ -119,9 +119,11 @@ static NSString * const kSearchCellID = @"SearchPkgCell";
 - (void)reapplyAppliedTweaks
 {
     settings_requeue_applied_tweaks_for_reapply();
-    // The applied set is now empty and the queue bar has repopulated, so the
-    // button is no longer needed — hide it.
+    // Everything is in the queue now, so there is nothing left for the button.
     [self updateReapplyButtonVisibility];
+    // Show what would run; it starts with Confirm.
+    if ([self.tabBarController isKindOfClass:MainTabBarController.class])
+        [(MainTabBarController *)self.tabBarController showQueueReview];
 }
 
 - (void)refreshCatalog

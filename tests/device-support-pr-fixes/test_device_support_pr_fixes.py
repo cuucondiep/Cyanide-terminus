@@ -6,8 +6,10 @@
   the 12-word aperture signature fallback. target.m gives hybrid geometry an
   ANE plan for subtypes 10/11 using the generic one-map zero carrier with
   acceptsCompletedLoad, and mirrors that plan for subtype 5 on 24A5355q as a
-  candidate (#334). iPhone14,5 on 24A5380h derives redirect planes with
-  link 0x2700, which must pass subtype 5's existing redirect plan.
+  candidate (#334), now confirmed on hardware by that issue's A15 tester.
+  The same candidate is extended to A14 subtype 4 (#433) and A16 subtype 6
+  (#429) on the beta hybrid geometry. iPhone14,5 on 24A5380h derives redirect
+  planes with link 0x2700, which must pass subtype 5's existing redirect plan.
 - PR #65 / M1 wide-VA pointer canonicalization: socket preflight and live
   pointer access must treat every non-MTE device (device_has_mte() == false,
   i.e. all M1 iPads including iPad13,4-13,9 on 24A446) as canonical-only.
@@ -121,9 +123,8 @@ int main(void) {
     CHECK(plan_ok("iPhone18,1", 11, 16, 2, &t) == 1);
     CHECK(t.zeroMapCount == 1 && t.acceptsCompletedLoad);
 
-    // Hybrid stays fail-closed on subtypes 3, 4 and 7 (no confirmed plan).
+    // Hybrid stays fail-closed on subtypes 3 and 7 (no confirmed plan).
     CHECK(plan_ok("iPhone12,1", 3, 11, 2, &t) == 0);
-    CHECK(plan_ok("iPhone13,1", 4, 11, 2, &t) == 0);
     CHECK(plan_ok("iPhone16,1", 7, 16, 2, &t) == 0);
 
     // A15 / 24A5355q beta hybrid: candidate generic one-map plan (#334).
@@ -137,6 +138,22 @@ int main(void) {
     memset(&t, 0, sizeof(t));
     CHECK(plan_ok("iPhone14,5", 5, 11, 3, &t) == 1);
     CHECK(t.zeroMapCount == 2);
+
+    // A14 / 24A5355q beta hybrid (#433): candidate generic one-map plan,
+    // retaining the H13 clone fallback for ANE error 57.
+    memset(&t, 0, sizeof(t));
+    CHECK(plan_ok("iPhone13,1", 4, 11, 2, &t) == 1);
+    CHECK(t.zeroMapCount == 1 && t.transientZeroWrite &&
+          t.acceptsCompletedLoad);
+    CHECK(t.cloneArchitecture != NULL &&
+          strcmp(t.cloneArchitecture, "h13") == 0);
+    CHECK(t.cloneOnDirectFailure);
+
+    // A16 / 24A5370h beta hybrid (#429): candidate generic one-map plan.
+    memset(&t, 0, sizeof(t));
+    CHECK(plan_ok("iPhone15,4", 6, 11, 2, &t) == 1);
+    CHECK(t.zeroMapCount == 1 && t.transientZeroWrite &&
+          t.acceptsCompletedLoad);
 
     // A13 24B119 legacy still selects its native one-map H12 carrier.
     memset(&t, 0, sizeof(t));

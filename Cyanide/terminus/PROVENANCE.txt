@@ -88,6 +88,9 @@ Added to sources/krw/ (Cyanide-owned, not from this upstream commit):
   not need a reboot when the clear and flag restore are proved.
   While a live tweak holds the session, SpringBoard's main run loop runs between
   remote calls in slices that grow from 25 to 200 ms while no call comes in.
+  Guard snapshot arming (RCGuardPrepareSnapshot, zero restore on exact socket
+  carriers) is derived from AshwinNarayanan2011's runtime-validated fork commit
+  75068024c9 (Cyanide issues #28 and #317).
 - iPhone 15 Pro on 24B156: allproc, the 39-bit pointer width and the live
   shared-cache slide lookup for 39-bit kernels come from Cyanide-terminus
   PR #163 by RyoKamui. Here a failed lookup keeps the table value.

@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>تطبيق مجددًا</string>
+		<key>Re-apply All</key>
+		<string>إعادة تطبيق الكل</string>
+		<key>Re-apply Pending</key>
+		<string>إعادة التطبيق قيد الانتظار</string>
+		<key>RE-APPLY PENDING</key>
+		<string>إعادة التطبيق قيد الانتظار</string>
+		<key>Active; will be applied again</key>
+		<string>نشط؛ سيُطبَّق مجددًا</string>
+		<key>Active</key>
+		<string>نشط</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>هذه نشطة بالفعل، لذا لا يغيّرها التأكيد. لإعادة تطبيقها أيضًا، اضغط على «إعادة تطبيق الكل» في الحزم.</string>
 		<key>Crash logs and app caches</key>
 		<string>سجلات الأعطال وذاكرة التطبيقات المؤقتة</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>حفظ الحالي</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>زيادة التطبيقات الأخيرة تصغّر الأيقونات عندما يمتلئ Dock. تمتلئ الأماكن الجديدة كلما فتحت تطبيقات.</string>
+		<key>Home Screen</key>
+		<string>الشاشة الرئيسية</string>
+		<key>Open folders</key>
+		<string>المجلدات المفتوحة</string>
+		<key>App Library</key>
+		<string>مكتبة التطبيقات</string>
+		<key>Distance from bottom</key>
+		<string>المسافة من الأسفل</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>اختر أين تكون الأيقونات دائرية. الأيقونات الصغيرة على المجلدات المغلقة وفي مجموعات مكتبة التطبيقات تحتفظ بشكلها المعتاد.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>المسافة الأكبر ترفع Dock إلى أعلى، بعيدًا عن الحافة السفلية وزواياها الدائرية.</string>
 		<key>Recent apps</key>
 		<string>التطبيقات الأخيرة</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>معطّل</string>
 		<key>Discard</key>
 		<string>تجاهل</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>تجاهل جميع عمليات التفعيل وإلغاء التفعيل المعلّقة.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>تبقى التعديلات النشطة مفعّلة. تُوقَف التعديلات التي تنتظر التفعيل، وتُلغى عمليات إلغاء التفعيل المخطط لها.</string>
 		<key>Discard Changes</key>
 		<string>تجاهل التغييرات</string>
 		<key>Discard Changes?</key>

@@ -35,5 +35,8 @@
   ],
   "remotecall": "KRWDuoRemoteCallTarget24B156A13Pro",
   "runtime_validated": false,
-  "kernel_sha256": "4781742a8fa192271f1a9b76a478b7aa4ceb1e1afc33732db143618110c85be1"
+  "kernel_sha256": "4781742a8fa192271f1a9b76a478b7aa4ceb1e1afc33732db143618110c85be1",
+  "kernel_uuid": "080AA3DC-3398-33F9-BAAB-F900BF0D4D6C",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

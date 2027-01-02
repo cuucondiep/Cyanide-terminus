@@ -12,6 +12,7 @@
 #import "../SceneDelegate.h"
 #import "../SettingsViewController.h"
 #import "../ios27_availability.h"
+#import "../kexploit/terminus_backend.h"
 #import "../utils/file_access.h"
 #import "../tweaks/RepoTweaks.h"
 #import "../tweaks/remote_objc.h"
@@ -173,7 +174,8 @@ static const BOOL kHomeToolsAvailable = NO;
     NSString *version = NSProcessInfo.processInfo.operatingSystemVersionString;
     if ([[d stringForKey:kShownKey] isEqualToString:version]) return NO;
     [d setObject:version forKey:kShownKey];
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"iOS Beta"
+    UIAlertController *ac = [UIAlertController alertControllerWithTitle:
+        (terminus_backend_is_ios_beta_build() ? @"iOS Beta" : @"Unverified Build")
                                                                 message:notice
                                                          preferredStyle:UIAlertControllerStyleAlert];
     [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];

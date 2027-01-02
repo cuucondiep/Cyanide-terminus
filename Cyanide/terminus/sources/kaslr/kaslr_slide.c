@@ -208,6 +208,86 @@ int kslide_kernelcache_sha256(const char *path, char out[65])
 	return 1;
 }
 
+// Find com.apple.kernel's own LC_UUID inside an already-decoded fileset image
+// (the collection's outer LC_UUID never matches kern.uuid).
+static int decoded_kernel_uuid(const unsigned char *k, size_t len, char out[40])
+{
+	if (!k || len < sizeof(struct mach_header_64)) return -1;
+	const struct mach_header_64 *mh = (const void *)k;
+	if (mh->magic != MH_MAGIC_64 || mh->sizeofcmds > len - sizeof *mh)
+		return -1;
+	const unsigned char *p = k + sizeof *mh;
+	const unsigned char *end = p + mh->sizeofcmds;
+	for (uint32_t i = 0; i < mh->ncmds; i++) {
+		if ((size_t)(end - p) < sizeof(struct load_command)) return -1;
+		const struct load_command *lc = (const void *)p;
+		if (lc->cmdsize < sizeof *lc || lc->cmdsize > (size_t)(end - p))
+			return -1;
+		if (lc->cmd == 0x80000035u && lc->cmdsize >= 32) {
+			uint32_t eidoff = 0;
+			uint64_t fo = 0;
+			memcpy(&eidoff, p + 24, 4);
+			memcpy(&fo, p + 16, 8);
+			if (eidoff < lc->cmdsize &&
+			    memchr(p + eidoff, '\0', lc->cmdsize - eidoff) &&
+			    !strcmp((const char *)p + eidoff, "com.apple.kernel") &&
+			    fo <= len - sizeof(struct mach_header_64)) {
+				const struct mach_header_64 *em = (const void *)(k + fo);
+				if (em->magic != MH_MAGIC_64 ||
+				    em->sizeofcmds > len - fo - sizeof *em)
+					return -1;
+				const unsigned char *q = (const unsigned char *)em + sizeof *em;
+				const unsigned char *qend = q + em->sizeofcmds;
+				for (uint32_t j = 0; j < em->ncmds; j++) {
+					if ((size_t)(qend - q) < sizeof(struct load_command))
+						return -1;
+					const struct load_command *el = (const void *)q;
+					if (el->cmdsize < sizeof *el ||
+					    el->cmdsize > (size_t)(qend - q)) return -1;
+					if (el->cmd == LC_UUID && el->cmdsize >= 24) {
+						const unsigned char *u = q + 8;
+						snprintf(out, 40,
+							 "%02X%02X%02X%02X-%02X%02X-%02X%02X-"
+							 "%02X%02X-%02X%02X%02X%02X%02X%02X",
+							 u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7],
+							 u[8], u[9], u[10], u[11], u[12], u[13], u[14], u[15]);
+						return 0;
+					}
+					q += el->cmdsize;
+				}
+				return -1;
+			}
+		}
+		p += lc->cmdsize;
+	}
+	return -1;
+}
+
+int kslide_kernelcache_matches_running(const char *path)
+{
+	const unsigned char *k = NULL;
+	size_t len = 0, mapLen = 0;
+	unsigned char *map = NULL;
+	if (!path || kc_decode_file(path, &k, &len, &map, &mapLen)) return -1;
+	int result = -1;
+	char want[64] = "";
+	size_t wl = sizeof want;
+	if (sysctlbyname("kern.uuid", want, &wl, NULL, 0) == 0 && want[0]) {
+		char kuuid[40] = "";
+		if (decoded_kernel_uuid(k, len, kuuid) == 0)
+			result = strcasecmp(kuuid, want) == 0 ? 1 : 0;
+		else
+			result = -1;
+	} else {
+		char ver[256];
+		size_t vl = sizeof ver;
+		if (sysctlbyname("kern.version", ver, &vl, NULL, 0) == 0 && vl >= 16)
+			result = memmem(k, len, ver, strnlen(ver, sizeof ver)) ? 1 : 0;
+	}
+	munmap(map, mapLen);
+	return result;
+}
+
 /* The UUID taken is com.apple.kernel's own LC_UUID, which is what kern.uuid
  * reports; the collection's top-level LC_UUID never matches it. */
 static int kc_try(const char *path)

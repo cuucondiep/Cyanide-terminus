@@ -23,6 +23,7 @@ for section, title in {
     "SectionNanoRegistry": "Watch Pairing",
     "SectionCallRecordingSound": "Call Recording Sound",
     "SectionHideHomeBar": "Hide Home Bar",
+    "SectionLandscapeLock": "Landscape Lock",
     "SectionParallax": "Parallax",
     "SectionAirDrop": "AirDrop for Everyone",
     "SectionLiquidGlass": "Liquid Glass",

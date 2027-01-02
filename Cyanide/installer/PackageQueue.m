@@ -290,6 +290,10 @@ static BOOL PackageShouldAutoQueueForApply(Package *package)
 
 - (void)removePackage:(Package *)package
 {
+    // An active tweak that was only queued again stays on. One that isn't
+    // active (SpringBoard restarted, say) can only leave the queue by being
+    // switched off, below.
+    if (package.enabledKey.length > 0) settings_unqueue_tweak_again(package.enabledKey);
     BOOL hadExplicitIntent = NO;
     Package *match = [self packageInArray:self.installs matching:package];
     if (match) {
@@ -313,6 +317,7 @@ static BOOL PackageShouldAutoQueueForApply(Package *package)
     // visibility off pendingCount and need a kick to re-evaluate when the
     // queue empties (e.g. after Reset All Packages drained the isQueuedForApply
     // packages via applyCommittedState:NO before clear() got a chance to act).
+    settings_unqueue_tweak_again(nil);   // active tweaks stay on
     NSArray<Package *> *queuedForApply = self.queuedInstalls;
     for (Package *pkg in queuedForApply) {
         if (![self packageInArray:self.installs matching:pkg] && PackageShouldAutoQueueForApply(pkg)) {
@@ -367,9 +372,19 @@ static BOOL PackageShouldAutoQueueForApply(Package *package)
     return YES;
 }
 
+- (void)deactivatePackage:(Package *)package
+{
+    if (package.enabledKey.length > 0 && settings_tweak_is_applied(package.enabledKey)) {
+        [self queueIntent:PackageQueueIntentUninstall forPackage:package];   // a run has to undo it
+    } else {
+        [self removePackage:package];
+    }
+}
+
 - (void)applyPackageNow:(Package *)package
 {
     if (package.kind != PackageInstallKindToggle || package.enabledKey.length == 0) return;
+    settings_queue_tweak_again(package.enabledKey);   // no-op while it isn't active
     if (![self packageInArray:self.installs matching:package]) [self.installs addObject:package];
     [self notifyChange];
     [self notifyEnqueue];

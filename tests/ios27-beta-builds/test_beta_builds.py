@@ -18,6 +18,16 @@ with tempfile.TemporaryDirectory() as tmp:
         got = subprocess.run([f"{tmp}/t", machine, build], check=True, capture_output=True, text=True).stdout
         assert got == str(want), (machine, build, got)
 
+    ssrc = pathlib.Path(tmp, "s.c")
+    ssrc.write_text('#include <stdio.h>\n#include "terminus_beta_build.h"\nint main(int c, char **v)'
+                    '{ printf("%d", TerminusIsBetaBuildString(v[1])); return 0; }')
+    sbin = f"{tmp}/s"
+    subprocess.run(["clang", "-Wall", "-Werror", "-I", str(CY / "kexploit"), str(ssrc), "-o", sbin], check=True)
+    for build, want in (("24A5390f", 1), ("24B5099f", 1), ("24C5037i", 0), ("24B156", 0),
+                        ("24A446", 0), ("24A5390", 0), ("24A5390ff", 0), ("23A5390f", 0)):
+        got = subprocess.run([sbin, build], check=True, capture_output=True, text=True).stdout
+        assert got == str(want), ("build string", build, got)
+
 
 def body(path, head):
     s = (CY / path).read_text()

@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2] / "Cyanide"
 TWEAK = (ROOT / "tweaks/icon_layout_backup.m").read_text()
 SETTINGS = (ROOT / "SettingsViewController.m").read_text()
 QUEUE = (ROOT / "installer/PackageQueue.m").read_text()
+FILES = (ROOT / "tweaks/icon_layout_file.m").read_text()
 CATALOG = (ROOT / "installer/PackageCatalog.m").read_text()
 
 
@@ -83,8 +84,53 @@ class RunTests(unittest.TestCase):
         self.assertIn("kSettingsIconLayoutBackupEnabled", keys[:keys.index("return keys;")])
         self.assertIn("kSettingsIconLayoutBackupEnabled: @NO", SETTINGS)
 
-    def test_no_settings_page(self):
-        self.assertNotIn("iconLayoutBackup.settingsSection", CATALOG)
+    def test_import_is_offered_until_it_is_answered(self):
+        ask = body("settings_ask_icon_layout_then", SETTINGS)
+        self.assertIn("if (canRestore && mode == SettingsIconLayoutSave) [d setBool:NO forKey:kSettingsIconLayoutImported];", ask)
+        self.assertIn("if (imported) add(kIconLayoutRestoreImported", ask)
+        restore = body("settings_restore_icon_layout_locked", SETTINGS)
+        self.assertIn("if (ok) {", restore)
+        self.assertIn("[d setBool:NO forKey:kSettingsIconLayoutImported];", restore[restore.index("if (ok) {"):])
+
+    def test_import_has_a_file_of_its_own(self):
+        # SpringBoard writes the saved one again each time an app opens.
+        write = body("cy_icon_layout_file_import", FILES)
+        self.assertIn("il_file(ICONLAYOUT_IMPORTED)", write)
+        self.assertNotIn("ICONLAYOUT_SAVED", write)
+        self.assertLess(write.index("cy_icon_layout_data_problem(data)"), write.index("writeToFile:"))
+
+    def test_import_goes_back_into_the_queue(self):
+        code = SETTINGS[SETTINGS.index("- (void)importIconLayout:"):]
+        code = code[:code.index("\n}\n")]
+        self.assertIn("settings_mark_tweak_applied(kSettingsIconLayoutBackupEnabled, NO);", code)
+
+    def test_what_counts_as_a_layout(self):
+        good = {"buttonBar": ["a.b"], "iconLists": [["c.d", {"elementType": "widget"},
+                {"listType": "folder", "iconLists": [["e.f"], []]}], []]}
+        cases = [(good, 1), ({"iconLists": [["a.b"]]}, 1), ({"iconLists": []}, 0), ({"iconLists": [[]]}, 0),
+                 ({"buttonBar": ["a.b"]}, 0), ({"iconLists": "x"}, 0), ({"iconLists": [[1]]}, 0),
+                 ({"iconLists": [["a"]], "buttonBar": "x"}, 0), ({"iconLists": [[{"iconLists": [[2]]}]]}, 0),
+                 (["a.b"], 0)]
+        program = """
+#import <Foundation/Foundation.h>
+#define IL_MAX_BYTES (8u << 20)
+%s
+%s
+int main(int c, char **v) { for (int i = 1; i < c; i++)
+    printf("%%d\\n", cy_icon_layout_data_problem([NSData dataWithContentsOfFile:@(v[i])]) == nil); }""" % (
+            body("il_count", FILES), body("cy_icon_layout_data_problem", FILES))
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.m").write_text(program)
+            subprocess.run(["clang", "-fobjc-arc", "-framework", "Foundation", tmp / "m.m", "-o", tmp / "m"], check=True)
+            files = []
+            for i, (layout, _) in enumerate(cases):
+                files.append(tmp / f"{i}.plist")
+                files[-1].write_bytes(plistlib.dumps(layout, fmt=plistlib.FMT_BINARY if i % 2 else plistlib.FMT_XML))
+            files.append(tmp / "text.plist")
+            files[-1].write_text("hello")
+            out = subprocess.run([tmp / "m", *files], check=True, capture_output=True, text=True).stdout
+        self.assertEqual([int(x) for x in out.split()], [ok for _, ok in cases] + [0])
 
     def test_mode(self):
         enum = re.search(r"typedef NS_ENUM\(NSInteger, SettingsIconLayoutMode\) \{.*?\};", SETTINGS, re.S)[0]
@@ -93,36 +139,38 @@ class RunTests(unittest.TestCase):
 %s
 static NSString * const kSettingsIconLayoutSaved = @"saved";
 static NSString * const kSettingsIconLayoutBackupEnabled = @"on";
+static NSString * const kSettingsIconLayoutImported = @"imported";
 static NSInteger g_icon_layout_answer; static BOOL gApplied, gOther;
+%s
 static BOOL settings_tweak_is_applied(NSString *k) { (void)k; return gApplied; }
 static BOOL settings_other_springboard_oneshot_applied(void) { return gOther; }
-@interface D : NSObject @property BOOL saved; - (BOOL)boolForKey:(NSString *)k; @end
-@implementation D - (BOOL)boolForKey:(NSString *)k { (void)k; return self.saved; } @end
+@interface D : NSObject @property BOOL saved, imported; - (BOOL)boolForKey:(NSString *)k; @end
+@implementation D - (BOOL)boolForKey:(NSString *)k { return [k isEqual:@"saved"] ? self.saved : self.imported; } @end
 #define NSUserDefaults D
 %s
 %s
 int main(void) {
     D *d = [D new];
-    for (int i = 0; i < 32; i++) {
-        d.saved = i & 1; gApplied = (i >> 1) & 1; gOther = (i >> 2) & 1; g_icon_layout_answer = i >> 3;
-        printf("%%d %%d %%d %%d %%ld\\n", d.saved, gApplied, gOther, i >> 3, (long)settings_icon_layout_mode(d));
+    for (int i = 0; i < 80; i++) {
+        d.saved = i & 1; gApplied = (i >> 1) & 1; gOther = (i >> 2) & 1; d.imported = (i >> 3) & 1; g_icon_layout_answer = i >> 4;
+        printf("%%d %%d %%d %%d %%d %%ld\\n", d.saved, d.imported, gApplied, gOther, i >> 4, (long)settings_icon_layout_mode(d));
     }
-}""" % (enum, body("settings_icon_layout_needs_answer", SETTINGS), body("settings_icon_layout_mode", SETTINGS))
+}""" % (enum, body("settings_icon_layout_restores", SETTINGS), body("settings_icon_layout_needs_answer", SETTINGS), body("settings_icon_layout_mode", SETTINGS))
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "m.m"
             source.write_text(program)
             subprocess.run(["clang", "-fobjc-arc", "-framework", "Foundation", source, "-o", Path(tmp) / "m"], check=True)
             out = subprocess.run([Path(tmp) / "m"], check=True, capture_output=True, text=True).stdout
         rows = [tuple(map(int, line.split())) for line in out.splitlines()]
-        self.assertEqual(len(rows), 32)
-        for saved, applied, other, answer, mode in rows:
-            if not saved or applied:
+        self.assertEqual(len(rows), 80)
+        for saved, imported, applied, other, answer, mode in rows:
+            if not (saved or imported) or applied:
                 expected = 1                       # nothing to lose: save
-            elif answer in (2, 3) and other:
+            elif answer in (2, 3, 4) and other:
                 expected = 0                       # too late to restore
             else:
                 expected = answer                  # 0: not asked, leave it
-            self.assertEqual(mode, expected, (saved, applied, other, answer))
+            self.assertEqual(mode, expected, (saved, imported, applied, other, answer))
 
 
 class TextTests(unittest.TestCase):

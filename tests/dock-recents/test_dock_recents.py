@@ -42,11 +42,11 @@ class AppTests(unittest.TestCase):
         self.assertEqual(SETTINGS.count("= floatingdock_apply_in_session()"), 1)
         self.assertEqual(SETTINGS.count("= dockrecents_apply_in_session("), 1)
         self.assertEqual(SETTINGS.count("settings_apply_floatingdock(d)"), 3)       # run, switch, options
-        change = SETTINGS[SETTINGS.index("    if (settings_key_is_dockrecents(key)) {"):]
+        change = SETTINGS[SETTINGS.index("    if (settings_key_is_dockrecents(key) || [key isEqualToString:kSettingsFloatingDockDistance]) {"):]
         change = change[:change.index("\n    }\n")]
         self.assertLess(change.index("setBool:YES forKey:kSettingsDockRecentsTouched"),
                         change.index("if (![d boolForKey:kSettingsFloatingDockEnabled]) return;"))
-        self.assertIn("settings_mark_tweak_applied(kSettingsFloatingDockEnabled, NO)", change)
+        self.assertNotIn("settings_mark_tweak_applied", change)     # queued again, stays applied: tests/queue-reapply
 
     def test_put_back_before_the_ipad_dock_goes(self):
         stop = body("static bool settings_stop_floatingdock(void)\n{")
@@ -62,8 +62,9 @@ class AppTests(unittest.TestCase):
             self.assertIn("kSettingsDockRecents" + default, SETTINGS)
 
     def test_translated(self):
-        texts = [re.search(r'SectionFloatingDock\) \{\n\s+return CyanideLocalized\(@"([^"]*)"', SETTINGS)[1],
-                 "Recent apps", "Show recent apps", "App Library button"]
+        texts = [re.search(r'SectionFloatingDock\) \{\n\s+return \[CyanideLocalized\(@"([^"]*)"', SETTINGS)[1],
+                 "Recent apps", "Show recent apps", "App Library button", "Distance from bottom",
+                 "A larger distance moves the Dock up, away from the bottom edge and its round corners."]
         files = sorted(ROOT.glob("Localization-*.plist"))
         self.assertEqual(len(files), 15)
         for path in files:

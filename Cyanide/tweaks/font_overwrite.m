@@ -303,19 +303,29 @@ static bool fontow_write_file_cache(NSString *path, NSData *data, NSString **why
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 
-static void fontow_restart_font_users(void)
+static bool fontow_is_font_daemon(const char *name)
 {
-    // proc_listpids + proc_name is the same process list lara-f2's font flush
-    // uses to find fontd/fontservicesd/fontd2; procmgr_list is unavailable
-    // when the KSAFE kernel_map snapshot cannot be built.
+    return strcasecmp(name, "fontd") == 0 ||
+           strcasecmp(name, "fontservicesd") == 0 ||
+           strcasecmp(name, "fontd2") == 0;
+}
+
+// Ends the processes `match` picks by name, from inside SpringBoard. The list
+// comes from proc_listpids + proc_name, the same process list lara-f2's font
+// flush uses to find fontd/fontservicesd/fontd2; the kernel process list is
+// unavailable when the KSAFE kernel_map snapshot cannot be built. Returns how
+// many were found and not ended, or -1 without a process list.
+int fontow_end_processes(BOOL (^match)(NSString *name))
+{
     enum { kFontOWProcAllPIDs = 1 };
     int bytes = proc_listpids(kFontOWProcAllPIDs, 0, NULL, 0);
     NSMutableData *storage = bytes > 0 ? [NSMutableData dataWithLength:(NSUInteger)bytes] : nil;
     if (storage) bytes = proc_listpids(kFontOWProcAllPIDs, 0, storage.mutableBytes, bytes);
     if (!storage || bytes <= 0) {
-        printf("[FONTOW] process list unavailable; font daemons were not restarted\n");
-        return;
+        printf("[PROCESS] process list unavailable; nothing was restarted\n");
+        return -1;
     }
+    int failed = 0;
     pid_t *pids = storage.mutableBytes;
     int count = bytes / (int)sizeof(pid_t);
     for (int i = 0; i < count; i++) {
@@ -323,18 +333,26 @@ static void fontow_restart_font_users(void)
         if (pid <= 1) continue;
         char name[64] = {0};
         if (proc_name(pid, name, sizeof(name)) <= 0) continue;
-        bool lockScreen = strcmp(name, "PosterBoard") == 0 || strcmp(name, "chronod") == 0 ||
-                          strstr(name, "Widget") != NULL;
-        // Same font daemons lara-f2 flushes after a font overwrite: a
-        // replaced SFUI.ttf is only picked up by newly started readers.
-        bool fontDaemon = strcasecmp(name, "fontd") == 0 ||
-                          strcasecmp(name, "fontservicesd") == 0 ||
-                          strcasecmp(name, "fontd2") == 0;
-        if (!lockScreen && !fontDaemon) continue;
+        NSString *processName = [NSString stringWithUTF8String:name];
+        if (!processName || !match(processName)) continue;
         uint64_t rc = r_dlsym_call(R_TIMEOUT, "kill", (uint64_t)pid, SIGKILL, 0, 0, 0, 0, 0, 0);
-        printf("[FONTOW] restarted %s (pid %d): %s\n", name, pid,
-               r_last_call_ok() && rc == 0 ? "ok" : "not allowed or failed");
+        bool ended = r_last_call_ok() && rc == 0;
+        if (!ended) failed++;
+        printf("[PROCESS] restarted %s (pid %d): %s\n", name, pid, ended ? "ok" : "not allowed or failed");
     }
+    return failed;
+}
+
+static void fontow_restart_font_users(void)
+{
+    // Lock Screen processes and the same font daemons lara-f2 flushes after a
+    // font overwrite: a replaced SFUI.ttf is only picked up by newly started
+    // readers.
+    fontow_end_processes(^BOOL(NSString *name) {
+        const char *cname = name.UTF8String;
+        return strcmp(cname, "PosterBoard") == 0 || strcmp(cname, "chronod") == 0 ||
+               strstr(cname, "Widget") != NULL || fontow_is_font_daemon(cname);
+    });
 }
 
 // SpringBoard caches the glyphs it draws for icon labels in MappedImageCache.

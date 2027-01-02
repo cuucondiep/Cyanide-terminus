@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>다시 적용</string>
+		<key>Re-apply All</key>
+		<string>모두 다시 적용</string>
+		<key>Re-apply Pending</key>
+		<string>다시 적용 대기 중</string>
+		<key>RE-APPLY PENDING</key>
+		<string>다시 적용 대기 중</string>
+		<key>Active; will be applied again</key>
+		<string>활성; 다시 적용됨</string>
+		<key>Active</key>
+		<string>활성</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>이미 활성 상태이므로 확인해도 바뀌지 않습니다. 이 항목도 다시 적용하려면 패키지에서 모두 다시 적용을 탭하세요.</string>
 		<key>Crash logs and app caches</key>
 		<string>충돌 로그 및 앱 캐시</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ respring이나 재시동 후 아이콘이 옮겨졌다면 다른 것을 적용�
 		<string>현재 배치 저장</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>최근 앱이 많아지면 Dock이 가득 찼을 때 아이콘이 작아집니다. 새 자리는 앱을 열면 채워집니다.</string>
+		<key>Home Screen</key>
+		<string>홈 화면</string>
+		<key>Open folders</key>
+		<string>열린 폴더</string>
+		<key>App Library</key>
+		<string>앱 보관함</string>
+		<key>Distance from bottom</key>
+		<string>하단과의 거리</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>아이콘을 둥글게 할 위치를 선택하세요. 닫힌 폴더와 앱 보관함 그룹의 작은 아이콘은 원래 모양을 유지합니다.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>거리를 늘리면 Dock이 위로 올라가 화면 하단과 둥근 모서리에서 멀어집니다.</string>
 		<key>Recent apps</key>
 		<string>최근 앱</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ respring이나 재시동 후 아이콘이 옮겨졌다면 다른 것을 적용�
 		<string>비활성화됨</string>
 		<key>Discard</key>
 		<string>폐기</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>대기 중인 모든 활성화 및 비활성화 변경을 폐기합니다.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>활성 트윅은 켜진 상태로 유지됩니다. 활성화 대기 중인 트윅은 꺼지고 예정된 비활성화는 취소됩니다.</string>
 		<key>Discard Changes</key>
 		<string>변경 사항 폐기</string>
 		<key>Discard Changes?</key>

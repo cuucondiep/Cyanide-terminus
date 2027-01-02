@@ -227,5 +227,8 @@
     "unsupported_reasons": [
       "subtype3_nonlegacy"
     ]
-  }
+  },
+  "kernel_uuid": "D4760841-9774-3EBA-87A9-6D65A7B362C2",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.2.4.502.1~2"
 }

@@ -228,5 +228,8 @@
       "subtype3_nonlegacy",
       "geometry_beta_hybrid"
     ]
-  }
+  },
+  "kernel_uuid": "55AF9498-4855-3E01-97C0-FD586FD6D0CA",
+  "kernel_darwin_version": "27.0.0",
+  "kernel_xnu_version": "13432.0.5.502.4~1"
 }

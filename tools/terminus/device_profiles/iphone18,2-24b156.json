@@ -118,10 +118,10 @@
   "imported_from": "Ping-2o/ios-offsets-db",
   "kernel_sha256": "f6f31ac427bed2cdcf1353a6d84e3c2897354a86b2cc708f0e330a99be9a5939",
   "machine": "iPhone18,2",
-  "runtime_validated": false,
+  "runtime_validated": true,
   "schema": 1,
   "source": "unknown source; imported from profiles/terminus/device_profiles/iphone18,2-24b156.json",
-  "status": "candidate imported from Ping-2o/ios-offsets-db (MIT): derived by its CI pipeline, not run with Cyanide",
+  "status": "runtime-validated on iPhone18,2 / 24B156 with Cyanide 2.0.13 Beta 11 (issue #58): kernel R/W, SpringBoard injection, Hide Page Dots and Double-Tap to Lock applied in one run",
   "template_catalog": {
     "read_h12_template": {
       "sha256": "d877368e572f5f2fb95f4a4597ad199b2cae84e4f7d574418e3272fc045bd20b",
@@ -225,5 +225,8 @@
     "geometry_class": "legacy",
     "plan_supported": true,
     "unsupported_reasons": []
-  }
+  },
+  "kernel_uuid": "36036AF2-C2EE-37C5-9ADB-E0EB80635D28",
+  "kernel_darwin_version": "27.2.0",
+  "kernel_xnu_version": "13432.42.3~28"
 }

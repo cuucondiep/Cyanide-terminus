@@ -85,6 +85,20 @@
 	</array>
 	<key>strings</key>
 	<dict>
+		<key>Apply Again</key>
+		<string>Применить снова</string>
+		<key>Re-apply All</key>
+		<string>Применить все снова</string>
+		<key>Re-apply Pending</key>
+		<string>Ожидает повторного применения</string>
+		<key>RE-APPLY PENDING</key>
+		<string>ОЖИДАЕТ ПОВТОРНОГО ПРИМЕНЕНИЯ</string>
+		<key>Active; will be applied again</key>
+		<string>Активен; будет применён снова</string>
+		<key>Active</key>
+		<string>Активен</string>
+		<key>Already active, so Confirm leaves them alone. To apply them again too, tap Re-apply All in Packages.</key>
+		<string>Уже активны, подтверждение их не затронет. Чтобы применить и их, нажмите «Применить все снова» в разделе «Пакеты».</string>
 		<key>Crash logs and app caches</key>
 		<string>Журналы сбоев и кэш приложений</string>
 		<key>Delete crash logs</key>
@@ -365,6 +379,18 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>Сохранить текущее</string>
 		<key>More recent apps make the Dock's icons smaller when it is full. New places fill as you open apps.</key>
 		<string>Чем больше недавних приложений, тем меньше значки, когда Dock заполнен. Новые места заполняются по мере открытия приложений.</string>
+		<key>Home Screen</key>
+		<string>Экран «Домой»</string>
+		<key>Open folders</key>
+		<string>Открытые папки</string>
+		<key>App Library</key>
+		<string>Библиотека приложений</string>
+		<key>Distance from bottom</key>
+		<string>Расстояние от низа</string>
+		<key>Choose where icons are round. The small icons on closed folders and in App Library groups keep their usual shape.</key>
+		<string>Выберите, где значки будут круглыми. Маленькие значки на закрытых папках и в группах библиотеки приложений сохраняют обычную форму.</string>
+		<key>A larger distance moves the Dock up, away from the bottom edge and its round corners.</key>
+		<string>Чем больше расстояние, тем выше Dock и тем дальше он от нижнего края и его скруглённых углов.</string>
 		<key>Recent apps</key>
 		<string>Недавние приложения</string>
 		<key>Show recent apps</key>
@@ -495,8 +521,8 @@ Saving stops with a respring or restart and starts again with the next Cyanide r
 		<string>ОТКЛЮЧЕНО</string>
 		<key>Discard</key>
 		<string>Отменить</string>
-		<key>Discard all pending activation / deactivation changes.</key>
-		<string>Отменить все ожидающие активации и деактивации.</string>
+		<key>Active tweaks stay on. Tweaks waiting for activation are switched off, and planned deactivations are dropped.</key>
+		<string>Активные твики останутся включёнными. Ожидающие активации будут выключены, а запланированные деактивации отменены.</string>
 		<key>Discard Changes</key>
 		<string>Отменить изменения</string>
 		<key>Discard Changes?</key>
