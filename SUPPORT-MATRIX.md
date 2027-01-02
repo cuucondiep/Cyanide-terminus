@@ -25,7 +25,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.2 beta 3 | `24B5099f` | File tools only, not tested yet |  |
 | 27.2 beta 2 | `24B5089g` | File tools only, not tested yet |  |
 | 27.2 beta | `24B5084k` | File tools only, not tested yet |  |
-| 27.0.1 | `24A446` | Tweaks work | [#29](https://github.com/kolbicz/Cyanide-terminus/issues/29) |
+| 27.0.1 | `24A446` | Tweaks work. Also works on 24A8428, which has the same kernel. | [#29](https://github.com/kolbicz/Cyanide-terminus/issues/29) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Experimental, not tested yet |  |
 
@@ -94,7 +94,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -120,7 +120,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#13](https://github.com/kolbicz/Cyanide-terminus/issues/13) |
 | 27.0 | `24A437` | Tweaks work | [#290](https://github.com/kolbicz/Cyanide-terminus/issues/290) |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -146,7 +146,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#289](https://github.com/kolbicz/Cyanide-terminus/issues/289) |
 | 27.0 | `24A437` | Tweaks work | [#97](https://github.com/kolbicz/Cyanide-terminus/issues/97) |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -172,7 +172,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work |  |
 | 27.0 | `24A437` | Tweaks work | [#39](https://github.com/kolbicz/Cyanide-terminus/issues/39) |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -198,7 +198,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#15](https://github.com/kolbicz/Cyanide-terminus/issues/15) |
 | 27.0 | `24A437` | Tweaks work | [#33](https://github.com/kolbicz/Cyanide-terminus/issues/33) |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -224,7 +224,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -250,7 +250,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -276,7 +276,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -302,7 +302,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#177](https://github.com/kolbicz/Cyanide-terminus/issues/177) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -328,7 +328,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#323](https://github.com/kolbicz/Cyanide-terminus/issues/323) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -354,7 +354,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#86](https://github.com/kolbicz/Cyanide-terminus/issues/86) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -380,7 +380,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#30](https://github.com/kolbicz/Cyanide-terminus/issues/30) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -406,7 +406,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -432,7 +432,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -458,7 +458,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Known problem. A run can stop when Cyanide connects to the Home Screen. | [#28](https://github.com/kolbicz/Cyanide-terminus/issues/28) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -484,7 +484,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#63](https://github.com/kolbicz/Cyanide-terminus/issues/63) |
 | 27.0 | `24A437` | Tweaks work | [#317](https://github.com/kolbicz/Cyanide-terminus/issues/317) |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -510,7 +510,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -536,7 +536,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#67](https://github.com/kolbicz/Cyanide-terminus/issues/67) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -562,7 +562,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -588,7 +588,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, file tools tested | [#168](https://github.com/kolbicz/Cyanide-terminus/issues/168) |
 | 27.0 | `24A437` | Tweaks work | [#89](https://github.com/kolbicz/Cyanide-terminus/issues/89) |
 | 27.0 RC | `24A435` | Tweaks work | [#23](https://github.com/kolbicz/Cyanide-terminus/issues/23) |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -614,7 +614,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -640,7 +640,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#265](https://github.com/kolbicz/Cyanide-terminus/issues/265) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -666,7 +666,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#120](https://github.com/kolbicz/Cyanide-terminus/issues/120) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -692,7 +692,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#88](https://github.com/kolbicz/Cyanide-terminus/issues/88) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -718,7 +718,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#55](https://github.com/kolbicz/Cyanide-terminus/issues/55) |
 | 27.0 | `24A437` | Tweaks work | [#148](https://github.com/kolbicz/Cyanide-terminus/issues/148) |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -730,11 +730,11 @@ Open your device type, then your model. iPads with and without cellular are diff
 </details>
 
 <details>
-<summary>iPhone 12 (iPhone13,2): tweaks work on 27.0.1</summary>
+<summary>iPhone 12 (iPhone13,2): tweaks work on 27.2.1, 27.0.1</summary>
 
 | iOS | Build | What to expect | Report |
 | --- | --- | --- | --- |
-| 27.2.1 | `24B156` | Experimental, not tested yet |  |
+| 27.2.1 | `24B156` | Tweaks work in Experimental mode. Needs Beta 12 or later. | [#374](https://github.com/kolbicz/Cyanide-terminus/issues/374) |
 | 27.2 | `24B119` | Experimental, not tested yet |  |
 | 27.2 RC | `24B115` | Experimental, not tested yet |  |
 | 27.2 beta | `24B5110a` | File tools only, not tested yet |  |
@@ -744,7 +744,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#18](https://github.com/kolbicz/Cyanide-terminus/issues/18) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -756,12 +756,12 @@ Open your device type, then your model. iPads with and without cellular are diff
 </details>
 
 <details>
-<summary>iPhone 12 mini (iPhone13,1): tweaks work on 27.2.1, 27.0.1</summary>
+<summary>iPhone 12 mini (iPhone13,1): tweaks work on 27.2.1, 27.2, 27.0.1</summary>
 
 | iOS | Build | What to expect | Report |
 | --- | --- | --- | --- |
 | 27.2.1 | `24B156` | Tweaks work in Experimental mode. Confirmed with a test build. Needs Beta 12 or later. | [#154](https://github.com/kolbicz/Cyanide-terminus/issues/154) |
-| 27.2 | `24B119` | Experimental, not tested yet |  |
+| 27.2 | `24B119` | Tweaks work in Experimental mode. Needs Beta 12 or later. | [#150](https://github.com/kolbicz/Cyanide-terminus/issues/150) |
 | 27.2 RC | `24B115` | Experimental, not tested yet |  |
 | 27.2 beta | `24B5110a` | File tools only, not tested yet |  |
 | 27.2 beta 3 | `24B5099f` | File tools only, not tested yet |  |
@@ -770,7 +770,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Tweaks work | [#269](https://github.com/kolbicz/Cyanide-terminus/issues/269) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | Supported, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -796,7 +796,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | File tools only, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -822,7 +822,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Known problem. A tester didn't get kernel access. | [#53](https://github.com/kolbicz/Cyanide-terminus/issues/53) |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | File tools only, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -848,7 +848,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Supported, not tested yet |  |
 | 27.0 | `24A437` | Supported, not tested yet |  |
 | 27.0 RC | `24A435` | File tools only, not tested yet |  |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -860,11 +860,11 @@ Open your device type, then your model. iPads with and without cellular are diff
 </details>
 
 <details>
-<summary>iPhone 11 (iPhone12,1): tweaks work on 27.2</summary>
+<summary>iPhone 11 (iPhone12,1): tweaks work on 27.2.1, 27.2</summary>
 
 | iOS | Build | What to expect | Report |
 | --- | --- | --- | --- |
-| 27.2.1 | `24B156` | Known problem. Kernel access worked for a tester, but Home Screen tweaks didn't start. | [#372](https://github.com/kolbicz/Cyanide-terminus/issues/372) |
+| 27.2.1 | `24B156` | Tweaks work. Needs Beta 12 or later. | [#372](https://github.com/kolbicz/Cyanide-terminus/issues/372) |
 | 27.2 | `24B119` | Tweaks work. Tested on 24B120, which has the same kernel. | [#171](https://github.com/kolbicz/Cyanide-terminus/issues/171) |
 | 27.2 RC | `24B115` | Experimental, not tested yet |  |
 | 27.2 beta | `24B5110a` | File tools only, not tested yet |  |
@@ -874,7 +874,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Known problem. Testers didn't get kernel access. | [#53](https://github.com/kolbicz/Cyanide-terminus/issues/53) |
 | 27.0 | `24A437` | Known problem. A tester didn't get kernel access. | [#428](https://github.com/kolbicz/Cyanide-terminus/issues/428) |
 | 27.0 RC | `24A435` | Known problem. Testers didn't get kernel access. | [#53](https://github.com/kolbicz/Cyanide-terminus/issues/53) |
-| 27.0 beta | `24A5430a` | File tools only, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5424a` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5418b` | File tools only, not tested yet |  |
 | 27.0 beta | `24A5408d` | File tools only, not tested yet |  |
@@ -891,11 +891,11 @@ Open your device type, then your model. iPads with and without cellular are diff
 <summary><b>iPad</b></summary>
 
 <details>
-<summary>iPad mini (A20 Pro) Wi-Fi + Cellular (iPad19,2)</summary>
+<summary>iPad mini (A20 Pro) Wi-Fi + Cellular (iPad19,2): tweaks work on 27.2.1</summary>
 
 | iOS | Build | What to expect | Report |
 | --- | --- | --- | --- |
-| 27.2.1 | `24B8156` | Experimental, not tested yet |  |
+| 27.2.1 | `24B8156` | Tweaks work in Experimental mode | [#249](https://github.com/kolbicz/Cyanide-terminus/issues/249) |
 | 27.2 | `24B8120` | Experimental, not tested yet |  |
 
 </details>
@@ -1375,7 +1375,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 </details>
 
 <details>
-<summary>iPad Air (5th generation) Wi-Fi (iPad13,16): tweaks work on 27.0</summary>
+<summary>iPad Air (5th generation) Wi-Fi (iPad13,16): tweaks work on 27.0, 27.0 beta 8</summary>
 
 | iOS | Build | What to expect | Report |
 | --- | --- | --- | --- |
@@ -1385,6 +1385,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.0.1 | `24A446` | Experimental, not tested yet |  |
 | 27.0 | `24A437` | Tweaks work in Experimental mode | [#279](https://github.com/kolbicz/Cyanide-terminus/issues/279) |
 | 27.0 RC | `24A435` | Experimental, not tested yet |  |
+| 27.0 beta 8 | `24A5430a` | Tweaks work. Needs Beta 12 or later. | [#390](https://github.com/kolbicz/Cyanide-terminus/issues/390) |
 
 </details>
 
@@ -1466,7 +1467,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | 27.2.1 | `24B156` | Experimental, not tested yet |  |
 | 27.2 | `24B119` | Experimental, not tested yet |  |
 | 27.2 RC | `24B115` | Experimental, not tested yet |  |
-| 27.0.1 | `24A446` | Tweaks work in Experimental mode | [#96](https://github.com/kolbicz/Cyanide-terminus/issues/96) |
+| 27.0.1 | `24A446` | Tweaks work in Experimental mode. Worked with Beta 10. Beta 12 couldn't connect to the Home Screen. | [#96](https://github.com/kolbicz/Cyanide-terminus/issues/96) |
 | 27.0 | `24A437` | Experimental, not tested yet |  |
 | 27.0 RC | `24A435` | Experimental, not tested yet |  |
 
@@ -1620,7 +1621,7 @@ Open your device type, then your model. iPads with and without cellular are diff
 | --- | ---: | ---: |
 | Supported | 164 | 38 |
 | Experimental | 323 | 83 |
-| Beta: file tools | 383 | 34 |
+| Beta: file tools | 384 | 35 |
 | Dynamic: file tools | 3 | 3 |
 | Blocked: no ANE carrier plan | 25 | 5 |
 
@@ -1944,7 +1945,7 @@ Supported means the allowlist admits the pair; check the Tested column for on-de
 | iPad mini (6th generation) Wi-Fi | iPad14,1 | A15 | Experimental | b34df4ae (2 models) | no |
 | iPad mini (A17 Pro) Wi-Fi | iPad16,1 | A17 Pro | Experimental | 784cdb7d (2 models) | no |
 | iPad Pro 11-inch Wi-Fi (M5) | iPad17,1 | M5 | Experimental | e5e9b429 (4 models) | no |
-| iPhone 12 mini | iPhone13,1 | A14 | Experimental | 5edba8ba (4 models) | no |
+| iPhone 12 mini | iPhone13,1 | A14 | Experimental | 5edba8ba (4 models) | yes ([#150](https://github.com/kolbicz/Cyanide-terminus/issues/150)) |
 | iPad (9th generation) Wi-Fi + Cellular | iPad12,2 | A13 | Experimental | 250337d4 (2 models) | no |
 | iPad Air (4th generation) Wi-Fi + Cellular | iPad13,2 | A14 | Experimental | 926c7e8e (2 models) | no |
 | iPad mini (6th generation) Wi-Fi + Cellular | iPad14,2 | A15 | Experimental | b34df4ae (2 models) | no |
@@ -2100,7 +2101,7 @@ Supported means the allowlist admits the pair; check the Tested column for on-de
 
 | Device | Model | Chip | Status | Kernel group | Tested |
 | --- | --- | --- | --- | --- | --- |
-| iPhone 11 | iPhone12,1 | A13 | Supported | 31bfa6e4 (1 model) | problem ([#372](https://github.com/kolbicz/Cyanide-terminus/issues/372)) |
+| iPhone 11 | iPhone12,1 | A13 | Supported | 31bfa6e4 (1 model) | yes ([#372](https://github.com/kolbicz/Cyanide-terminus/issues/372)) |
 | iPhone 15 Pro | iPhone16,1 | A17 | Supported | 0e727024 (2 models) | yes ([#49](https://github.com/kolbicz/Cyanide-terminus/issues/49)) |
 | iPhone 16 Pro | iPhone17,1 | A18 | Supported | d73e3691 (3 models) | yes ([#32](https://github.com/kolbicz/Cyanide-terminus/issues/32)) |
 | iPhone 17 Pro | iPhone18,1 | A19 Pro | Supported | f6f31ac4 (2 models) | yes ([#8](https://github.com/kolbicz/Cyanide-terminus/issues/8)) |
@@ -2141,7 +2142,7 @@ Supported means the allowlist admits the pair; check the Tested column for on-de
 | iPad mini (6th generation) Wi-Fi + Cellular | iPad14,2 | A15 | Experimental | 7e59e4da (2 models) | no |
 | iPad mini (A17 Pro) Wi-Fi + Cellular | iPad16,2 | A17 Pro | Experimental | a7dc6ed0 (2 models) | no |
 | iPad Pro 11-inch Wi-Fi + Cellular (M5) | iPad17,2 | M5 | Experimental | 26766ede (4 models) | no |
-| iPhone 12 | iPhone13,2 | A14 | Experimental | 2f50ac8d (4 models) | no |
+| iPhone 12 | iPhone13,2 | A14 | Experimental | 2f50ac8d (4 models) | yes ([#374](https://github.com/kolbicz/Cyanide-terminus/issues/374)) |
 | iPad Air 11-inch (M3) Wi-Fi | iPad15,3 | M3 | Experimental | cf4d34ab (4 models) | no |
 | iPad Pro 11-inch (M4) | iPad16,3 | M4 | Experimental | 44577280 (4 models) | yes ([#298](https://github.com/kolbicz/Cyanide-terminus/issues/298)) |
 | iPad Pro 13-inch Wi-Fi (M5) | iPad17,3 | M5 | Experimental | 26766ede (4 models) | no |
@@ -2190,7 +2191,7 @@ Supported means the allowlist admits the pair; check the Tested column for on-de
 | Device | Model | Chip | Status | Kernel group | Tested |
 | --- | --- | --- | --- | --- | --- |
 | iPad mini (A20 Pro) Wi-Fi | iPad19,1 | A20 Pro | Experimental | f04b9aef (2 models) | no |
-| iPad mini (A20 Pro) Wi-Fi + Cellular | iPad19,2 | A20 Pro | Experimental | f04b9aef (2 models) | no |
+| iPad mini (A20 Pro) Wi-Fi + Cellular | iPad19,2 | A20 Pro | Experimental | f04b9aef (2 models) | yes ([#249](https://github.com/kolbicz/Cyanide-terminus/issues/249)) |
 
 ### iOS 27.2.1 (`24B91034`)
 
@@ -2212,7 +2213,7 @@ Kernel access and tools that change files only; tweaks don't work there.
 | `24A5408d` | Beta: file tools | iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
 | `24A5418b` | Beta: file tools | iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
 | `24A5424a` | Beta: file tools | iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
-| `24A5430a` | Beta: file tools | iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
+| `24A5430a` | Beta: file tools | iPad Air (5th generation) Wi-Fi, iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
 | `24B5084k` | Beta: file tools | iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone 18 Pro, iPhone 18 Pro Max, iPhone 18 Pro Max (US), iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
 | `24B5089g` | Beta: file tools | iPhone 11, iPhone 11 Pro, iPhone 11 Pro Max, iPhone 12, iPhone 12 Pro, iPhone 12 Pro Max, iPhone 12 mini, iPhone 13, iPhone 13 Pro, iPhone 13 Pro Max, iPhone 13 mini, iPhone 14, iPhone 14 Plus, iPhone 14 Pro, iPhone 14 Pro Max, iPhone 15, iPhone 15 Plus, iPhone 15 Pro, iPhone 15 Pro Max, iPhone 16, iPhone 16 Plus, iPhone 16 Pro, iPhone 16e, iPhone 17, iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone 18 Pro, iPhone 18 Pro Max, iPhone 18 Pro Max (US), iPhone Air, iPhone SE (2020), iPhone SE (3rd generation) |
 | `24B5089g` | Supported | iPhone 16 Pro Max |
